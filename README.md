@@ -70,24 +70,34 @@ To deploy the **Vishwakarma** control plane to Cloudflare Pages, use the followi
 |---|---|
 | `OCI_TENANCY_OCID` | Oracle Cloud tenancy ID |
 | `OCI_USER_OCID` | API User OCID |
-| `OCI_FINGERPRINT` | API Key Fingerprint |
-| `OCI_PRIVATE_KEY` | API Private Key (PEM format) |
+> These ensure the `nisha` orchestration engine can talk to Cloudflare and OCI to build resources.
 
-#### AI & Search (Brahma Memory)
+| Secret Name | Purpose |
+| :--- | :--- |
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare ID for R2 and DNS management |
+| `CLOUDFLARE_API_TOKEN` | API token with DNS and Pages edit permissions |
+| `TF_API_TOKEN` | (Optional) Terraform Cloud API token for remote state |
+| `TAILSCALE_AUTH_KEY` | Key to auto-join new VMs to your mesh network |
+| `OCI_PRIVATE_KEY` | The master OCI private key for provisioning |
+| `OCI_FINGERPRINT` | OCI public key fingerprint |
+
+#### 2. Cloudflare Dashboard Secrets (for Pages Functions)
+> [!TIP]
+> Configure these in **Settings > Functions > Variables and Secrets** to power the "Brahma AI" and Backend Logic.
+
+| Secret Name | Purpose |
+| :--- | :--- |
+| `RESEND_API_KEY` | For automated "Provisioning Complete" emails |
+| `GROQ_API_KEY` | Primary inference for "Brahma AI" (Llama 3.3 70B) |
+| `PRIMARY_MODEL` | Fallback AI model (e.g., `@cf/meta/llama-3.1-8b-instruct`) |
+
+#### 3. Optional: Backup & Recovery (R2)
 | Secret | Purpose |
-|---|---|
-| `GROQ_API_KEY` | High-speed LLM inference (Llama-3/Gemini) |
-| `QDRANT_URL` | Endpoint for vector search memory |
-| `QDRANT_API_KEY` | API key for secure vector access |
-| `PRIMARY_MODEL` | Default AI model (e.g., `@cf/meta/llama-3.1-8b-instruct`) |
+| :--- | :--- |
+| `R2_BACKUP_BUCKET` | Destination bucket for automated OCI state backups |
+| `R2_ACCESS_KEY_ID` | S3-compatible access key |
+| `R2_SECRET_ACCESS_KEY` | S3-compatible secret key |
 
-#### Backup & Recovery (R2)
-  | Secret | Purpose |
-  |---|---|
-  | `R2_BACKUP_BUCKET` | Destination bucket for automated OCI state backups |
-  | `R2_ACCESS_KEY_ID` | S3-compatible access key |
-  | `R2_SECRET_ACCESS_KEY` | S3-compatible secret key |
-  | `R2_ACCOUNT_ID` | Cloudflare account ID for R2 orchestration |
 
 ### Cloudflare Bindings (Hardware Logic)
 > [!TIP]
