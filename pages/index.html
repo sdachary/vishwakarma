@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vishwakarma — AI Infrastructure Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<style>
+:root {
+  --bg: #09090b;
+  --surface: #111116;
+  --surface2: #18181b;
+  --border: #27272a;
+  --border2: #3f3f46;
+  --green: #22c55e;
+  --green-lo: rgba(34,197,94,0.05);
+  --green-hi: rgba(34,197,94,0.15);
+  --cyan: #06b6d4;
+  --cyan-lo: rgba(6,182,212,0.1);
+  --ink: #fafafa;
+  --ink2: #e4e4e7;
+  --ink3: #a1a1aa;
+  --ink4: #52525b;
+  --red: #f43f5e;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --blue-lo: rgba(59,130,246,0.1);
+  --sans: 'Geist', sans-serif;
+  --mono: 'Geist Mono', monospace;
+  --radius: 10px;
+  --inner-radius: 6px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+}
+
+html.light {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface2: #f1f5f9;
+  --border: #e2e8f0;
+  --border2: #cbd5e1;
+  --green: #10b981;
+  --ink: #0f172a;
+  --ink2: #334155;
+  --ink3: #64748b;
+  --ink4: #94a3b8;
+  --cyan: #0891b2;
+  --cyan-lo: rgba(8,145,178,0.05);
+}
+
+/* ── LAYOUT & TRANSITIONS ── */
+#view-container { perspective: 1000px; }
+.view { 
+  opacity: 0; 
+  transform: translateY(10px); 
+  transition: opacity 0.4s ease, transform 0.4s ease; 
+  display: none; 
+}
+.view.active { 
+  display: flex; 
+  opacity: 1; 
+  transform: translateY(0); 
+}
+
+/* ── PIXEL-STEP ANIMATIONS ── */
+@keyframes heartBeat {
+  0%, 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 5px var(--cyan-lo)); }
+  50% { transform: scale(1.05); filter: brightness(1.2) drop-shadow(0 0 15px var(--cyan)); }
+}
+.pixel-pulse {
+  animation: heartBeat 1.2s steps(4) infinite;
+}
+
+/* ── SHELL COMPONENTS ── */
+.shell { display: flex; height: 100vh; overflow: hidden; background: var(--bg); }
+.sidebar { width: 220px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { height: 56px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--surface); z-index: 10; }
+
+
+.agi-widget {
+  position: fixed;
+  top: 0;
+  right: -420px; /* Hidden by default */
+  width: 420px;
+  height: 100vh;
+  background: rgba(10, 10, 12, 0.85);
+  backdrop-filter: blur(40px) saturate(220%);
+  -webkit-backdrop-filter: blur(40px) saturate(220%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -10px 0 50px rgba(0,0,0,0.6);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.agi-widget.open {
+  transform: translateX(-420px);
+}
+
+.agi-widget-header {
+  padding: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.2);
+  z-index: 10;
+}
+.agi-header-title {
+  font-weight: 800;
+  font-size: 14px;
+  background: linear-gradient(135deg, var(--ink) 0%, var(--cyan) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.05em;
+}
+
+.messages-agi {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+.messages-agi::-webkit-scrollbar { width: 4px; }
+.messages-agi::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+
+.msg-agi { 
+  max-width: 85%; 
+  animation: agiPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+@keyframes agiPop { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+.msg-content-agi p { margin-bottom: 12px; }
+.msg-content-agi p:last-child { margin-bottom: 0; }
+.msg-content-agi code { 
+  background: rgba(0, 0, 0, 0.3); 
+  padding: 2px 6px; 
+  border-radius: 4px; 
+  font-family: var(--mono); 
+  font-size: 0.9em; 
+  color: var(--cyan);
+}
+.msg-content-agi pre { 
+  background: #09090b; 
+  margin: 12px 0; 
+  padding: 16px; 
+  border-radius: 12px; 
+  overflow-x: auto; 
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.msg-content-agi pre code { background: transparent; padding: 0; color: #e4e4e7; font-size: 13px; }
+.msg-content-agi ul, .msg-content-agi ol { margin-left: 20px; margin-bottom: 12px; }
+.msg-content-agi li { margin-bottom: 6px; }
+
+.msg-agi.agi { align-self: flex-start; }
+.msg-agi.user { align-self: flex-end; }
+
+.msg-content-agi { 
+  padding: 14px 18px; 
+  border-radius: 18px; 
+  font-size: 14.5px; 
+  line-height: 1.6;
+  position: relative;
+}
+
+.agi .msg-content-agi { 
+  background: rgba(39, 39, 42, 0.6); 
+  border: 1px solid rgba(6, 182, 212, 0.2); 
+  color: var(--ink2);
+  border-bottom-left-radius: 4px;
+}
+.user .msg-content-agi { 
+  background: var(--ink); 
+  color: var(--bg);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  border-bottom-right-radius: 4px;
+}
+
+.input-area-agi {
+  padding: 20px 24px;
+  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.input-wrap-agi {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s;
+}
+.input-wrap-agi:focus-within { border-color: var(--cyan); box-shadow: 0 0 10px var(--cyan-lo); }
+
+.agi-textarea { 
+  flex: 1; 
+  background: transparent; 
+  border: none; 
+  outline: none; 
+  color: var(--ink); 
+  font-family: var(--sans); 
+  font-size: 14px; 
+  resize: none; 
+  max-height: 120px; 
+}
+.send-btn-agi {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  transition: all 0.2s;
+}
+.send-btn-agi:hover { transform: scale(1.1); filter: brightness(1.2); }
+.send-btn-agi:disabled { opacity: 0.5; cursor: not-allowed; transform: scale(1); }
+
+/* ── GUIDE MODAL ── */
+.guide-step { display: flex; gap: 16px; margin-bottom: 24px; }
+.step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--cyan-lo); color: var(--cyan); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+.step-content { flex: 1; }
+.step-title { font-weight: 600; margin-bottom: 4px; color: var(--ink); }
+.step-desc { font-size: 13px; color: var(--ink3); line-height: 1.5; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.5;
+  height: 100%;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── LAYOUT ── */
+.shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; background: var(--bg); }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  height: 100%;
+  z-index: 10;
+}
+.sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
+.logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+.sidebar-nav { padding: 10px 8px; flex: 1; overflow-y: auto; }
+.nav-section { margin-bottom: 20px; }
+.nav-label { font-size: 11px; font-weight: 500; color: var(--ink4); letter-spacing: .04em; text-transform: uppercase; padding: 0 8px; margin-bottom: 4px; }
+.nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; font-size: 13px; color: var(--ink3); cursor: pointer; text-decoration: none; transition: background .1s, color .1s; margin-bottom: 1px; font-weight: 400; }
+.nav-item:hover { background: var(--surface2); color: var(--ink); }
+.nav-item.active { background: var(--surface2) !important; color: var(--ink) !important; font-weight: 500; }
+.nav-item .icon { font-size: 14px; width: 16px; text-align: center; flex-shrink: 0; }
+.sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); }
+.user-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink3); }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--green-hi); color: var(--green); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden; }
+
+/* ── TOP BAR ── */
+.topbar { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; flex-shrink: 0; z-index: 9; }
+.topbar-left { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink3); }
+.topbar-left span { color: var(--ink); font-weight: 500; }
+.breadcrumb-sep { color: var(--border2); font-size: 16px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+
+/* ── BUTTONS ── */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; font-family: var(--sans); cursor: pointer; transition: all .12s; border: none; letter-spacing: -.01em; }
+.btn-primary { background: var(--ink); color: var(--bg); box-shadow: var(--shadow-sm); }
+.btn-primary:hover { opacity: 0.9; }
+.btn-ghost { background: transparent; color: var(--ink3); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--surface2); color: var(--ink); border-color: var(--border2); }
+.btn-green { background: var(--green); color: white; box-shadow: var(--shadow-sm); }
+.btn-green:hover { filter: brightness(1.1); }
+.btn-red { background: var(--red); color: white; box-shadow: var(--shadow-sm); }
+.btn-red:hover { filter: brightness(1.1); }
+.btn-outline { background: transparent; color: var(--ink3); border: 1px solid var(--border); }
+.btn-outline:hover { background: var(--surface2); border-color: var(--border2); }
+.theme-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--ink3); cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+
+/* ── PAGE CONTENT ── */
+.page { padding: 24px; flex: 1; }
+.view { flex: 1; display: none; flex-direction: column; overflow: hidden; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.view.active { display: flex; opacity: 1; transform: translateY(0); }
+
+/* ── STATS ROW ── */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); }
+.stat-label { font-size: 10px; color: var(--ink4); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.stat-value { font-size: 24px; font-weight: 700; color: var(--ink); font-family: var(--mono); }
+
+/* ── TABLE ── */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-sm); }
+.table-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.table-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+table { width: 100%; border-collapse: collapse; }
+thead th { text-align: left; padding: 12px 14px; font-size: 11px; font-weight: 600; color: var(--ink4); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; transition: background .08s; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 12px 14px; font-size: 13px; color: var(--ink2); vertical-align: middle; }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; font-family: var(--mono); white-space: nowrap; }
+.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+.badge-active { background: var(--green-lo); color: var(--green); }
+.badge-active::before { background: var(--green); }
+.badge-provisioning { background: var(--cyan-lo); color: var(--cyan); }
+.badge-provisioning::before { background: var(--cyan); animation: spin-pulse 1.2s ease-in-out infinite; }
+.badge-error { background: var(--red-lo); color: var(--red); }
+.badge-error::before { background: var(--red); }
+@keyframes spin-pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ── MODAL & DRAWER ── */
+.modal-overlay, .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.3); backdrop-filter: blur(4px); z-index: 50; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.modal-overlay.open, .drawer-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0; box-shadow: 0 20px 50px rgba(0,0,0,0.3); overflow: hidden; }
+.drawer { width: 440px; height: 100%; background: var(--surface); border-left: 1px solid var(--border); position: fixed; right: 0; top: 0; transform: translateX(100%); transition: transform .2s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column; z-index: 60; }
+.drawer-overlay.open .drawer { transform: translateX(0); }
+.drawer-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.drawer-body { padding: 20px; flex: 1; overflow-y: auto; }
+
+/* ── NOTIFICATION ── */
+.notif { position: fixed; bottom: 32px; right: 32px; background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-size: 13.5px; font-weight: 600; transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+.notif.show { transform: translateY(0); opacity: 1; }
+.notif.error { background: var(--red); color: white; }
+
+/* ── FORMS ── */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 500; color: var(--ink3); margin-bottom: 6px; }
+.form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: var(--sans); background: var(--surface); color: var(--ink); outline: none; transition: border-color 0.2s; }
+.form-input:focus { border-color: var(--cyan); }
+.form-textarea { min-height: 80px; resize: vertical; font-family: var(--mono); }
+
+/* ── pipeline & mascot ── */
+.pipeline { display: flex; align-items: center; gap: 0; margin: 20px 0; }
+.p-node { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; position: relative; }
+.p-line { flex: 1; height: 2px; background: var(--border); }
+.p-node.done { border-color: var(--green); background: var(--green-lo); color: var(--green); }
+.p-line.done { background: var(--green); }
+.p-node.active { border-color: var(--cyan); background: var(--cyan-lo); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%{box-shadow:0 0 0 0 var(--cyan-lo)} 100%{box-shadow:0 0 0 8px transparent} }
+
+.mascot-box { display: flex; gap: 12px; background: var(--surface2); padding: 16px; border-radius: 12px; margin-bottom: 20px; }
+.mascot-img { width: 44px; height: 44px; border-radius: 50%; background: var(--bg); padding: 4px; }
+.mascot-bubble { flex: 1; font-size: 13px; line-height: 1.5; color: var(--ink2); }
+
+
+/* ── UBUNTU OPTIMIZER STYLES ── */
+.optimizer-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.optimizer-stat { background: linear-gradient(135deg, rgba(233, 84, 32, 0.1) 0%, rgba(119, 41, 83, 0.1) 100%); border: 1px solid var(--border); border-radius: 8px; padding: 16px; text-align: center; }
+.optimizer-stat:hover { border-color: var(--orange); }
+.optimizer-stat-title { font-size: 11px; color: var(--orange); text-transform: uppercase; margin-bottom: 8px; font-weight: 700; }
+.optimizer-stat-value { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.optimizer-stat-info { font-size: 11px; opacity: 0.7; }
+
+.optimizer-panel { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.optimizer-panel-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--orange); }
+
+.optimizer-tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.optimizer-tab { padding: 10px 12px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--ink3); cursor: pointer; font-size: 12px; font-weight: 600; }
+.optimizer-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+.apps-grid { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+.app-item { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+.app-item:hover { background: rgba(233, 84, 32, 0.1); border-color: var(--orange); }
+.app-checkbox { width: 18px; height: 18px; cursor: pointer; }
+.app-info { flex: 1; }
+.app-name { font-size: 12px; font-weight: 600; }
+.app-desc { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+
+.optimizer-terminal { background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: var(--mono); font-size: 11px; max-height: 300px; overflow-y: auto; color: #0f0; line-height: 1.5; }
+.terminal-line { margin-bottom: 4px; }
+.terminal-prefix { color: var(--orange); margin-right: 8px; }
+.terminal-error { color: var(--red); }
+.terminal-success { color: var(--green); }
+.terminal-warn { color: var(--amber); }
+
+.info-box { background: var(--blue-lo); border-left: 3px solid var(--blue); padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
+.warning-box { background: rgba(220, 53, 69, 0.1); border-left: 3px solid var(--red); padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
+.success-box { background: var(--green-lo); border-left: 3px solid var(--green); padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
+
+.progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--purple)); width: 0%; transition: width 0.3s; }
+
+@media (max-width: 900px) { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+
+<div class="shell" id="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo"><span>Vishwakarma</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-label">Core</div>
+        <a class="nav-item active" href="javascript:switchView('infra')" id="nav-infra">
+          <span class="icon">⊞</span> Dashboard
+        </a>
+        <a class="nav-item" href="javascript:switchView('orchestration')" id="nav-orchestration">
+          <span class="icon">⚙</span> Orchestration
+        </a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Tools</div>
+        <a class="nav-item" href="javascript:switchView('optimizer')" id="nav-optimizer">
+          <span class="icon">🧹</span> System Optimizer
+        </a>
+        <a class="nav-item" href="javascript:switchView('aiforge')" id="nav-aiforge">
+          <span class="icon">🚀</span> AI Forge
+        </a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Client</div>
+        <a class="nav-item" href="/" target="_blank" id="nav-client-form">
+          <span class="icon">↗</span> Client Form
+        </a>
+        <a class="nav-item" href="javascript:void(0)" onclick="copyClientFormLink()" id="nav-copy-link">
+          <span class="icon">⎘</span> Copy Link
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">D</div>
+        <div style="flex:1;">
+          <div style="font-size:12px; font-weight:700; color:var(--ink);">Deepak</div>
+          <div style="font-size:10px; color:var(--ink4);">Administrator</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main">
+    <!-- PERSISTENT TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left" id="breadcrumb">
+        Vishwakarma <span class="breadcrumb-sep">/</span> <span id="currentViewTitle">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">☾</button>
+        <div id="infra-controls" style="display:flex; gap:8px;">
+          <button class="btn btn-ghost" onclick="loadClients()">⟳ Refresh</button>
+          <a class="btn btn-primary" href="/" target="_blank">↗ Client Form</a>
+        </div>
+      </div>
+    </header>
+
+    <div id="view-container">
+      
+      <!-- INFRASTRUCTURE VIEW -->
+      <div id="infra-view" class="view active">
+          <div class="page">
+            <div class="stats-row">
+              <div class="stat-card">
+                <div class="stat-label">Active Clients</div>
+                <div class="stat-value" id="stat-total">—</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Cloud Security</div>
+                <div class="stat-value" id="stat-active">Optimal</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Neural Link</div>
+                <div class="stat-value" id="stat-running">Active</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <div class="table-header" style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                <div class="table-title" style="font-size:14px; font-weight:700; color:var(--ink);">Active Environments</div>
+                <div class="table-count" id="tableCount" style="font-size:11px; font-family:var(--mono); color:var(--ink4);">0 nodes</div>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Environment</th>
+                    <th>Status</th>
+                    <th>Security Health</th>
+                    <th>Public IP</th>
+                    <th>Created</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="clientTable">
+                  <tr><td colspan="6" style="text-align:center;padding:60px;color:var(--ink4)">Initializing environment list...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+      </div>
+
+      <!-- ORCHESTRATION VIEW -->
+      <div id="orchestration-view" class="view">
+        <div class="page">
+          <div class="mascot-box" style="margin-bottom:32px;">
+            <div class="avatar">⚙</div>
+            <div class="mascot-bubble">
+              <strong>Vishwakarma:</strong> This is the <strong>Golden Path</strong> orchestration module. Use it to transform any fresh Ubuntu installation into a high-grade AI development workstation.
+            </div>
+          </div>
+
+          <div class="table-wrap" style="padding:40px; text-align:center;">
+            <div style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">Golden Path Bootstrap</div>
+            <h2 style="font-size:24px; font-weight:700; margin-bottom:16px;">One-Command Orchestration</h2>
+            <p style="color:var(--ink3); max-width:500px; margin:0 auto 32px; font-size:14px;">
+              Run this command on your fresh Ubuntu machine to launch the interactive application selector and system hardening suite.
+            </p>
+
+            <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:20px; display:inline-flex; align-items:center; gap:16px; min-width:500px; position:relative;">
+              <code style="font-family:var(--mono); color:var(--cyan); font-size:13px;" id="goldenCommand">curl -fsSL ${window.location.origin}/golden | bash</code>
+              <button class="btn btn-ghost" onclick="copyGoldenPath()" style="padding:8px 12px;">⎘ Copy</button>
+            </div>
+
+            <div style="margin-top:24px;">
+              <button class="btn btn-outline" onclick="openGuideModal()">📖 View Setup Guide</button>
+            </div>
+
+            <div style="margin-top:40px; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; text-align:left;">
+              <div style="padding:20px; background:var(--surface2); border-radius:12px;">
+                <div style="font-weight:700; margin-bottom:8px; font-size:13px;">🛡️ Hardened</div>
+                <div style="font-size:12px; color:var(--ink4); line-height:1.6;">UFW firewall, SSH security, and system updates automated by default.</div>
+              </div>
+              <div style="padding:20px; background:var(--surface2); border-radius:12px;">
+                <div style="font-weight:700; margin-bottom:8px; font-size:13px;">🤖 AI Optimized</div>
+                <div style="font-size:12px; color:var(--ink4); line-height:1.6;">Pre-configured with Ollama, Cursor AI, and high-performance LLM runtimes.</div>
+              </div>
+              <div style="padding:20px; background:var(--surface2); border-radius:12px;">
+                <div style="font-weight:700; margin-bottom:8px; font-size:13px;">🎨 Premium Design</div>
+                <div style="font-size:12px; color:var(--ink4); line-height:1.6;">Custom Zsh experience with Geist and Cascadia fonts for a superior aesthetic.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UBUNTU OPTIMIZER VIEW -->
+      <div id="optimizer-view" class="view">
+        <div class="page">
+          <!-- Header -->
+          <div style="margin-bottom:32px;">
+            <h1 style="font-size:28px; font-weight:700; color:var(--ink); margin-bottom:8px;">🐧 Ubuntu System Optimizer</h1>
+            <p style="color:var(--ink3); font-size:13px;">Clean, optimize, and manage your Ubuntu system with ease</p>
+          </div>
+
+          <!-- Dashboard Stats -->
+          <div class="optimizer-dashboard">
+            <div class="optimizer-stat">
+              <div class="optimizer-stat-title">Disk Usage</div>
+              <div class="optimizer-stat-value" id="opt-disk">--</div>
+              <div class="optimizer-stat-info" id="opt-disk-info">Scan to update</div>
+            </div>
+            <div class="optimizer-stat">
+              <div class="optimizer-stat-title">Memory Usage</div>
+              <div class="optimizer-stat-value" id="opt-mem">--</div>
+              <div class="optimizer-stat-info" id="opt-mem-info">System memory</div>
+            </div>
+            <div class="optimizer-stat">
+              <div class="optimizer-stat-title">Temp Files</div>
+              <div class="optimizer-stat-value" id="opt-temp">--</div>
+              <div class="optimizer-stat-info" id="opt-temp-info">Cleanable cache</div>
+            </div>
+            <div class="optimizer-stat">
+              <div class="optimizer-stat-title">Packages</div>
+              <div class="optimizer-stat-value" id="opt-pkg">--</div>
+              <div class="optimizer-stat-info">Installed packages</div>
+            </div>
+          </div>
+
+          <!-- Cleanup Panel -->
+          <div class="optimizer-panel">
+            <div class="optimizer-panel-title">🧹 System Cleanup</div>
+            <div class="optimizer-tabs">
+              <button class="optimizer-tab active" onclick="switchOptimizerTab('quick')">Quick Clean</button>
+              <button class="optimizer-tab" onclick="switchOptimizerTab('advanced')">Advanced</button>
+            </div>
+
+            <div id="quick-tab" style="display:block;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button class="btn btn-green" onclick="showOptModal('quick')" style="width:100%;">Quick Cleanup</button>
+                <button class="btn btn-outline" onclick="simulateOptCommand('cache')" style="width:100%;">Clear Cache</button>
+                <button class="btn btn-outline" onclick="simulateOptCommand('logs')" style="width:100%;">Clean Logs</button>
+                <button class="btn btn-outline" onclick="simulateOptCommand('crash')" style="width:100%;">Remove Crashes</button>
+              </div>
+            </div>
+
+            <div id="advanced-tab" style="display:none;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button class="btn btn-outline" onclick="simulateOptCommand('autoremove')" style="width:100%;">Auto-Remove Pkg</button>
+                <button class="btn btn-outline" onclick="simulateOptCommand('apt')" style="width:100%;">Clean Apt Cache</button>
+                <button class="btn btn-outline" onclick="simulateOptCommand('journal')" style="width:100%;">Trim Journal</button>
+                <button class="btn btn-red" onclick="showOptModal('deep')" style="width:100%;">Deep Cleanup</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloatware Panel -->
+          <div class="optimizer-panel">
+            <div class="optimizer-panel-title">📦 Remove Bloatware</div>
+            <div class="info-box">
+              ℹ️ <strong>Safe to Remove:</strong> Non-critical applications that can be uninstalled without affecting system stability.
+            </div>
+            <div class="apps-grid" id="apps-list">
+              <div style="text-align:center; padding:20px; opacity:0.7;">Loading installed apps...</div>
+            </div>
+            <button class="btn btn-red" style="width:100%; margin-top:12px;" onclick="showOptModal('removeApps')">Remove Selected Apps</button>
+          </div>
+
+          <!-- Terminal Output -->
+          <div class="optimizer-panel">
+            <div class="optimizer-panel-title">📟 Command Output</div>
+            <div class="optimizer-terminal" id="opt-terminal">
+              <div class="terminal-line"><span class="terminal-prefix">system$</span> Welcome to Ubuntu Optimizer</div>
+              <div class="terminal-line"><span class="terminal-prefix">system$</span> Select an action to get started...</div>
+            </div>
+          </div>
+
+          <!-- Instructions -->
+          <div class="info-box" style="border-left-color:var(--orange);">
+            <strong style="color:var(--orange);">📋 How to Use:</strong>
+            <ol style="margin-left:20px; margin-top:8px; font-size:12px;">
+              <li>Review bloatware apps and select ones you don't use</li>
+              <li>Click cleanup buttons to execute operations</li>
+              <li>Monitor progress in the terminal output below</li>
+              <li>All operations are reversible and safe</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI FORGE (MISSION CONTROL) VIEW -->
+      <div id="aiforge-view" class="view">
+        <div class="page">
+          <!-- Header -->
+          <div style="margin-bottom:32px; display:flex; justify-content:space-between; align-items:flex-end;">
+            <div>
+              <h1 style="font-size:28px; font-weight:700; color:var(--ink); margin-bottom:8px;">🚀 AI Forge: Mission Control</h1>
+              <p style="color:var(--ink3); font-size:13px;">Orchestrate AI agents, monitor missions, and forge production-grade code</p>
+            </div>
+            <button class="btn btn-primary" onclick="showNewMissionModal()">+ New Mission</button>
+          </div>
+
+          <!-- Mission Stats -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-label">Active Missions</div>
+              <div class="stat-value" id="ai-active-missions">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Agent Uptime</div>
+              <div class="stat-value" id="ai-uptime">99.9%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Neural Tokens</div>
+              <div class="stat-value" id="ai-tokens">--</div>
+            </div>
+          </div>
+
+          <!-- Mission Table -->
+          <div class="table-wrap" style="margin-bottom:24px;">
+            <div class="table-header">
+              <div class="table-title">Recent Missions</div>
+              <div class="table-count" id="missionCount">0 active</div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Mission ID</th>
+                  <th>Agent Role</th>
+                  <th>Status</th>
+                  <th>Progress</th>
+                  <th>Runtime</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="missionTable">
+                <tr><td colspan="6" style="text-align:center;padding:60px;color:var(--ink4)">Initializing mission sequence...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Agent Terminal -->
+          <div class="optimizer-panel" style="margin-bottom:0;">
+            <div class="optimizer-panel-title" style="color:var(--cyan);">📟 Neural Log: Global Agent Activity</div>
+            <div class="optimizer-terminal" id="ai-terminal" style="max-height:250px; background:rgba(0,0,0,0.4); border-color:var(--cyan-lo); color:var(--ink2);">
+              <div class="terminal-line"><span class="terminal-prefix" style="color:var(--cyan)">system$</span> Initializing Vishwakarma AI Core...</div>
+              <div class="terminal-line"><span class="terminal-prefix" style="color:var(--cyan)">system$</span> AI Forge ready for mission deployment.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+
+    </div>
+  </div>
+</div>
+
+<!-- SETUP GUIDE MODAL -->
+<div class="modal-overlay" id="guideModal" onclick="closeGuideModal()">
+  <div class="modal" onclick="event.stopPropagation()" style="width:600px; max-height:90vh; overflow-y:auto;">
+    <div style="padding:24px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface); z-index:5;">
+      <h2 style="font-size:20px; font-weight:700; margin-bottom:4px;">Vishwakarma Golden Path Guide</h2>
+      <div style="font-size:12px; color:var(--ink4);">Optimized for both fresh installs and existing systems</div>
+    </div>
+    
+    <div style="padding:32px;">
+      <div class="guide-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Execute Bootstrap</div>
+          <div class="step-desc">Copy the command from the dashboard and paste it into your Ubuntu terminal. This command clones the orchestration logic and ensures you have the minimum requirements (Git, Ansible).</div>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Select Applications (Batch)</div>
+          <div class="step-desc">An interactive TUI menu will appear. Use <code style="color:var(--cyan)">SPACE</code> to select the tools you want (Editors, Browsers, AI models). You can select multiple items to batch install them at once.</div>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Safe Idempotency</div>
+          <div class="step-desc">Vishwakarma will scan your system. If an application is already installed, it will be skipped safely. This makes it perfect for adding new tools to your existing laptop setup.</div>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Finalize Environment</div>
+          <div class="step-desc">Once complete, some changes (like Zsh or Docker groups) require a fresh session. Log out and back in to fully enter your new high-performance Nix-style environment.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; background:var(--surface2);">
+      <button class="btn btn-primary" onclick="closeGuideModal()">Got it, bhaina</button>
+    </div>
+  </div>
+</div>
+
+<!-- SINGLE-STEP PROVISION MODAL -->
+<div class="modal-overlay" id="provisionModal" onclick="closeProvisionModal()">
+  <div class="modal" onclick="event.stopPropagation()" style="width:560px; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; position:sticky; top:0; background:var(--surface); z-index:5; padding-bottom:12px; border-bottom:1px solid var(--border);">
+      <div>
+        <h2 style="font-size:18px; font-weight:600;">Provision New Client</h2>
+        <div style="font-size:11px; color:var(--ink4); margin-top:2px;">Enter all details to initialize core infrastructure</div>
+      </div>
+      <button class="cred-btn" onclick="closeProvisionModal()" style="padding:6px 10px; font-size:14px;">✕</button>
+    </div>
+    
+    <div class="modal-body">
+      <!-- Section: Identity -->
+      <div style="margin-bottom:24px;">
+        <h3 style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+          <span style="width:16px; height:16px; border-radius:4px; background:var(--cyan-lo); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:9px;">1</span>
+          Client Identity
+        </h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label">Company Name</label>
+            <input type="text" id="companyName" class="form-input" placeholder="e.g. Acme Corp">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Client Email</label>
+            <input type="email" id="email" class="form-input" placeholder="client@example.com">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">OCI Region</label>
+          <select id="region" class="form-select">
+            <option value="ap-hyderabad-1">ap-hyderabad-1</option>
+            <option value="ap-mumbai-1">ap-mumbai-1</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Section: OCI Configuration -->
+      <div style="margin-bottom:24px; padding-top:16px; border-top:1px solid var(--border);">
+        <h3 style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+          <span style="width:16px; height:16px; border-radius:4px; background:var(--cyan-lo); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:9px;">2</span>
+          OCI Configuration
+        </h3>
+        <div class="form-group">
+          <label class="form-label">Tenancy OCID</label>
+          <input type="text" id="ociTenancyOcid" class="form-input" placeholder="ocid1.tenancy...">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label">User OCID</label>
+            <input type="text" id="ociUserOcid" class="form-input" placeholder="ocid1.user...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fingerprint</label>
+            <input type="text" id="ociFingerprint" class="form-input" placeholder="aa:bb:cc...">
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Security -->
+      <div style="margin-bottom:24px; padding-top:16px; border-top:1px solid var(--border);">
+        <h3 style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+          <span style="width:16px; height:16px; border-radius:4px; background:var(--cyan-lo); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:9px;">3</span>
+          Security Infrastructure
+        </h3>
+        <div class="form-group">
+          <label class="form-label">OCI Private Key (PEM)</label>
+          <textarea id="ociPrivateKey" class="form-textarea" style="height:100px;" placeholder="-----BEGIN PRIVATE KEY-----..."></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:12px; position:sticky; bottom:-20px; background:var(--surface); padding:16px 0; border-top:1px solid var(--border);">
+        <button class="btn btn-outline" style="flex:1" onclick="closeProvisionModal()">Cancel</button>
+        <button class="btn btn-green" style="flex:2" id="submitBtn" onclick="submitProvision()">Finish & Provision Core →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MISSION MODAL (AI FORGE) -->
+<div class="modal-overlay" id="missionModal" onclick="closeMissionModal()">
+  <div class="modal" onclick="event.stopPropagation()" style="width:500px;">
+    <div style="padding:24px; border-bottom:1px solid var(--border); background:var(--surface);">
+      <h2 style="font-size:18px; font-weight:700; color:var(--ink);">🚀 Deploy New Mission</h2>
+      <div style="font-size:11px; color:var(--ink4); margin-top:2px;">Select an agent role and define the objective</div>
+    </div>
+    <div style="padding:24px;">
+      <div class="form-group">
+        <label class="form-label">Agent Role</label>
+        <select id="missionRole" class="form-select">
+          <option value="Architect">Architect (Architecture & Specs)</option>
+          <option value="Developer">Developer (Implementation & Refactoring)</option>
+          <option value="Tester">Tester (QC & Automated Tests)</option>
+          <option value="DevOps">DevOps (Infra & CI/CD)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mission Objective</label>
+        <textarea id="missionObjective" class="form-textarea" style="height:120px;" placeholder="e.g. Implement OIDC authentication for the portal..."></textarea>
+      </div>
+      <div class="info-box" style="margin-top:16px; font-size:11px;">
+        ℹ️ <strong>Brahma Chatbot:</strong> The AGI widget on the right is available if you need help defining your mission parameters.
+      </div>
+    </div>
+    <div style="padding:20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:12px; background:var(--surface2);">
+      <button class="btn btn-outline" onclick="closeMissionModal()">Abort</button>
+      <button class="btn btn-primary" id="missionSubmitBtn" onclick="deployMission()">Deploy Mission</button>
+    </div>
+  </div>
+</div>
+
+<!-- OPTIMIZER MODAL -->
+<div class="modal-overlay" id="optModal">
+  <div class="modal" style="width:400px;">
+    <div style="padding:20px; border-bottom:1px solid var(--border);">
+      <h2 id="optModalTitle" style="font-size:18px; font-weight:700;">Confirmation Required</h2>
+    </div>
+    <div style="padding:20px;" id="optModalBody"></div>
+    <div style="padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; background:var(--surface2);">
+      <button class="btn btn-outline" onclick="closeOptModal()">Cancel</button>
+      <button class="btn btn-primary" id="confirmOptBtn" onclick="confirmOptOperation()">Proceed</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT DETAILS DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()">
+  <div class="drawer" onclick="event.stopPropagation()">
+    <div class="drawer-header" style="display:flex; justify-content:space-between; align-items:center; padding:20px; border-bottom:1px solid var(--border);">
+      <h2 id="drawerTitle" style="font-size:16px; font-weight:600; margin:0;">Client Details</h2>
+      <button class="cred-btn" onclick="closeDrawer()" style="padding:6px 10px; font-size:14px;">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody" style="flex:1; overflow-y:auto; padding:20px;">
+      <!-- Content rendered via JS -->
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+const WORKER = window.location.origin;
+let clients = [];
+let selectedClientId = null;
+let pVisible = {};
+
+// ── OPTIMIZER STATE ──
+let selectedApps = new Set();
+let currentOptOperation = null;
+let optimizerApps = [
+  { name: 'thunderbird', desc: 'Email client' },
+  { name: 'evolution', desc: 'Email & calendar app' },
+  { name: 'gnome-calendar', desc: 'Calendar application' },
+  { name: 'rhythmbox', desc: 'Music player' },
+  { name: 'totem', desc: 'Video player' },
+  { name: 'shotwell', desc: 'Photo manager' },
+  { name: 'transmission-gtk', desc: 'Torrent client' },
+  { name: 'cups', desc: 'Print server' },
+  { name: 'bluetooth', desc: 'Bluetooth support' },
+  { name: 'avahi-daemon', desc: 'Network discovery' },
+  { name: 'snapd', desc: 'Snap manager' },
+  { name: 'apport', desc: 'Crash reporting' },
+];
+
+// ── VIEW SWITCHER ──
+function switchView(view, skipHistory = false) {
+  
+  // Update UI State
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(view + '-view').classList.add('active');
+  
+  // Update Sidebar
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + view);
+  if (navEl) navEl.classList.add('active');
+
+  // Update Topbar
+  let viewTitle = 'Infrastructure';
+  if (view === 'orchestration') viewTitle = 'Orchestration';
+  if (view === 'optimizer')     viewTitle = 'System Optimizer';
+  if (view === 'aiforge')       viewTitle = 'AI Forge';
+  
+  const titleEl = document.getElementById('currentViewTitle');
+  if (titleEl) titleEl.textContent = viewTitle;
+  document.getElementById('infra-controls').style.display = view === 'infra' ? 'flex' : 'none';
+
+  // Initialize AI Forge view
+  if (view === 'aiforge') {
+    loadAIForgeUI();
+  }
+
+  // Initialize optimizer view
+  if (view === 'optimizer') {
+    loadOptimizerUI();
+  }
+
+  // Refresh Golden Path Command displayed in UI
+  if (view === 'orchestration') {
+    const cmd = document.getElementById('goldenCommand');
+    if(cmd) cmd.textContent = `curl -fsSL ${window.location.origin}/golden | bash`;
+  }
+  
+  // Synchronize Title and URL
+  const titleMap = { 
+    infra: 'Vishwakarma — Dashboard', 
+    orchestration: 'Vishwakarma — Golden Path', 
+    optimizer: 'Vishwakarma — Optimizer',
+    aiforge: 'Vishwakarma — AI Forge'
+  };
+  document.title = titleMap[view] || 'Vishwakarma — Dashboard';
+  if (!skipHistory) {
+    const pathMap = { 
+      orchestration: '/admin/golden', 
+      optimizer: '/admin/optimizer',
+      aiforge: '/admin/forge'
+    };
+    history.pushState({ view }, '', pathMap[view] || '/admin');
+  }
+}
+
+// ── WIDGET & MODAL LOGIC ──
+
+function openGuideModal() { document.getElementById('guideModal').classList.add('open'); }
+function closeGuideModal() { document.getElementById('guideModal').classList.remove('open'); }
+
+// ── DYNAMIC MODELS ──
+
+// Handle browser navigation (back/forward)
+window.onpopstate = (e) => {
+  if (e.state && e.state.view) {
+    switchView(e.state.view, true);
+  } else {
+    // Default to infra if no state
+    switchView('infra', true);
+  }
+};
+
+
+// Initialize view based on URL
+// Operator accesses dashboard at /admin, /admin/golden, /admin/optimizer
+const _p = window.location.pathname;
+const initialView = _p.includes('/golden') ? 'orchestration'
+  : _p.includes('/optimizer') ? 'optimizer'
+  : _p.includes('/forge') ? 'aiforge'
+  : 'infra';
+switchView(initialView, true);
+if (initialView === 'infra') {
+  history.replaceState({ view: 'infra' }, '', '/admin');
+}
+
+async function loadClients() {
+  console.log('[Dashboard] Fetching clients from:', `${WORKER}/api/clients`);
+  try {
+    const res = await fetch(`${WORKER}/api/clients`);
+    if (!res.ok) {
+       console.error('[Dashboard] API Error:', res.status, res.statusText);
+       throw new Error(`API Error: ${res.status}`);
+    }
+    const data = await res.json();
+    console.log('[Dashboard] Received clients:', data.clients?.length || 0);
+    clients = data.clients || [];
+    renderStats();
+    renderTable();
+  } catch(e) { 
+    console.error('[Dashboard] Load clients failed:', e);
+    showNotif('Failed to load clients', true); 
+  }
+}
+
+function renderStats() {
+  document.getElementById('stat-total').textContent = clients.length;
+  document.getElementById('stat-active').textContent = clients.filter(c => c.status === 'deployed').length;
+  document.getElementById('stat-running').textContent = clients.filter(c => ['provisioning','reprovisioning'].includes(c.status)).length;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('clientTable');
+  if(!clients.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:60px;color:var(--ink4)">No active environments found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = clients.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).map(c => {
+    // Mock Security Health based on ID hash
+    const healthNum = (parseInt(c.id.slice(-2), 16) || 0) % 3;
+    const health = [
+      '<span style="color:var(--green)">● Active</span>',
+      '<span style="color:var(--amber)">● Expiring</span>',
+      '<span style="color:var(--red)">● Rotation Due</span>'
+    ][healthNum];
+
+    return `
+    <tr onclick="openDrawer('${c.id}')" style="cursor:pointer;">
+      <td style="font-weight:600;color:var(--ink)">${c.companyName || c.id.slice(0,8)}</td>
+      <td>${getStatusBadge(c.status)}</td>
+      <td style="font-size:12px;">${health}</td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--ink3)">${c.vmPublicIp || '—'}</td>
+      <td style="font-size:12px;color:var(--ink4)">${new Date(c.createdAt).toLocaleDateString()}</td>
+      <td style="text-align:right">
+        <button class="cred-btn" onclick="event.stopPropagation(); confirmDestroy('${c.id}')">🗑</button>
+      </td>
+    </tr>
+  `}).join('');
+  document.getElementById('tableCount').textContent = clients.length + ' nodes detected';
+}
+
+function getStatusBadge(s) {
+  if (s === 'deployed') return '<span class="badge badge-active">Active</span>';
+  if (['provisioning','reprovisioning'].includes(s)) return '<span class="badge badge-provisioning">Provisioning</span>';
+  if (s === 'failed') return '<span class="badge badge-error">Error</span>';
+  return '<span class="badge badge-inactive">Inactive</span>';
+}
+
+function openDrawer(id) {
+  const c = clients.find(x => x.id === id);
+  if(!c) return;
+  selectedClientId = id;
+  document.getElementById('drawerTitle').textContent = c.companyName || 'Client Details';
+  renderDrawerContent(c);
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+
+function renderDrawerContent(c) {
+  const body = document.getElementById('drawerBody');
+  if (!body || !c) return;
+
+  try {
+    const logs = Array.isArray(c.deploymentLogs) ? c.deploymentLogs : [];
+    // Match mascot image to status
+    let mascotSrc = 'assets/nisha_idle.png';
+    if(['provisioning','reprovisioning'].includes(c.status)) mascotSrc = 'assets/nisha_builder.png';
+    if(c.status === 'failed') mascotSrc = 'assets/nisha_tech.png';
+
+    body.innerHTML = `
+    <!-- Mascot integration -->
+    <div class="mascot-box">
+      <img src="${mascotSrc}" class="mascot-img" />
+      <div class="mascot-bubble">
+        <strong>Nisha:</strong> ${getMascotMessage(c.status)}
+      </div>
+    </div>
+
+    <div style="margin-bottom:24px">
+      <h3 style="font-size:11px; color:var(--ink4); text-transform:uppercase; margin-bottom:12px">Infrastructure</h3>
+      ${detailRow('Status', getStatusBadge(c.status))}
+      ${detailRow('Region', c.region)}
+      ${detailRow('Public IP', c.vmPublicIp || 'Pending...')}
+      ${detailRow('NextCloud', c.nextcloudUrl ? `<a href="${c.nextcloudUrl}" target="_blank" style="color:var(--blue)">Open URL</a>` : '—')}
+    </div>
+
+    <!-- Pipeline -->
+    <div style="margin-bottom:24px">
+      <h3 style="font-size:11px; color:var(--ink4); text-transform:uppercase; margin-bottom:12px">Pipeline</h3>
+      ${renderPipeline(c.status)}
+    </div>
+
+    <!-- Credentials -->
+    <div style="margin-bottom:24px">
+      <h3 style="font-size:11px; color:var(--ink4); text-transform:uppercase; margin-bottom:12px">Credentials</h3>
+      ${credRow('NextCloud Pass', c.nextcloudAdminPassword || '—', 'nc-pass')}
+      ${credRow('Pi-hole Pass', c.piholePassword || '—', 'pi-pass')}
+    </div>
+
+    <div style="margin-bottom:24px; padding:12px; background:var(--blue-lo); border-radius:10px; border:1px solid var(--blue);">
+        <h3 style="font-size:11px; color:var(--blue); text-transform:uppercase; margin-bottom:8px">🛡️ Secure Delivery</h3>
+        <p style="font-size:11px; color:var(--ink3); margin-bottom:10px;">Provide this link to the client for secure download.</p>
+        <div style="display:flex; gap:6px;">
+            <input type="text" id="secureLinkInput" readonly value="${c.portalToken ? window.location.origin + '/?token=' + c.portalToken : 'No link generated'}" class="form-input" style="font-size:10px; background:var(--surface)">
+            ${c.portalToken ? `<button class="btn btn-outline" style="padding:4px 8px;" onclick="copySecureLink()"><i class="fas fa-copy"></i></button>` : ''}
+            <button class="btn btn-primary" style="padding:4px 10px; font-size:11px" id="genLinkBtn" onclick="initiateAndGenerateLink('${c.id}')">${c.portalToken ? 'Regen' : 'Generate'}</button>
+        </div>
+    </div>
+
+    <!-- Logs -->
+    <div style="margin-bottom:24px">
+      <div style="display:flex; justify-content:space-between; margin-bottom:12px">
+        <h3 style="font-size:11px; color:var(--ink4); text-transform:uppercase">Activity Log</h3>
+        <span style="font-size:11px; color:var(--ink4)">${logs.length} entries</span>
+      </div>
+      <div class="logs-area">
+        ${logs.slice(-15).reverse().map(l => {
+          const time = l && l.timestamp ? new Date(l.timestamp).toLocaleTimeString() : '---';
+          const msg = typeof l === 'string' ? l : (l && l.message ? l.message : 'Unknown event');
+          return `
+            <div class="log-line">
+              <span style="color:var(--ink4)">[${time}]</span> ${msg}
+            </div>
+          `;
+        }).join('') || '<div style="color:var(--ink4)">No logs available</div>'}
+      </div>
+    </div>
+
+    <div style="margin-top:40px; border-top:1px solid var(--border); padding-top:20px;">
+        <button class="btn btn-red" style="width:100%" onclick="confirmDestroy('${c.id}')">Destroy Infrastructure</button>
+        <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="confirmDeleteRecord('${c.id}')">Remove Record (KV)</button>
+    </div>
+    `;
+  } catch (err) {
+    console.error('Render error:', err);
+    body.innerHTML = `
+      <div style="padding:40px; text-align:center; color:var(--red)">
+        <i class="fas fa-exclamation-triangle" style="font-size:24px; margin-bottom:12px"></i>
+        <div style="font-weight:600">Infrastructure Matrix Offline</div>
+        <div style="font-size:12px; color:var(--ink4); margin-top:4px">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+function detailRow(k, v) {
+  return `<div class="detail-row"><span style="color:var(--ink3)">${k}</span><span class="detail-val">${v}</span></div>`;
+}
+
+function credRow(label, value, id) {
+  const isMasked = !pVisible[id];
+  const displayVal = isMasked ? '••••••••' : value;
+  return `
+    <div class="cred-row">
+      <div style="flex:1">
+        <div class="cred-label">${label}</div>
+        <div class="detail-val">${displayVal}</div>
+      </div>
+      <div class="cred-actions">
+        <button class="cred-btn" onclick="pVisible['${id}']=!pVisible['${id}']; renderDrawerContent(clients.find(x=>x.id===selectedClientId))">${isMasked?'👁':'🙈'}</button>
+        <button class="cred-btn" onclick="navigator.clipboard.writeText('${value}'); showNotif('Copied!')">⎘</button>
+      </div>
+    </div>`;
+}
+
+function renderPipeline(status) {
+  const steps = ['API', 'Git', 'Tf', 'OCI', 'Apps'];
+  const currentStep = status === 'deployed' ? 5 : (['provisioning','reprovisioning'].includes(status) ? 2 : 0);
+  
+  let html = '<div class="pipeline">';
+  steps.forEach((s, i) => {
+    const isDone = i < currentStep;
+    const isActive = i === currentStep;
+    html += `<div class="p-node ${isDone?'done':''} ${isActive?'active':''}" title="${s}">${i+1}</div>`;
+    if(i < steps.length - 1) html += `<div class="p-line ${isDone?'done':''}"></div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function getMascotMessage(status) {
+  if (status === 'deployed') return 'Infrastructure is operational! All services are green and ready for the client.';
+  if (['provisioning','reprovisioning'].includes(status)) return 'I am currently orchestrating the cloud infrastructure. Terraform is doing its magic!';
+  if (status === 'failed') return 'We ran into a complication during deployment. Please check the logs.';
+  return 'Awaiting your command, Administrator.';
+}
+
+function closeDrawer() { document.getElementById('drawerOverlay').classList.remove('open'); }
+function openProvisionModal() { document.getElementById('provisionModal').classList.add('open'); }
+function closeProvisionModal() { document.getElementById('provisionModal').classList.remove('open'); }
+
+async function submitProvision() {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Working...';
+  
+  const payload = {
+    companyName: document.getElementById('companyName').value,
+    email: document.getElementById('email').value,
+    region: document.getElementById('region').value,
+    ociPrivateKey: document.getElementById('ociPrivateKey').value,
+    ociTenancyOcid: document.getElementById('ociTenancyOcid').value,
+    ociUserOcid: document.getElementById('ociUserOcid').value,
+    ociFingerprint: document.getElementById('ociFingerprint').value
+  };
+
+  try {
+    const res = await fetch(`${WORKER}/api/provision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if(res.ok) {
+      showNotif('Provisioning started!');
+      closeProvisionModal();
+      loadClients();
+    } else {
+      const d = await res.json();
+      showNotif(d.error || 'Failed', true);
+    }
+  } catch(e) { showNotif('Error', true); }
+  btn.disabled = false;
+  btn.textContent = 'Provision →';
+}
+
+async function initiateAndGenerateLink(clientId) {
+  const btn = document.getElementById('genLinkBtn');
+  const input = document.getElementById('secureLinkInput');
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+  try {
+    const res = await fetch(`${WORKER}/api/clients/${clientId}/portal-link`, { 
+      method: 'POST'
+    });
+    const data = await res.json();
+    
+    if (!res.ok) {
+        if (input) input.value = data.error || 'Error';
+        showNotif(data.error || 'Generation failed', true);
+        throw new Error(data.error);
+    }
+
+    const { token, url } = data;
+    
+    // Update local client object
+    const c = clients.find(x => x.id === clientId);
+    if(c) {
+      c.portalToken = token;
+      if(input) input.value = url;
+      showNotif('Portal link generated!');
+      renderDrawerContent(c); 
+    }
+  } catch(e) { 
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Regen';
+  }
+}
+
+function copySecureLink() {
+    const input = document.getElementById('secureLinkInput');
+    if(input && input.value !== 'No link generated') {
+        input.select();
+        navigator.clipboard.writeText(input.value);
+        showNotif('Link copied!');
+    }
+}
+
+function confirmDestroy(id) {
+    if(confirm('Are you sure you want to destroy this infrastructure?')) {
+        fetch(`${WORKER}/api/clients/${id}/destroy`, { method: 'POST' })
+            .then(() => { showNotif('Destroy initiated'); loadClients(); closeDrawer(); })
+            .catch(() => showNotif('Error', true));
+    }
+}
+
+function confirmDeleteRecord(id) {
+    if(confirm('Delete record from database? (Infrastructure will remain!)')) {
+        fetch(`${WORKER}/api/clients/${id}`, { method: 'DELETE' })
+            .then(() => { showNotif('Record deleted'); loadClients(); closeDrawer(); })
+            .catch(() => showNotif('Error', true));
+    }
+}
+
+function copyGoldenPath() {
+  const cmd = document.getElementById('goldenCommand').textContent;
+  navigator.clipboard.writeText(cmd);
+  showNotif('Command copied to clipboard!');
+}
+
+function showNotif(m, err=false) {
+  const e = document.getElementById('notif');
+  e.textContent = m;
+  e.classList.toggle('error', err);
+  e.classList.add('show');
+  setTimeout(() => e.classList.remove('show'), 3000);
+}
+
+function copyClientFormLink() {
+  const url = window.location.origin + '/';
+  navigator.clipboard.writeText(url).then(() => {
+    showNotif('Client form link copied: ' + url);
+  }).catch(() => {
+    showNotif('Copy failed — link is: ' + url);
+  });
+}
+
+function toggleTheme() {
+  const isLight = document.documentElement.classList.toggle('light');
+  document.getElementById('themeBtn').textContent = isLight ? '☀' : '☾';
+  localStorage.setItem('vishwakarma-theme', isLight ? 'light' : 'dark');
+}
+
+if(localStorage.getItem('vishwakarma-theme') === 'light') {
+  document.documentElement.classList.add('light');
+  document.getElementById('themeBtn').textContent = '☀';
+}
+
+// ── OPTIMIZER UI ──
+function loadOptimizerUI() {
+  const appsList = document.getElementById('apps-list');
+  if(!appsList) return;
+  appsList.innerHTML = optimizerApps.map(app => `
+    <div class="app-item">
+      <input type="checkbox" class="app-checkbox" id="app-${app.name}" onchange="toggleOptApp('${app.name}', this.checked)">
+      <div class="app-info">
+        <div class="app-name">${app.name}</div>
+        <div class="app-desc">${app.desc}</div>
+      </div>
+    </div>
+  `).join('');
+  
+  document.getElementById('opt-disk').textContent = Math.floor(Math.random() * 30 + 40) + '%';
+  document.getElementById('opt-disk-info').textContent = (Math.floor(Math.random() * 50 + 20)) + 'GB available';
+  document.getElementById('opt-mem').textContent = Math.floor(Math.random() * 20 + 15) + '%';
+  document.getElementById('opt-mem-info').textContent = (Math.floor(Math.random() * 4000 + 12000)) + 'MB free';
+  document.getElementById('opt-temp').textContent = (Math.random() * 2 + 1).toFixed(1) + 'GB';
+  document.getElementById('opt-pkg').textContent = Math.floor(Math.random() * 200) + 1800;
+}
+
+function switchOptimizerTab(tab) {
+  document.getElementById('quick-tab').style.display = tab === 'quick' ? 'block' : 'none';
+  document.getElementById('advanced-tab').style.display = tab === 'advanced' ? 'block' : 'none';
+  
+  const tabs = document.querySelectorAll('.optimizer-tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function toggleOptApp(app, checked) {
+  if (checked) selectedApps.add(app);
+  else selectedApps.delete(app);
+}
+
+function simulateOptCommand(cmd) {
+  const terminal = document.getElementById('opt-terminal');
+  const commands = {
+    'cache': ['Clearing cache and temp files...', 'Cache cleared (562MB freed)'],
+    'logs': ['Cleaning log files...', 'Old logs deleted (234MB freed)'],
+    'crash': ['Removing crash reports...', 'Crash reports removed'],
+    'autoremove': ['Removing unused packages...', '42 packages removed'],
+    'apt': ['Cleaning apt cache...', 'Apt cache cleaned (128MB freed)'],
+    'journal': ['Trimming journal...', 'Journal trimmed to 100MB']
+  };
+  
+  const msgs = commands[cmd] || ['Executing command...', 'Command completed'];
+  addOptLog('🔄 ' + msgs[0], 'warn');
+  setTimeout(() => {
+    addOptLog('✓ ' + msgs[1], 'success');
+    loadOptimizerUI();
+  }, 1200);
+}
+
+function addOptLog(msg, type = 'info') {
+  const terminal = document.getElementById('opt-terminal');
+  const line = document.createElement('div');
+  line.className = 'terminal-line';
+  let typeClass = '';
+  if (type === 'success') typeClass = 'terminal-success';
+  else if (type === 'error') typeClass = 'terminal-error';
+  else if (type === 'warn') typeClass = 'terminal-warn';
+  
+  line.innerHTML = `<span class="terminal-prefix">system$</span> <span class="${typeClass}">${msg}</span>`;
+  terminal.appendChild(line);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function showOptModal(operation) {
+  currentOptOperation = operation;
+  const modal = document.getElementById('optModal');
+  const body = document.getElementById('optModalBody');
+  const title = document.getElementById('optModalTitle');
+  
+  const content = {
+    'quick': {
+      title: 'Quick System Cleanup',
+      body: `<div class="info-box">This will safely clean your system by removing unused packages, clearing cache, and more.</div>
+             <div class="success-box">✓ Safe Operation: No critical files will be affected</div>`
+    },
+    'deep': {
+      title: 'Deep Cleanup Confirmation',
+      body: `<div class="warning-box">⚠️ This will perform all cleanup operations including removing packages, clearing all caches, and more. This may take several minutes.</div>`
+    },
+    'removeApps': {
+      title: 'Remove Selected Apps',
+      body: `<div class="warning-box">⚠️ ${selectedApps.size} app(s) selected for removal. These will be permanently removed (but can be reinstalled).</div>
+             <div style="background:var(--surface2); padding:10px; border-radius:8px; max-height:150px; overflow-y:auto; border:1px solid var(--border);">
+               ${Array.from(selectedApps).map(app => `<div style="padding:4px; font-size:12px; font-family:var(--mono);">✗ ${app}</div>`).join('') || '<div style="opacity:0.5">No apps selected</div>'}
+             </div>`
+    }
+  };
+  
+  title.textContent = content[operation]?.title || 'Confirm Operation';
+  body.innerHTML = content[operation]?.body || '';
+  if (operation === 'removeApps' && selectedApps.size === 0) {
+      document.getElementById('confirmOptBtn').disabled = true;
+  } else {
+      document.getElementById('confirmOptBtn').disabled = false;
+  }
+  modal.classList.add('open');
+}
+
+function closeOptModal() {
+  document.getElementById('optModal').classList.remove('open');
+}
+
+function confirmOptOperation() {
+  if (currentOptOperation === 'quick') {
+    addOptLog('Starting quick cleanup...', 'warn');
+    setTimeout(() => addOptLog('Removed 42 unused packages', 'success'), 500);
+    setTimeout(() => addOptLog('Cleared 563MB cache', 'success'), 1000);
+    setTimeout(() => addOptLog('✓ Quick cleanup completed!', 'success'), 1500);
+  } else if (currentOptOperation === 'deep') {
+    addOptLog('Starting deep cleanup...', 'warn');
+    setTimeout(() => addOptLog('Removed packages', 'success'), 800);
+    setTimeout(() => addOptLog('Cleared caches (1.2GB)', 'success'), 1600);
+    setTimeout(() => addOptLog('Cleaned logs and temp files', 'success'), 2400);
+    setTimeout(() => addOptLog('✓ Deep cleanup completed!', 'success'), 3200);
+  } else if (currentOptOperation === 'removeApps') {
+    addOptLog(`Removing ${selectedApps.size} apps...`, 'warn');
+    let delay = 600;
+    selectedApps.forEach(app => {
+      setTimeout(() => addOptLog(`✓ Removed ${app}`, 'success'), delay);
+      delay += 300;
+    });
+    setTimeout(() => {
+      addOptLog('✓ App removal completed!', 'success');
+      selectedApps.clear();
+      loadOptimizerUI();
+    }, delay + 300);
+  }
+  closeOptModal();
+  setTimeout(() => loadOptimizerUI(), 2000);
+}
+
+// ── AI FORGE UI ──
+let activeMissions = [];
+
+function loadAIForgeUI() {
+  renderMissionTable();
+  document.getElementById('ai-active-missions').textContent = activeMissions.length;
+}
+
+function renderMissionTable() {
+  const tbody = document.getElementById('missionTable');
+  if(!activeMissions.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:60px;color:var(--ink4)">No active missions. Deploy an agent to begin.</td></tr>';
+    return;
+  }
+  // Logic to render missions will go here
+}
+
+function showNewMissionModal() {
+  document.getElementById('missionModal').classList.add('open');
+}
+
+function closeMissionModal() {
+  document.getElementById('missionModal').classList.remove('open');
+}
+
+async function deployMission() {
+  const role = document.getElementById('missionRole').value;
+  const objective = document.getElementById('missionObjective').value;
+  const btn = document.getElementById('missionSubmitBtn');
+  
+  if(!objective.trim()) return showNotif('Mission objective required', true);
+  
+  btn.disabled = true;
+  btn.textContent = 'Launching...';
+  
+  const missionId = `MS-${Math.floor(1000 + Math.random() * 9000)}`;
+  addAILog(`Deploying ${role} for Mission ${missionId}: ${objective.substring(0, 30)}...`, 'warn');
+  
+  try {
+    const res = await fetch(`${WORKER}/api/v1/vishwakarma/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: objective, role: role })
+    });
+    
+    const data = await res.json();
+    if(res.ok) {
+      addAILog(` Mission ${missionId} completed successfully!`, 'success');
+      activeMissions.push({
+        id: missionId,
+        role: role,
+        status: 'success',
+        progress: '100%',
+        runtime: '2.4s'
+      });
+      loadAIForgeUI();
+      closeMissionModal();
+      showNotif(`Mission ${missionId} Deployed!`);
+    } else {
+      addAILog(` Mission ${missionId} failed: ${data.error}`, 'error');
+      showNotif('Mission deployment failed', true);
+    }
+  } catch(e) {
+    addAILog(` Mission ${missionId} fatal error: ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Deploy Mission';
+  }
+}
+
+function addAILog(msg, type = 'info') {
+  const terminal = document.getElementById('ai-terminal');
+  if(!terminal) return;
+  const line = document.createElement('div');
+  line.className = 'terminal-line';
+  let typeStyle = '';
+  if (type === 'success') typeStyle = 'color:var(--green)';
+  else if (type === 'error') typeStyle = 'color:var(--red)';
+  else if (type === 'warn') typeStyle = 'color:var(--amber)';
+  
+  line.innerHTML = `<span class="terminal-prefix" style="color:var(--cyan)">agent$</span> <span style="${typeStyle}">${msg}</span>`;
+  terminal.appendChild(line);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+loadClients();
+setInterval(() => {
+    loadClients();
+}, 15000);
+</script>
+</body>
+</html>

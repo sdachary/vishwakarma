@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server Error - Nisha Platform</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    .container {
+      text-align: center;
+      color: white;
+      padding: 20px;
+    }
+    h1 { font-size: 4em; margin: 0; }
+    p { font-size: 1.2em; margin: 10px 0; opacity: 0.9; }
+    a {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 12px 30px;
+      background: white;
+      color: #f5576c;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>500</h1>
+    <p>Server Error</p>
+    <p style="font-size: 0.9em;">Something went wrong. Our team has been notified.</p>
+    <p style="font-size: 0.8em; margin-top: 15px;">Error ID: <code id="errorId"></code></p>
+    <a href="/">← Back to Home</a>
+  </div>
+  <script>
+    document.getElementById('errorId').textContent = 
+      'ERR-' + Date.now().toString(36).toUpperCase();
+  </script>
+</body>
+</html>

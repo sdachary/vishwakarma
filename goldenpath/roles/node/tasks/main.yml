@@ -1,0 +1,11 @@
+# roles/node/tasks/main.yml
+- name: Install Node.js 20.x
+  shell: |
+    curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+    apt-get install -y nodejs
+  tags: ['node']
+
+# roles/tailscale/tasks/main.yml
+- name: Install Tailscale
+  shell: curl -fsSL https://tailscale.com/install.sh | sh
+  tags: ['tailscale']

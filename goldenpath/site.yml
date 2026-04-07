@@ -1,0 +1,17 @@
+- hosts: localhost
+  become: true
+  roles:
+    - { role: system, tags: ['system'] }
+    - { role: security, tags: ['security', 'ufw'] }
+    - { role: dev, tags: ['dev', 'python', 'terraform'] }
+    - { role: docker, tags: ['docker'] }
+    - { role: node, tags: ['node'] }
+    - { role: ai, tags: ['ai', 'ollama', 'claude'] }
+    - { role: editors, tags: ['editors', 'cursor', 'vscode'] }
+    - { role: browsers, tags: ['browsers', 'brave', 'zen', 'firefox', 'chromium'] }
+    - { role: tailscale, tags: ['tailscale'] }
+    - { role: zsh, tags: ['zsh', 'experience'] }
+    - apps
+    - gnome
+    - backups
+    - n8n

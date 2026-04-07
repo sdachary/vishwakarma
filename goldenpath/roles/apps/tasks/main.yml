@@ -1,0 +1,12 @@
+# roles/apps/tasks/main.yml
+- apt:
+    name:
+      - chromium-browser
+      - firefox
+      - vlc
+      - qbittorrent
+      - flatpak
+    state: present
+
+- command: flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+- command: flatpak install -y flathub org.nickvision.tubeconverter

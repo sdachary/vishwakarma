@@ -1,0 +1,9 @@
+# roles/gnome/tasks/main.yml
+- apt:
+    name:
+      - gnome-tweaks
+      - dconf-cli
+    state: present
+
+- command: gsettings set org.gnome.desktop.interface show-battery-percentage true
+- command: gsettings set org.gnome.shell.extensions.dash-to-dock click-action minimize
