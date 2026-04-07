@@ -17,26 +17,31 @@ The **Vishwakarma** platform provides automated Oracle Cloud Infrastructure (OCI
 | **Backup/Restore** | R2 automated backups with one-click restore |
 
 ---
-## Architecture
+## Architecture: Swarm Orchestration & Control Plane
 
 ```mermaid
 graph TD
-    User([User Interfaces]) -->|Admin/Client/Telegram| CF[Cloudflare Worker - Control Plane]
-    CF -->|Orchestration| Swarm[Swarm Orchestration System]
-    CF -->|Optimization| MLE[MLE-STAR Workflow Engine]
-    CF -->|Access Control| RBAC[RBAC & Whitelabel System]
+    Client([Admin / Client / Telegram]) -->|API Request| CF[Cloudflare Pages - Flow Engine]
+    CF -->|Orchestrate| Controller{Swarm Controller}
     
-    subgraph "Specialized Agents"
-        Swarm --> TF[Terraform Agent]
-        Swarm --> GH[GitHub Agent]
-        Swarm --> SEC[Security Agent]
-        Swarm --> OCI[OCI Agent]
+    subgraph "Swarm Intelligence - 13 Specialized Agents"
+        Controller --> TF[Terraform Agent]
+        Controller --> SEC[Security Agent]
+        Controller --> OCI[OCI Cloud Agent]
+        Controller --> GH[GitHub Agent]
+        Controller --> CICD[CI/CD Agent]
+        Controller --> MON[Monitoring Agent]
     end
     
-    subgraph "Infrastructure"
-        TF --> Prov[OCI Provisioning]
-        SEC --> Scan[Security Audit]
+    subgraph "Infrastructure Layer"
+        TF --> Apply[Terraform Apply]
+        OCI --> Prov[OCI Instance Provision]
+        GH --> Sync[Repo Sync]
     end
+    
+    Apply --> Status[Infrastructure State]
+    Prov --> Status
+    Status --> CF
 ```
 
 ---
