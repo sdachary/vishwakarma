@@ -65,24 +65,43 @@ To deploy the **Vishwakarma** control plane to Cloudflare Pages, use the followi
 > [!IMPORTANT]
 > These must be configured in the Cloudflare Pages **Settings > Functions > Environment Variables** section.
 
-#### OCI Infrastructure
+#### Core Infrastructure (OCI)
 | Secret | Purpose |
 |---|---|
-| `OCI_TENANCY_OCID` | Your Oracle Cloud tenancy ID |
+| `OCI_TENANCY_OCID` | Oracle Cloud tenancy ID |
 | `OCI_USER_OCID` | API User OCID |
 | `OCI_FINGERPRINT` | API Key Fingerprint |
 | `OCI_PRIVATE_KEY` | API Private Key (PEM format) |
 
-#### AI & Search
+#### AI & Search (Brahma Memory)
 | Secret | Purpose |
 |---|---|
-| `GROQ_API_KEY` | API key for Brahma AI (Llama-3/Gemini) |
-| `GOOGLE_API_KEY` | Supplemental AI models |
-| `REPLICATE_API_TOKEN` | Image generation / specific ML tasks |
+| `GROQ_API_KEY` | High-speed LLM inference (Llama-3/Gemini) |
+| `QDRANT_URL` | Endpoint for vector search memory |
+| `QDRANT_API_KEY` | API key for secure vector access |
+| `PRIMARY_MODEL` | Default AI model (e.g., `@cf/meta/llama-3.1-8b-instruct`) |
+
+#### Backup & Recovery (R2)
+| Secret | Purpose |
+|---|---|
+| `R2_BACKUP_BUCKET` | Destination bucket for automated OCI state backups |
+| `R2_ACCESS_KEY_ID` | S3-compatible access key |
+| `R2_SECRET_ACCESS_KEY` | S3-compatible secret key |
+| `R2_ACCOUNT_ID` | Cloudflare account ID for R2 orchestration |
+
+### Cloudflare Bindings (Hardware Logic)
+> [!TIP]
+> These bindings must be created in the **Settings > Functions > Bindings** section of your Cloudflare Pages dashboard.
+
+| Type | Name | Purpose |
+|---|---|---|
+| **KV Namespace** | `RESOURCES` | Global session and SSO configuration storage |
+| **KV Namespace** | `KV_AGENT_MEMORY` | Persistent long-term memory for Brahma AI |
+| **Workers AI** | `AI` | Native Edge AI for embeddings and categorization |
 
 ---
 
-## 🤖 Usage
+## 🤖 Advanced Usage
 
 ```bash
 # Local Development

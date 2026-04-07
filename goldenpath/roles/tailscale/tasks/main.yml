@@ -1,4 +1,0 @@
-# roles/tailscale/tasks/main.yml
-- name: Install Tailscale
-  shell: curl -fsSL https://tailscale.com/install.sh | sh
-  become: true
