@@ -3,7 +3,7 @@
 ## Services
 
 ### AGI Nexus API
-Base URL: `https://nisha-agi.pages.dev/api`
+Base URL: `https://vishwakarma-agi.pages.dev/api`
 
 **POST /chat**
 Send a message to the AGI.

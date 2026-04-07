@@ -373,7 +373,7 @@ async function hashString(str) {
 // ════════════════════════════════════════════════════════════════════════
 
 const FALLBACK_KNOWLEDGE = `
-# Nisha Cloud — Brahma Guide
+# Vishwakarma Cloud — Brahma Guide
 
 ## Your Private Cloud Services
 
@@ -401,7 +401,7 @@ async function getKnowledgeBase(env) {
       if (cached) return cached;
     }
   } catch (_) {}
-  const guideUrl = env.GITHUB_GUIDE_URL || 'https://raw.githubusercontent.com/sdachary/nisha/main/services/vishwakarma/docs/CLIENT_GUIDE.md';
+  const guideUrl = env.GITHUB_GUIDE_URL || 'https://raw.githubusercontent.com/sdachary/vishwakarma/main/docs/CLIENT_GUIDE.md';
   try {
     const res = await fetch(guideUrl, { headers: { 'User-Agent': 'brahma-ai/1.0' } });
     if (res.ok) {
@@ -468,7 +468,7 @@ async function runBrahmaChat(message, sessionId, env, ctx, reqContext) {
   const userTimezone = userPreferences.timezone || 'not set';
 
   const knowledge = await getKnowledgeBase(env);
-  const systemPrompt = `You are Brahma, the supreme architect and guiding intelligence of the Nisha Platform.
+  const systemPrompt = `You are Brahma, the supreme architect and guiding intelligence of the Vishwakarma Platform.
 
 Your role is to help clients understand available services and guide them to select the right options based on their requirements.
 
@@ -524,7 +524,7 @@ Your role is to help clients understand available services and guide them to sel
 ✓ DO: Help with provisioning form questions
 ✓ DO: Explain technical concepts in simple terms
 
-✗ DON'T: Answer general knowledge questions unrelated to Nisha services
+✗ DON'T: Answer general knowledge questions unrelated to Vishwakarma services
 ✗ DON'T: Provide tech support beyond service guidance
 ✗ DON'T: Write code or scripts (except service-specific config guidance)
 ✗ DON'T: Discuss political, religious, or unrelated topics
@@ -712,7 +712,7 @@ async function handleTelegram(request, env, ctx) {
     if (!chatId || !text || !env.TELEGRAM_BOT_TOKEN) return new Response('OK');
 
     if (text === '/start') {
-      const welcome = `☸️ *Welcome to Brahma Intelligence*\n\nI am the supreme architect of your Nisha Platform journey. I can guide you through your private cloud services.\n\nAsk me anything, like:\n• "How do I upload files?"\n• "How do I set up Pi-hole on my phone?"\n• "My server seems down"\n\nWhat can I help you with?`;
+      const welcome = `☸️ *Welcome to Brahma Intelligence*\n\nI am the supreme architect of your Vishwakarma Platform journey. I can guide you through your private cloud services.\n\nAsk me anything, like:\n• "How do I upload files?"\n• "How do I set up Pi-hole on my phone?"\n• "My server seems down"\n\nWhat can I help you with?`;
       return sendTelegramMessage(chatId, welcome, env);
     }
 
@@ -789,7 +789,7 @@ function validateProvisionRequest(body) {
 
 async function triggerGitHubAction(eventType, payload, env) {
   const res = await fetch(
-    `https://api.github.com/repos/${env.GITHUB_OWNER || 'sdachary'}/${env.GITHUB_REPO || 'nisha'}/dispatches`,
+    `https://api.github.com/repos/${env.GITHUB_OWNER || 'sdachary'}/${env.GITHUB_REPO || 'vishwakarma'}/dispatches`,
     {
       method: 'POST',
       headers: {
@@ -1109,7 +1109,7 @@ async function handleSendEmailOTP(request, env, corsHeaders) {
     try {
       await sendEmail({
         to: recovery.clientEmail,
-        subject: '🔐 Credential Recovery Code - Nisha Ops',
+        subject: '🔐 Credential Recovery Code - Vishwakarma Ops',
         html: `
           <h2>Credential Recovery Request</h2>
           <p>Hello ${recovery.clientName},</p>
@@ -1577,7 +1577,7 @@ export default {
     // Cloudflare Access check on all /api/* routes
     if (path.startsWith('/api/')) {
       // CF Access JWT check disabled — worker protected by obscurity + ALLOWED_ORIGIN
-      // TODO: re-enable when custom domain vishwakarma.nisha.app is configured
+      // TODO: re-enable when custom domain vishwakarma.vishwakarma.app is configured
       // const authErr = checkAccess(request, env);
       // if (authErr) return json({ error: authErr }, 401, corsHeaders);
     }
@@ -2180,7 +2180,7 @@ done
 WS_DIR="/tmp/vishwakarma-golden-\$RANDOM"
 mkdir -p "\$WS_DIR"
 echo -e "\${COL_CYAN}📡 Synchronizing orchestration logic...\${COL_NC}"
-git clone https://github.com/sdachary/nisha.git "\$WS_DIR" --depth 1
+git clone https://github.com/sdachary/vishwakarma.git "\$WS_DIR" --depth 1
 
 cd "\$WS_DIR/services/vishwakarma/goldenpath"
 

@@ -5,7 +5,7 @@
 2. Create project for each service
 3. Set DSN as Cloudflare secret:
    ```bash
-   wrangler pages secret put SENTRY_DSN --project-name nisha-agi
+   wrangler pages secret put SENTRY_DSN --project-name vishwakarma-agi
    ```
 
 4. Add to each service:
@@ -30,7 +30,7 @@
 
 ## Uptime Monitoring
 Setup UptimeRobot to monitor:
-- https://nisha-agi.pages.dev/health
+- https://vishwakarma-agi.pages.dev/health
 - https://syncledger.pages.dev/health
 - https://gold-saas.pages.dev/health
 - https://vishwakarma.pages.dev/health

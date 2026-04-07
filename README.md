@@ -89,12 +89,18 @@ Create these in **Settings > Functions > Bindings**:
 
 ---
 
-## ☸️ Brahma AI Intelligence
-Brahma is integrated directly into the HUD to guide clients through service selection and provide technical assistance during the onboarding process.
+## 🔐 Security & Rotation Guide
+To maintain enterprise-grade security, we recommend rotating your orchestration secrets every **90 days**.
 
-> [!NOTE]
-> All AI interactions are stored in `KV_AGENT_MEMORY` for long-term personalization.
+### 1. GitHub Personal Access Token (PAT)
+- **Where to rotate**: GitHub → Settings → Developer Settings → Personal Access Tokens (Classic).
+- **Required Scopes**: `repo`, `workflow`.
+- **Update**: In **Cloudflare Pages Settings > Functions > Variables**, update the `GH_TOKEN` secret.
+
+### 2. Terraform API Token
+- **Where to rotate**: [Terraform Cloud](https://app.terraform.io/) → User Settings → Tokens → Create a new API token.
+- **Update**: In your **GitHub Repository Settings > Secrets**, update the `TF_API_TOKEN` value.
 
 ---
 
-*Vishwakarma — Nisha Platform*
+*Vishwakarma — Vishwakarma Platform*

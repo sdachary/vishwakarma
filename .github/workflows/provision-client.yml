@@ -339,7 +339,7 @@ jobs:
             STATUS=$(ssh -i /tmp/ssh_key_${{ env.CLIENT_ID }}.pem \
               -o StrictHostKeyChecking=no -o ConnectTimeout=8 \
               ubuntu@${{ steps.tf.outputs.public_ip }} \
-              "cat /opt/nisha/status/status.txt 2>/dev/null || echo 'pending'" 2>/dev/null || echo "unreachable")
+              "cat /opt/vishwakarma/status/status.txt 2>/dev/null || echo 'pending'" 2>/dev/null || echo "unreachable")
 
             echo "Attempt $i/40 — status: $STATUS"
 
@@ -370,11 +370,11 @@ jobs:
           SSH="ssh -i /tmp/ssh_key_${{ env.CLIENT_ID }}.pem -o StrictHostKeyChecking=no -o ConnectTimeout=10 ubuntu@${IP}"
 
           # Collect all service access details in one SSH call
-          SERVICE_INFO=$($SSH "cat /opt/nisha/service-urls.json 2>/dev/null || echo '{}'" 2>/dev/null || echo '{}')
+          SERVICE_INFO=$($SSH "cat /opt/vishwakarma/service-urls.json 2>/dev/null || echo '{}'" 2>/dev/null || echo '{}')
           echo "service_info_b64=$(echo "$SERVICE_INFO" | base64 -w 0)" >> "$GITHUB_OUTPUT"
 
           # Also get Pi-hole setup guide
-          PIHOLE_GUIDE=$($SSH "cat /opt/nisha/pihole-setup-guide.txt 2>/dev/null || echo ''" 2>/dev/null || echo "")
+          PIHOLE_GUIDE=$($SSH "cat /opt/vishwakarma/pihole-setup-guide.txt 2>/dev/null || echo ''" 2>/dev/null || echo "")
           echo "pihole_guide_b64=$(echo "$PIHOLE_GUIDE" | base64 -w 0)" >> "$GITHUB_OUTPUT"
 
       # ── 13. Mark complete and send credentials ─────────────────────

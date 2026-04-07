@@ -1,8 +1,8 @@
-# Nisha AGI Service - NemoClaw Integration
+# Vishwakarma AGI Service - NemoClaw Integration
 
 ## 🤖 Concept: AI Agent as a Service (AGI)
 
-Add a new service to Nisha platform that provides AI agents to clients, powered by Claude (via Anthropic API) + NemoClaw architecture.
+Add a new service to Vishwakarma platform that provides AI agents to clients, powered by Claude (via Anthropic API) + NemoClaw architecture.
 
 ---
 
@@ -22,8 +22,8 @@ Add a new service to Nisha platform that provides AI agents to clients, powered 
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│              Nisha AGI Service                      │
-│          (agi.nisha.app or nisha.app/agi)          │
+│              Vishwakarma AGI Service                      │
+│          (agi.vishwakarma.app or vishwakarma.app/agi)          │
 └─────────────────────────────────────────────────────┘
                           │
         ┌─────────────────┼─────────────────┐
@@ -128,7 +128,7 @@ Add a new service to Nisha platform that provides AI agents to clients, powered 
 ### Architecture Components
 
 ```
-Repository: nisha/services/agi/
+Repository: vishwakarma/services/agi/
 
 ├── worker/                    # Cloudflare Worker (API)
 │   ├── index.js              # Main API handler
@@ -268,9 +268,9 @@ export const emailAgent = {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>Nisha AGI - Chat</title>
+  <title>Vishwakarma AGI - Chat</title>
   <style>
-    /* Similar dark theme to other Nisha services */
+    /* Similar dark theme to other Vishwakarma services */
     :root {
       --bg: #0a0b0f;
       --surface: #12131a;
@@ -323,9 +323,9 @@ export const emailAgent = {
 
 ```html
 <!-- New AGI Module Card -->
-<a href="https://agi.nisha.app" class="module-card agi" target="_blank">
+<a href="https://agi.vishwakarma.app" class="module-card agi" target="_blank">
   <span class="module-icon">🤖</span>
-  <div class="module-name">Nisha AGI</div>
+  <div class="module-name">Vishwakarma AGI</div>
   <div class="module-desc">AI agents as a service</div>
   <div class="module-stats">
     <div class="module-stat">
@@ -425,7 +425,7 @@ Profit margin: ~95% (excluding infrastructure)
 ✅ R2 storage for conversations
 ✅ Client authentication & API keys
 ✅ Usage tracking
-✅ Deploy to agi.nisha.app
+✅ Deploy to agi.vishwakarma.app
 ✅ Test with 1-2 beta clients
 ```
 
@@ -523,7 +523,7 @@ wrangler deploy
 
 **vs ChatGPT/Claude directly:**
 - ✅ Pre-built agents for common tasks
-- ✅ Integrated with your other Nisha services
+- ✅ Integrated with your other Vishwakarma services
 - ✅ Business-focused (not consumer)
 - ✅ White-label ready
 
@@ -573,7 +573,7 @@ wrangler deploy
 
 ## 📊 Summary
 
-**Service:** Nisha AGI - AI Agents as a Service  
+**Service:** Vishwakarma AGI - AI Agents as a Service  
 **Tech Stack:** Claude (Anthropic) + Cloudflare Workers + R2  
 **Pricing:** $20-200/month per client  
 **Revenue Potential:** $1,600-2,500/month (50 clients)  

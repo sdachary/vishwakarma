@@ -1,6 +1,6 @@
-# Nisha Cloud — Client Guide
+# Vishwakarma Cloud — Client Guide
 
-> This file lives at `./docs/CLIENT_GUIDE.md` in the nisha repo.
+> This file lives at `./docs/CLIENT_GUIDE.md` in the vishwakarma repo.
 > Cloud Helper fetches it fresh from GitHub every 15 minutes — update it here
 > and Bhaina automatically knows about it without redeployment.
 
@@ -185,4 +185,4 @@ Response time: within 24 hours on business days.
 
 ---
 
-*Last updated: March 2026 · Nisha Cloud*
+*Last updated: March 2026 · Vishwakarma Cloud*

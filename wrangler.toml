@@ -8,7 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 ENVIRONMENT       = "production"
 GITHUB_OWNER      = "sdachary"
-GITHUB_REPO       = "nisha"
+GITHUB_REPO       = "vishwakarma"
 PRIMARY_MODEL     = "google/gemini-2.0-flash-lite-preview-02-05:free"
 EMBEDDING_MODEL   = "openai/text-embedding-3-small"
 ADMIN_EMAIL       = "sdachary@gmail.com"
@@ -30,7 +30,7 @@ binding = "AI"
 # Note: Preview env does NOT inherit from the top level in Wrangler
 [env.preview]
 pages_build_output_dir = "pages"
-vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "nisha", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "openai/text-embedding-3-small" }
+vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "openai/text-embedding-3-small" }
 
 [[env.preview.kv_namespaces]]
 binding = "RESOURCES"

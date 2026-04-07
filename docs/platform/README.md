@@ -1,4 +1,4 @@
-# nisha-platform
+# vishwakarma-platform
 
 A unified platform for business automation, private cloud management, and AGI orchestration.
 
@@ -17,7 +17,7 @@ A unified platform for business automation, private cloud management, and AGI or
 ## Repository Structure
 
 ```
-nisha-platform/
+vishwakarma-platform/
 │
 ├── services/
 │   ├── agi/                       ← [NEW] STANDALONE AGI
@@ -81,4 +81,4 @@ cd services/[service]/pages && wrangler dev
 ```
 
 ## License
-Proprietary — Nisha Platform
+Proprietary — Vishwakarma Platform

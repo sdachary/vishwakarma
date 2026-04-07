@@ -1,4 +1,4 @@
-# nisha-platform — Project Checkpoint
+# vishwakarma-platform — Project Checkpoint
 
 **Date:** April 4, 2026
 **Status:** Unified Platform v2.5 — Enhanced AI & Backup Features.

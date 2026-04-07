@@ -48,7 +48,7 @@ wrangler pages deploy
 
 ### 3. Verify Deployments
 ```bash
-curl https://nisha-agi.pages.dev/health
+curl https://vishwakarma-agi.pages.dev/health
 curl https://syncledger.pages.dev/api/health
 curl https://gold-saas.pages.dev/health
 curl https://vishwakarma.pages.dev/health

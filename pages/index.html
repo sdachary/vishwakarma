@@ -1124,16 +1124,16 @@ function renderDrawerContent(c) {
   try {
     const logs = Array.isArray(c.deploymentLogs) ? c.deploymentLogs : [];
     // Match mascot image to status
-    let mascotSrc = 'assets/nisha_idle.png';
-    if(['provisioning','reprovisioning'].includes(c.status)) mascotSrc = 'assets/nisha_builder.png';
-    if(c.status === 'failed') mascotSrc = 'assets/nisha_tech.png';
+    let mascotSrc = 'assets/vishwakarma_idle.png';
+    if(['provisioning','reprovisioning'].includes(c.status)) mascotSrc = 'assets/vishwakarma_builder.png';
+    if(c.status === 'failed') mascotSrc = 'assets/vishwakarma_tech.png';
 
     body.innerHTML = `
     <!-- Mascot integration -->
     <div class="mascot-box">
       <img src="${mascotSrc}" class="mascot-img" />
       <div class="mascot-bubble">
-        <strong>Nisha:</strong> ${getMascotMessage(c.status)}
+        <strong>Vishwakarma:</strong> ${getMascotMessage(c.status)}
       </div>
     </div>
 
