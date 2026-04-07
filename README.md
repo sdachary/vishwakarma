@@ -1,12 +1,27 @@
-# Vishwakarma — Cyber-Infrastructure Control Plane
+# Vishwakarma — One-Click Cloud Provisioning
 
-**Vishwakarma** is an enterprise-grade provisioning portal for Oracle Cloud Infrastructure (OCI). It enables a "Public Form" workflow where clients can securely request cloud resources, while the backend orchestrates Terraform deployments via GitHub Actions.
+**Vishwakarma** is a simplified provisioning portal for non-technical users. It enables a "Guided Form" workflow where clients can request cloud resources with a single click, while the backend handles all the complex Terraform and OCI orchestration automatically.
 
 ---
 
-## 🏗️ The "Orchestration Bridge" Architecture
+## 🏗️ The "Simplicity Bridge" Architecture
 
-Vishwakarma acts as a high-fidelity interface (HUD) that bridges the gap between client data collection and infrastructure automation.
+Vishwakarma acts as a friendly interface that bridges the gap between your needs and advanced infrastructure automation.
+
+---
+
+## 🔐 Automated Maintenance (Embedded)
+To ensure your infrastructure remains efficient and secure, Vishwakarma includes automated background maintenance:
+
+### 1. Zero-Touch Cloudflare Cleanup
+The included GitHub Action (`cloudflare-cleanup.yml`) runs daily at 1 AM. It is **completely embedded** and maintenance-free.
+- **Action**: Purges old "Preview" deployments while protecting your Production site.
+- **Storage**: Keeps your Cloudflare account clean without any manual effort.
+
+### 2. Personal Access Token (PAT)
+If you need to rotate your GitHub Token:
+- **Where**: GitHub Settings → Developer Settings.
+- **Update**: Update the `GH_TOKEN` in Cloudflare Pages Variables.
 
 ```mermaid
 graph TD
