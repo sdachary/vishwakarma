@@ -97,6 +97,12 @@ To maintain enterprise-grade security, we recommend rotating your orchestration 
 - **Required Scopes**: `repo`, `workflow`.
 - **Update**: In **Cloudflare Pages Settings > Functions > Variables**, update the `GH_TOKEN` secret.
 
+### 2. Zero-Touch Asymmetric Auth (New)
+Vishwakarma can now verify tokens securely from the central **Identity Hub (Chitragupta)** using the JWKS endpoint.
+- **Discovery URL**: `https://chitragupta.pages.dev/.well-known/jwks.json`
+- **Algorithm**: `Ed25519 (EdDSA)`
+- **Auto-Rotation**: Managed by Chitragupta every 90 days.
+
 ### 2. Terraform API Token
 - **Where to rotate**: [Terraform Cloud](https://app.terraform.io/) → User Settings → Tokens → Create a new API token.
 - **Update**: In your **GitHub Repository Settings > Secrets**, update the `TF_API_TOKEN` value.
