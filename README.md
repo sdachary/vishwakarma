@@ -82,12 +82,12 @@ To deploy the **Vishwakarma** control plane to Cloudflare Pages, use the followi
 | `PRIMARY_MODEL` | Default AI model (e.g., `@cf/meta/llama-3.1-8b-instruct`) |
 
 #### Backup & Recovery (R2)
-| Secret | Purpose |
-|---|---|
-| `R2_BACKUP_BUCKET` | Destination bucket for automated OCI state backups |
-| `R2_ACCESS_KEY_ID` | S3-compatible access key |
-| `R2_SECRET_ACCESS_KEY` | S3-compatible secret key |
-| `R2_ACCOUNT_ID` | Cloudflare account ID for R2 orchestration |
+  | Secret | Purpose |
+  |---|---|
+  | `R2_BACKUP_BUCKET` | Destination bucket for automated OCI state backups |
+  | `R2_ACCESS_KEY_ID` | S3-compatible access key |
+  | `R2_SECRET_ACCESS_KEY` | S3-compatible secret key |
+  | `R2_ACCOUNT_ID` | Cloudflare account ID for R2 orchestration |
 
 ### Cloudflare Bindings (Hardware Logic)
 > [!TIP]
