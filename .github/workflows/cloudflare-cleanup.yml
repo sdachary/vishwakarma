@@ -30,12 +30,10 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          PROJECTS: 'vishwakarma,chitragupta'
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
           const apiKey = process.env.CLOUDFLARE_API_KEY;
-          const projects = process.env.PROJECTS.split(',').map(p => p.trim());
 
           async function cfRequest(path, method = 'GET') {
             const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects/${path}`, {
@@ -48,13 +46,27 @@ jobs:
             return response.json();
           }
 
+          async function fetchAllProjects() {
+            let all = [];
+            let page = 1;
+            const perPage = 25;
+            while (true) {
+              const res = await cfRequest(`?page=${page}&per_page=${perPage}`);
+              if (!res.success) throw new Error(`Failed to fetch projects: ${JSON.stringify(res.errors)}`);
+              all = all.concat(res.result.map(p => p.name));
+              if (!res.result || res.result.length < perPage) break;
+              page++;
+            }
+            return all;
+          }
+
           async function fetchAllDeployments(project) {
             let all = [];
             let page = 1;
             const perPage = 25;
             while (true) {
               const res = await cfRequest(`${project}/deployments?page=${page}&per_page=${perPage}`);
-              if (!res.success) throw new Error(JSON.stringify(res.errors));
+              if (!res.success) throw new Error(`Failed to fetch deployments for ${project}: ${JSON.stringify(res.errors)}`);
               all = all.concat(res.result);
               if (!res.result || res.result.length < perPage) break;
               page++;
@@ -63,14 +75,18 @@ jobs:
           }
 
           async function cleanup() {
-            for (const project of projects) {
-              console.log(`\n🔍 Checking project: ${project}`);
-              try {
+            try {
+              console.log('📡 Discovering all projects...');
+              const projects = await fetchAllProjects();
+              console.log(`✅ Found ${projects.length} projects: ${projects.join(', ')}`);
+
+              for (const project of projects) {
+                console.log(`\n🔍 Checking project: ${project}`);
                 const deployments = await fetchAllDeployments(project);
-                console.log(`📊 Found ${deployments.length} total deployments`);
+                console.log(`📊 Total deployments found: ${deployments.length}`);
 
                 if (deployments.length <= 5) {
-                  console.log(`✅ Only ${deployments.length} deployments found. Nothing to cleanup.`);
+                  console.log(`✅ Only ${deployments.length} deployments found. Skipping cleanup.`);
                   continue;
                 }
 
@@ -81,7 +97,7 @@ jobs:
                 const toKeep = sorted.slice(0, 5);
                 const toDelete = sorted.slice(5);
 
-                console.log(`✅ Keeping top 5 deployments:`);
+                console.log(`✅ Retaining top 5 deployments:`);
                 toKeep.forEach(d => console.log(`   - ${d.id} (${d.created_on}) [${d.environment}]`));
 
                 console.log(`♻️ Purging ${toDelete.length} older deployments...`);
@@ -89,12 +105,13 @@ jobs:
                   console.log(`  🗑️ Deleting ${d.id} (${d.created_on})`);
                   const res = await cfRequest(`${project}/deployments/${d.id}`, 'DELETE');
                   if (!res.success) {
-                    console.warn(`  ⚠️ Could not delete ${d.id}:`, res.errors[0]?.message || 'Unknown error');
+                    console.warn(`  ⚠️ Error deleting ${d.id}:`, res.errors[0]?.message || 'Unknown error');
                   }
                 }
-              } catch (err) {
-                console.error(`❌ Failed to process ${project}:`, err.message);
               }
+            } catch (err) {
+              console.error('❌ Cleanup failed:', err.message);
+              process.exit(1);
             }
           }
 
