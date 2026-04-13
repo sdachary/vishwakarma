@@ -191,9 +191,19 @@ export async function handleSSOLogin(env, provider, code) {
 }
 
 async function handleGoogleSSO(code, env) {
+  // TODO: Implement OAuth 2.0 flow for Google:
+  // 1. Exchange `code` for access token via https://oauth2.googleapis.com/token
+  // 2. Call https://www.googleapis.com/oauth2/v2/userinfo with access token
+  // 3. Optionally verify domain allowlist via config.authorizedDomains
+  // 4. Map role from config.roleMapping based on email domain
   return { email: 'user@gmail.com', name: 'Google User' };
 }
 
 async function handleOIDCSSO(code, env) {
+  // TODO: Implement OIDC Authorization Code flow:
+  // 1. Exchange `code` for tokens via config.oidcTokenEndpoint
+  // 2. Use access token to fetch userinfo from config.oidcUserinfoEndpoint
+  // 3. Validate JWT claims if id_token returned
+  // 4. Apply role mapping from config.roleMapping based on claims
   return { email: 'user@oidc.com', name: 'OIDC User' };
 }

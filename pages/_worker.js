@@ -83,12 +83,33 @@ function maskEmail(email) {
   return `${masked}@${domain}`;
 }
 
+const RATE_LIMIT_WINDOW = 60;
+const RATE_LIMIT_MAX = {
+  '/api/recovery': 5,
+  '/api/provision': 10
+};
+
+async function checkRateLimit(env, path, identifier, j, corsHeaders) {
+  const key = `ratelimit:${path}:${identifier}`;
+  const count = await env.RESOURCES.get(key, 'number') || 0;
+  const limit = RATE_LIMIT_MAX[path] || 10;
+  
+  if (count >= limit) {
+    return { allowed: false, remaining: 0, resetIn: RATE_LIMIT_WINDOW };
+  }
+  
+  const ttl = RATE_LIMIT_WINDOW;
+  await env.RESOURCES.put(key, count + 1, { expirationTtl: ttl });
+  
+  return { allowed: true, remaining: limit - count - 1, resetIn: ttl };
+}
+
 // ════════════════════════════════════════════════════════════════
 // BACKUP & RESTORE HANDLERS (R2)
 // ════════════════════════════════════════════════════════════════
 
 async function handleListBackups(clientId, env, corsHeaders, j) {
-  if (!env.R2_BACKUP_BUCKET || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+  if (!env.R2_BACKUP) {
     return j({ error: 'Backup storage not configured' }, 503, corsHeaders);
   }
 
@@ -96,17 +117,11 @@ async function handleListBackups(clientId, env, corsHeaders, j) {
     const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
     if (!client) return j({ error: 'Client not found' }, 404, corsHeaders);
 
-    const r2 = new CloudflareR2(
-      env.R2_BACKUP_BUCKET,
-      env.R2_ACCESS_KEY_ID,
-      env.R2_SECRET_ACCESS_KEY,
-      env.R2_ACCOUNT_ID
-    );
-
     const prefix = `backups/${clientId}/`;
-    const backups = await r2.listObjects(prefix);
+    const listed = await env.R2_BACKUP.list({ prefix });
+    const objects = listed.objects || [];
 
-    const formattedBackups = backups
+    const formattedBackups = objects
       .filter(obj => obj.key.endsWith('.tar.gz') || obj.key.endsWith('.zip'))
       .map(obj => {
         const keyParts = obj.key.split('/');
@@ -132,9 +147,63 @@ async function handleListBackups(clientId, env, corsHeaders, j) {
 }
 
 async function handleRestoreBackup(clientId, backupId, env, ctx, corsHeaders, j) {
-  if (!env.R2_BACKUP_BUCKET || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+  if (!env.R2_BACKUP) {
     return j({ error: 'Backup storage not configured' }, 503, corsHeaders);
   }
+
+  try {
+    const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
+    if (!client) return j({ error: 'Client not found' }, 404, corsHeaders);
+
+    if (!backupId) return j({ error: 'Backup ID required' }, 400, corsHeaders);
+
+    const objects = await env.R2_BACKUP.list({ prefix: backupId });
+    if (!objects.objects || objects.objects.length === 0) {
+      throw new Error('Backup file not found');
+    }
+
+    await logCredentialEvent({
+      type: 'restore_initiated',
+      clientId,
+      backupId
+    }, env);
+
+    ctx.waitUntil((async () => {
+      try {
+        if (client.vmPublicIp && client.ociTenancyOcid) {
+          await triggerGitHubAction('restore-client', {
+            clientId,
+            backupKey: backupId,
+            ociTenancyOcid: client.ociTenancyOcid,
+            ociUserOcid: client.ociUserOcid,
+            ociFingerprint: client.ociFingerprint,
+            ociPrivateKey: client.ociPrivateKeyB64,
+            region: client.region,
+          }, env);
+
+          await logCredentialEvent({
+            type: 'restore_completed',
+            clientId,
+            backupId
+          }, env);
+        }
+      } catch (e) {
+        console.error('Background restore error:', e);
+        await logCredentialEvent({
+          type: 'restore_failed',
+          clientId,
+          backupId,
+          error: e.message
+        }, env);
+      }
+    })());
+
+    return j({ message: 'Restore initiated', clientId, backupId }, 200, corsHeaders);
+  } catch (error) {
+    console.error('Restore error:', error);
+    return j({ error: 'Failed to initiate restore', details: error.message }, 500, corsHeaders);
+  }
+}
 
   try {
     const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
@@ -200,149 +269,6 @@ async function handleRestoreBackup(clientId, backupId, env, ctx, corsHeaders, j)
   } catch (error) {
     console.error('Restore error:', error);
     return j({ error: 'Failed to initiate restore', details: error.message }, 500, corsHeaders);
-  }
-}
-
-// Minimal R2 client using S3-compatible API
-class CloudflareR2 {
-  constructor(bucket, accessKeyId, secretAccessKey, accountId) {
-    this.bucket = bucket;
-    this.accessKeyId = accessKeyId;
-    this.secretAccessKey = secretAccessKey;
-    this.accountId = accountId;
-    this.endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
-  }
-
-  async listObjects(prefix) {
-    const service = 's3';
-    const region = 'auto';
-    const host = `${this.bucket}.${this.accountId}.r2.cloudflarestorage.com`;
-    
-    const canonicalQueryString = `list-type=2&prefix=${encodeURIComponent(prefix)}`;
-    const canonicalHeaders = `host:${host}\nx-amz-date:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\n`;
-    const signedHeaders = 'host;x-amz-date';
-    const canonicalRequest = `GET\n/\n${canonicalQueryString}\n${canonicalHeaders}\n${signedHeaders}\nUNSIGNED-PAYLOAD`;
-    
-    const signature = await this.signV4(canonicalRequest, service, region);
-    const authHeader = `AWS4-HMAC-SHA256 Credential=${this.accessKeyId}/${this.formatDate()}/${region}/${service}/aws4_request, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-    
-    const response = await fetch(`${this.endpoint}/?${canonicalQueryString}`, {
-      headers: {
-        'Authorization': authHeader,
-        'x-amz-date': new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
-      }
-    });
-    
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`R2 list failed: ${response.status} - ${text}`);
-    }
-    
-    const xml = await response.text();
-    return this.parseListObjectsResponse(xml);
-  }
-
-  async getObject(key) {
-    const service = 's3';
-    const region = 'auto';
-    const host = `${this.bucket}.${this.accountId}.r2.cloudflarestorage.com`;
-    
-    const canonicalQueryString = `key=${encodeURIComponent(key)}`;
-    const canonicalHeaders = `host:${host}\nx-amz-date:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\n`;
-    const signedHeaders = 'host;x-amz-date';
-    const canonicalRequest = `GET\n/${encodeURIComponent(key)}\n${canonicalQueryString}\n${canonicalHeaders}\n${signedHeaders}\nUNSIGNED-PAYLOAD`;
-    
-    const signature = await this.signV4(canonicalRequest, service, region);
-    const authHeader = `AWS4-HMAC-SHA256 Credential=${this.accessKeyId}/${this.formatDate()}/${region}/${service}/aws4_request, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-    
-    const response = await fetch(`${this.endpoint}/${encodeURIComponent(key)}?${canonicalQueryString}`, {
-      headers: {
-        'Authorization': authHeader,
-        'x-amz-date': new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
-      }
-    });
-    
-    if (!response.ok) {
-      if (response.status === 404) return null;
-      const text = await response.text();
-      throw new Error(`R2 get failed: ${response.status} - ${text}`);
-    }
-    
-    return {
-      key,
-      body: response.body,
-      size: parseInt(response.headers.get('content-length') || '0')
-    };
-  }
-
-  async signV4(canonicalRequest, service, region) {
-    const date = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    const dateStamp = this.formatDate();
-    const hashedCanonicalRequest = await this.sha256(canonicalRequest);
-    
-    const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-    const stringToSign = `AWS4-HMAC-SHA256\n${date}\n${credentialScope}\n${hashedCanonicalRequest}`;
-    
-    const kDate = await this.hmacSHA256(this.encode(this.secretAccessKey), dateStamp);
-    const kRegion = await this.hmacSHA256(kDate, region);
-    const kService = await this.hmacSHA256(kRegion, service);
-    const kSigning = await this.hmacSHA256(kService, 'aws4_request');
-    
-    const signature = await this.hmacHEX(kSigning, stringToSign);
-    return signature;
-  }
-
-  formatDate() {
-    return new Date().toISOString().split('T')[0].replace(/-/g, '');
-  }
-
-  encode(str) {
-    return new TextEncoder().encode(str);
-  }
-
-  async sha256(str) {
-    const data = typeof str === 'string' ? this.encode(str) : str;
-    const hash = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  async hmacSHA256(key, message) {
-    const cryptoKey = await crypto.subtle.importKey(
-      'raw',
-      typeof key === 'string' ? this.encode(key) : key,
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign']
-    );
-    const signature = await crypto.sign('HMAC', cryptoKey, this.encode(message));
-    return new Uint8Array(signature);
-  }
-
-  async hmacHEX(key, message) {
-    const signature = await this.hmacSHA256(key, message);
-    return Array.from(signature).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  parseListObjectsResponse(xml) {
-    const objects = [];
-    const contentsMatch = xml.match(/<Contents>([\s\S]*?)<\/Contents>/g);
-    if (!contentsMatch) return objects;
-    
-    for (const content of contentsMatch) {
-      const keyMatch = content.match(/<Key>(.*?)<\/Key>/);
-      const sizeMatch = content.match(/<Size>(.*?)<\/Size>/);
-      const lastModifiedMatch = content.match(/<LastModified>(.*?)<\/LastModified>/);
-      
-      if (keyMatch) {
-        objects.push({
-          key: keyMatch[1],
-          size: parseInt(sizeMatch?.[1] || '0'),
-          uploaded: lastModifiedMatch?.[1] || new Date().toISOString()
-        });
-      }
-    }
-    
-    return objects;
   }
 }
 
@@ -1576,10 +1502,8 @@ export default {
 
     // Cloudflare Access check on all /api/* routes
     if (path.startsWith('/api/')) {
-      // CF Access JWT check disabled — worker protected by obscurity + ALLOWED_ORIGIN
-      // TODO: re-enable when custom domain vishwakarma.vishwakarma.app is configured
-      // const authErr = checkAccess(request, env);
-      // if (authErr) return json({ error: authErr }, 401, corsHeaders);
+      const authErr = checkAccess(request, env);
+      if (authErr) return json({ error: authErr }, 401, corsHeaders);
     }
 
     const j = (data, status = 200) => json(data, status, corsHeaders);
@@ -1901,6 +1825,9 @@ export default {
 
       // POST /api/provision — start a new OCI provisioning
       if (path === '/api/provision' && method === 'POST') {
+        const rateLimit = checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
+        if (!rateLimit.allowed) return j({ error: 'Rate limit exceeded', remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
+        
         const body = await request.json();
         const validation = validateProvisionRequest(body);
         if (!validation.valid) return j({ error: validation.error }, 400);

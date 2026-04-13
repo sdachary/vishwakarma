@@ -10,7 +10,7 @@ ENVIRONMENT       = "production"
 GITHUB_OWNER      = "sdachary"
 GITHUB_REPO       = "vishwakarma"
 PRIMARY_MODEL     = "google/gemini-2.0-flash-lite-preview-02-05:free"
-EMBEDDING_MODEL   = "openai/text-embedding-3-small"
+EMBEDDING_MODEL   = "@cf/baai/bge-base-en-v1.5"
 ADMIN_EMAIL       = "sdachary@gmail.com"
 
 # ── KV Namespaces ─────────────────────────────────────────────────────────────
@@ -26,11 +26,16 @@ id = "a3404f9aadd544b39067494f6aa6f3ac"
 [ai]
 binding = "AI"
 
+# ── R2 Bucket ─────────────────────────────────────────────────────────────────
+[[r2_buckets]]
+binding = "R2_BACKUP"
+bucket_name = "vishwakarma-backups"
+
 # ── Preview Environment Configuration ─────────────────────────────────────────
 # Note: Preview env does NOT inherit from the top level in Wrangler
 [env.preview]
 pages_build_output_dir = "pages"
-vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "openai/text-embedding-3-small" }
+vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5" }
 
 [[env.preview.kv_namespaces]]
 binding = "RESOURCES"
@@ -42,3 +47,7 @@ id = "a3404f9aadd544b39067494f6aa6f3ac"
 
 [env.preview.ai]
 binding = "AI"
+
+[[env.preview.r2_buckets]]
+binding = "R2_BACKUP"
+bucket_name = "vishwakarma-backups"
