@@ -26,12 +26,7 @@ id = "a3404f9aadd544b39067494f6aa6f3ac"
 [ai]
 binding = "AI"
 
-# ── R2 Bucket ─────────────────────────────────────────────────────────────────
-[[r2_buckets]]
-binding = "R2_BACKUP"
-bucket_name = "vishwakarma-backups"
-
-# ── Preview Environment Configuration ─────────────────────────────────────────
+# ── AI Binding ────────────────────────────────────────────────────────────────
 # Note: Preview env does NOT inherit from the top level in Wrangler
 [env.preview]
 pages_build_output_dir = "pages"
@@ -47,7 +42,3 @@ id = "a3404f9aadd544b39067494f6aa6f3ac"
 
 [env.preview.ai]
 binding = "AI"
-
-[[env.preview.r2_buckets]]
-binding = "R2_BACKUP"
-bucket_name = "vishwakarma-backups"
