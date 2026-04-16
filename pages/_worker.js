@@ -1744,6 +1744,58 @@ export default {
         return j({ status: client.status, logs: client.deploymentLogs || [] });
       }
 
+      // POST /api/test-connection — test SSH connectivity to a VM
+      if (path === '/api/test-connection' && method === 'POST') {
+        if (!canAccess(request)) return j({ error: 'Unauthorized' }, 401);
+        
+        const body = await request.json();
+        const { ip, user, port } = body;
+        
+        if (!ip) return j({ error: 'IP address required' }, 400);
+        
+        const sshUser = user || 'ubuntu';
+        const sshPort = port || 22;
+        
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 10000);
+          
+          const start = Date.now();
+          const response = await fetch(`http://${ip}:${sshPort}`, {
+            method: 'HEAD',
+            signal: controller.signal,
+          }).catch(() => ({ ok: false }));
+          
+          clearTimeout(timeoutId);
+          const latency = Date.now() - start;
+          
+          if (response.ok || response.status > 0) {
+            return j({ 
+              success: true, 
+              ip, 
+              port: sshPort,
+              latency: latency + 'ms',
+              status: 'reachable'
+            });
+          } else {
+            return j({ 
+              success: false, 
+              ip,
+              port: sshPort,
+              status: 'unreachable',
+              latency: latency + 'ms'
+            });
+          }
+        } catch (err) {
+          return j({ 
+            success: false, 
+            ip, 
+            status: 'error',
+            error: err.message || 'Connection failed'
+          });
+        }
+      }
+
       // PATCH /api/clients/:id/logs — called by GitHub Actions to stream logs
       if (method === 'PATCH' && path.endsWith('/logs')) {
         const clientId = path.split('/')[3];

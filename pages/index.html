@@ -461,6 +461,18 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
         </a>
       </div>
       <div class="nav-section">
+        <div class="nav-label">Connect</div>
+        <a class="nav-item" href="javascript:switchView('ssh')" id="nav-ssh">
+          <span class="icon">🔐</span> SSH Setup
+        </a>
+        <a class="nav-item" href="javascript:switchView('test')" id="nav-test">
+          <span class="icon">🧪</span> Test Connection
+        </a>
+        <a class="nav-item" href="/oci_cloud_drive.html" target="_blank" id="nav-drive">
+          <span class="icon">☁</span> Cloud Drive
+        </a>
+      </div>
+      <div class="nav-section">
         <div class="nav-label">Client</div>
         <a class="nav-item" href="/" target="_blank" id="nav-client-form">
           <span class="icon">↗</span> Client Form
@@ -675,6 +687,80 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
               <li>Monitor progress in the terminal output below</li>
               <li>All operations are reversible and safe</li>
             </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- SSH SETUP VIEW -->
+      <div id="ssh-view" class="view">
+        <div class="page">
+          <div style="margin-bottom:32px;">
+            <h1 style="font-size:28px; font-weight:700; color:var(--ink); margin-bottom:8px;">🔐 SSH Setup</h1>
+            <p style="color:var(--ink3); font-size:13px;">Configure SSH keys to connect to client VMs</p>
+          </div>
+
+          <div class="table-wrap" style="max-width:600px;">
+            <div class="table-header">
+              <div class="table-title">New SSH Connection</div>
+            </div>
+            <div style="padding:20px; background:var(--surface);">
+              <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">Alias</label>
+                <input type="text" id="ssh-alias" placeholder="e.g., oravm" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--ink);">
+              </div>
+              <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">VM IP Address</label>
+                <input type="text" id="ssh-ip" placeholder="e.g., 140.238.xx.xx" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--ink);">
+              </div>
+              <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">User</label>
+                <input type="text" id="ssh-user" placeholder="ubuntu" value="ubuntu" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--ink);">
+              </div>
+              <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">SSH Key File</label>
+                <input type="file" id="ssh-keyfile" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px); color:var(--ink);">
+              </div>
+              <button class="btn btn-primary" onclick="genSSH()" style="width:100%;">⬇️ Generate SSH Script</button>
+              <div id="ssh-status" style="margin-top:12px; padding:12px; background:var(--surface2); border-radius:6px; font-size:12px; color:var(--ink3); display:none;"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:24px; padding:16px; background:var(--green-lo); border:1px solid var(--green); border-radius:8px;">
+            <div style="font-size:13px; color:var(--green);"><strong>ℹ️ Usage</strong></div>
+            <div style="font-size:12px; color:var(--ink2); margin-top:8px;">1. Upload your SSH private key file<br>2. Click Generate<br>3. Download the script and run it on your machine<br>4. Connect with: <code style="color:var(--cyan)">ssh alias</code></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEST CONNECTION VIEW -->
+      <div id="test-view" class="view">
+        <div class="page">
+          <div style="margin-bottom:32px;">
+            <h1 style="font-size:28px; font-weight:700; color:var(--ink); margin-bottom:8px;">🧪 Test Connection</h1>
+            <p style="color:var(--ink3); font-size:13px;">Verify VM connectivity and access</p>
+          </div>
+
+          <div class="table-wrap" style="max-width:600px;">
+            <div class="table-header">
+              <div class="table-title">Test VM Connection</div>
+            </div>
+            <div style="padding:20px; background:var(--surface);">
+              <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">VM IP Address</label>
+                <input type="text" id="test-ip" placeholder="e.g., 140.238.xx.xx" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--ink);">
+              </div>
+              <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">SSH User</label>
+                <input type="text" id="test-user" placeholder="ubuntu" value="ubuntu" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--ink);">
+              </div>
+              <button class="btn btn-green" onclick="genTest()" style="width:100%;">🧪 Run Test</button>
+              <div id="test-status" style="margin-top:12px; padding:12px; background:var(--surface2); border-radius:6px; font-size:12px; color:var(--ink3); display:none;"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:24px; padding:16px; background:var(--blue-lo); border:1px solid var(--blue); border-radius:8px;">
+            <div style="font-size:13px; color:var(--blue);"><strong>ℹ️ Available Nodes</strong></div>
+            <div id="test-nodes-list" style="font-size:12px; color:var(--ink2); margin-top:8px;">Loading nodes...</div>
           </div>
         </div>
       </div>
@@ -977,6 +1063,8 @@ function switchView(view, skipHistory = false) {
   if (view === 'orchestration') viewTitle = 'Orchestration';
   if (view === 'optimizer')     viewTitle = 'System Optimizer';
   if (view === 'aiforge')       viewTitle = 'AI Forge';
+  if (view === 'ssh')          viewTitle = 'SSH Setup';
+  if (view === 'test')         viewTitle = 'Test Connection';
   
   const titleEl = document.getElementById('currentViewTitle');
   if (titleEl) titleEl.textContent = viewTitle;
@@ -992,6 +1080,11 @@ function switchView(view, skipHistory = false) {
     loadOptimizerUI();
   }
 
+  // Initialize test connection view
+  if (view === 'test') {
+    loadTestNodes();
+  }
+
   // Refresh Golden Path Command displayed in UI
   if (view === 'orchestration') {
     const cmd = document.getElementById('goldenCommand');
@@ -1003,7 +1096,9 @@ function switchView(view, skipHistory = false) {
     infra: 'Vishwakarma — Dashboard', 
     orchestration: 'Vishwakarma — Golden Path', 
     optimizer: 'Vishwakarma — Optimizer',
-    aiforge: 'Vishwakarma — AI Forge'
+    aiforge: 'Vishwakarma — AI Forge',
+    ssh: 'Vishwakarma — SSH Setup',
+    test: 'Vishwakarma — Test Connection'
   };
   document.title = titleMap[view] || 'Vishwakarma — Dashboard';
   if (!skipHistory) {
@@ -1369,13 +1464,110 @@ function copyClientFormLink() {
 
 function toggleTheme() {
   const isLight = document.documentElement.classList.toggle('light');
-  document.getElementById('themeBtn').textContent = isLight ? '☀' : '☾';
-  localStorage.setItem('vishwakarma-theme', isLight ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isLight ? '☾' : '☀';
 }
 
-if(localStorage.getItem('vishwakarma-theme') === 'light') {
-  document.documentElement.classList.add('light');
-  document.getElementById('themeBtn').textContent = '☀';
+// ── SSH SETUP ──
+function genSSH() {
+  const alias = document.getElementById('ssh-alias').value.trim();
+  const ip = document.getElementById('ssh-ip').value.trim();
+  const user = document.getElementById('ssh-user').value.trim() || 'ubuntu';
+  const keyfile = document.getElementById('ssh-keyfile').files[0];
+  
+  const status = document.getElementById('ssh-status');
+  
+  if (!alias || !ip) {
+    status.style.display = 'block';
+    status.innerHTML = '❌ Please enter alias and IP address';
+    return;
+  }
+  if (!keyfile) {
+    status.style.display = 'block';
+    status.innerHTML = '❌ Please upload SSH key file';
+    return;
+  }
+  
+  const script = `#!/bin/bash
+# SSH Setup Script
+# Generated by Vishwakarma
+
+mkdir -p ~/.ssh
+
+cat > ~/.ssh/config <<EOF
+
+Host ${alias}
+    HostName ${ip}
+    User ${user}
+    IdentityFile ~/.ssh/${keyfile.name}
+    StrictHostKeyChecking no
+EOF
+
+echo "SSH config updated"
+echo "Run: ssh ${alias}"
+`;
+  
+  download(script, 'setup_ssh.sh');
+  status.style.display = 'block';
+  status.innerHTML = '✅ Script downloaded. Run it to configure SSH.';
+}
+
+// ── TEST CONNECTION ──
+async function genTest() {
+  const ip = document.getElementById('test-ip').value.trim();
+  const user = document.getElementById('test-user').value.trim() || 'ubuntu';
+  
+  const status = document.getElementById('test-status');
+  
+  if (!ip) {
+    status.style.display = 'block';
+    status.innerHTML = '❌ Please enter VM IP address';
+    return;
+  }
+  
+  status.style.display = 'block';
+  status.innerHTML = '⏳ Testing connection...';
+  status.style.color = 'var(--amber)';
+  
+  try {
+    const response = await fetch('/api/test-connection', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ip, user, port: 22 })
+    });
+    
+    const result = await response.json();
+    
+    if (result.success) {
+      status.innerHTML = `✅ <strong>Reachable</strong><br>IP: ${ip}<br>Latency: ${result.latency}<br>Port: ${result.port}`;
+      status.style.color = 'var(--green)';
+    } else {
+      status.innerHTML = `❌ <strong>Unreachable</strong><br>IP: ${ip}<br>Status: ${result.status}<br>${result.error || ''}`;
+      status.style.color = 'var(--red)';
+    }
+  } catch (err) {
+    status.innerHTML = `❌ Error: ${err.message}`;
+    status.style.color = 'var(--red)';
+  }
+}
+
+function loadTestNodes() {
+  const list = document.getElementById('test-nodes-list');
+  if (!list) return;
+  
+  // Try to get nodes from existing clients
+  if (typeof clients !== 'undefined' && clients.length > 0) {
+    list.innerHTML = clients.map(c => `<div style="padding:8px 0; border-bottom:1px solid var(--border);">• ${c.alias || 'Node'} — ${c.ip || 'N/A'}</div>`).join('');
+  } else {
+    list.innerHTML = '<div style="color:var(--ink4);">No nodes found. Provision a VM first.</div>';
+  }
+}
+
+function download(content, name) {
+  const blob = new Blob([content], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
 }
 
 // ── OPTIMIZER UI ──
