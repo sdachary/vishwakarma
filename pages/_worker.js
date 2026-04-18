@@ -2165,9 +2165,9 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(portalUrl, request));
         }
 
-        // / (root) → login page (PUBLIC)
+        // / (root) → provision page (PUBLIC)
         if (path === '/' || path === '') {
-          return env.ASSETS.fetch(new Request(new URL('/login', request.url), request));
+          return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
         }
 
         // Everything else → pass through to CF Pages asset server
