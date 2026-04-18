@@ -597,6 +597,28 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
         </div>
       </div>
 
+      <div class="svc-card" id="card-docker" data-id="docker" data-track="server">
+        <div class="card-top">
+          <div class="card-icon">🐳</div>
+          <div class="card-right">
+            <div class="info-btn" onclick="toggleInfo(event,'docker')">ⓘ</div>
+            <div class="check"></div>
+          </div>
+        </div>
+        <div class="card-name">Docker Host</div>
+        <div class="card-tagline">Run containers — base for self-hosted apps.</div>
+        <span class="alt-badge vm-needed">Needs server</span>
+        <div class="card-detail" id="detail-docker">
+          <div class="detail-body">
+            <strong>Docker engine</strong> on your Oracle VM — the foundation for running self-hosted services.
+            <br><br>
+            Provides a Docker API endpoint you can connect to from your local machine using Docker CLI or tools like Portainer.
+            <div class="detail-alt vm"><strong>⚡ Requires Oracle server</strong> — you'll need a free Oracle account (guide below).</div>
+            <span class="detail-perfect">🎯 Perfect for: developers wanting containerized self-hosted services.</span>
+          </div>
+        </div>
+      </div>
+
       <div class="svc-card" id="card-nextcloud" data-id="nextcloud" data-track="server">
         <div class="card-top">
           <div class="card-icon">☁️</div>
@@ -910,6 +932,7 @@ const S = {
 // track: 'server' = requires Oracle VM, 'serverless' = no VM needed
 const SVC = {
   vm:           { name:'Private Server',    icon:'🖥️', track:'server',   desc:'Base VM for self-hosted services' },
+  docker:       { name:'Docker Host',       icon:'🐳', track:'server',   desc:'Docker engine for running containers' },
   nextcloud:    { name:'Cloud Storage',     icon:'☁️', track:'server',   desc:'Self-hosted file sync & collaboration' },
   pihole:       { name:'Ad Blocking (VM)',  icon:'🛡️', track:'server',   desc:'Network-wide ad blocker on your server', alternative:'nextdns' },
   vaultwarden:  { name:'Password Manager', icon:'🗝️', track:'server',   desc:'Self-hosted Bitwarden vault', alternative:'bitwarden' },

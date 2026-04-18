@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vishwakarma
+  labels:
+    app.kubernetes.io/name: vishwakarma
+    app.kubernetes.io/managed-by: terraform

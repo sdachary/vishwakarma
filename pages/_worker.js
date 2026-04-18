@@ -75,6 +75,64 @@ function generateSecureToken(length = 32) {
   return token;
 }
 
+// Metrics collection
+const metrics = {
+  provisioningTotal: 0,
+  vmCount: 0,
+  apiCallsTotal: 0,
+  provisioningDurations: [],
+  startTime: Date.now()
+};
+
+// Prometheus metrics endpoint
+async function handleMetrics(request, env, corsHeaders) {
+  const uptime = Date.now() - metrics.startTime;
+  const avgProvisioningTime = metrics.provisioningDurations.length > 0 
+    ? (metrics.provisioningDurations.reduce((a, b) => a + b, 0) / metrics.provisioningDurations.length) 
+    : 0;
+  
+  const metricsText = `# HELP vishwakarma_provisioning_total Total number of VM provisioning requests
+# TYPE vishwakarma_provisioning_total counter
+vishwakarma_provisioning_total ${metrics.provisioningTotal}
+
+# HELP vishwakarma_vm_count Current number of active VMs
+# TYPE vishwakarma_vm_count gauge
+vishwakarma_vm_count ${metrics.vmCount}
+
+# HELP vishwakarma_api_calls_total Total API calls to the worker
+# TYPE vishwakarma_api_calls_total counter
+vishwakarma_api_calls_total ${metrics.apiCallsTotal}
+
+# HELP vishwakarma_provisioning_duration_seconds Duration of VM provisioning
+# TYPE vishwakarma_provisioning_duration_seconds histogram
+vishwakarma_provisioning_duration_seconds_count ${metrics.provisioningDurations.length}
+vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.reduce((a, b) => a + b, 0)}
+vishwakarma_provisioning_duration_seconds_bucket{le="0.1"} 0
+vishwakarma_provisioning_duration_seconds_bucket{le="1"} 0
+vishwakarma_provisioning_duration_seconds_bucket{le="5"} 0
+vishwakarma_provisioning_duration_seconds_bucket{le="10"} 0
+vishwakarma_provisioning_duration_seconds_bucket{le="30"} 0
+vishwakarma_provisioning_duration_seconds_bucket{le="60"} ${metrics.provisioningDurations.filter(d => d <= 60).length}
+vishwakarma_provisioning_duration_seconds_bucket{le="300"} ${metrics.provisioningDurations.filter(d => d <= 300).length}
+vishwakarma_provisioning_duration_seconds_bucket{le="600"} ${metrics.provisioningDurations.filter(d => d <= 600).length}
+vishwakarma_provisioning_duration_seconds_bucket{le="+Inf"} ${metrics.provisioningDurations.length}
+
+# HELP vishwakarma_uptime_seconds Worker uptime in seconds
+# TYPE vishwakarma_uptime_seconds counter
+vishwakarma_uptime_seconds ${Math.floor(uptime / 1000)}
+
+# EOF
+`;
+  
+  return new Response(metricsText, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; version=0.0.4',
+      ...corsHeaders
+    }
+  });
+}
+
 function maskEmail(email) {
   if (!email) return '';
   const [localPart, domain] = email.split('@');
@@ -1498,23 +1556,48 @@ export default {
         return handleTelegram(request, env, ctx);
       }
 
-      // ── Health ──────────────────────────────────────────────────────────────
-      if (method === 'GET' && (path === '/api/health' || path === '/health')) {
-        let kvStatus = 'unknown';
-        try {
-          if (env.RESOURCES) {
-            await env.RESOURCES.get('health_check');
-            kvStatus = 'ok';
-          }
-        } catch (e) { kvStatus = 'error'; }
+       // ── Health ──────────────────────────────────────────────────────────────
+       if (method === 'GET' && (path === '/api/health' || path === '/health')) {
+         let kvStatus = 'unknown';
+         try {
+           if (env.RESOURCES) {
+             await env.RESOURCES.get('health_check');
+             kvStatus = 'ok';
+           }
+         } catch (e) { kvStatus = 'error'; }
 
-        return j({
-          service: 'vishwakarma',
-          status: 'ok',
-          timestamp: new Date().toISOString(),
-          checks: { kv: kvStatus }
-        });
-      }
+         return j({
+           service: 'vishwakarma',
+           status: 'ok',
+           timestamp: new Date().toISOString(),
+           checks: { kv: kvStatus }
+         });
+       }
+
+       // ── Metrics ──────────────────────────────────────────────────────────────
+       if (method === 'GET' && path === '/metrics') {
+         const metricsText = `
+# HELP vishwakarma_provisioning_total Total number of provisioning requests
+# TYPE vishwakarma_provisioning_total counter
+vishwakarma_provisioning_total ${metrics.provisioningTotal}
+# HELP vishwakarma_vm_count Number of active VMs
+# TYPE vishwakarma_vm_count gauge
+vishwakarma_vm_count ${metrics.vmCount}
+# HELP vishwakarma_api_calls_total Total number of API calls
+# TYPE vishwakarma_api_calls_total counter
+vishwakarma_api_calls_total ${metrics.apiCallsTotal}
+# HELP vishwakarma_provisioning_duration_seconds Duration of provisioning in seconds
+# TYPE vishwakarma_provisioning_duration_seconds histogram
+vishwakarma_provisioning_duration_seconds_count ${metrics.provisioningDurations.length}
+vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.reduce((sum, val) => sum + val, 0)}
+`.trim();
+         return new Response(metricsText, {
+           headers: {
+             'Content-Type': 'text/plain; version=0.0.4',
+             ...corsHeaders
+           }
+         });
+       }
 
       // ── Swarm Orchestration API ──────────────────────────────────────────
       if (path === '/api/swarm/status' && method === 'GET') {
@@ -1808,12 +1891,15 @@ export default {
         return j({ success: true });
       }
 
-      // POST /api/provision — start a new OCI provisioning
-      if (path === '/api/provision' && method === 'POST') {
-        const rateLimit = checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
-        if (!rateLimit.allowed) return j({ error: 'Rate limit exceeded', remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
-        
-        const body = await request.json();
+// POST /api/provision — start a new OCI provisioning
+if (path === '/api/provision' && method === 'POST') {
+  metrics.provisioningTotal++;
+  const startTime = Date.now();
+  
+  const rateLimit = checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
+  if (!rateLimit.allowed) return j({ error: 'Rate limit exceeded', remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
+  
+  const body = await request.json();
         const validation = validateProvisionRequest(body);
         if (!validation.valid) return j({ error: validation.error }, 400);
 
@@ -1865,24 +1951,27 @@ export default {
 
         if (needsServerNow) {
           // Trigger GitHub Actions → Terraform → OCI
-          await triggerGitHubAction('provision-client', {
-            clientId,
-            email: body.email,
-            companyName: body.companyName,
-            storageSize: body.storageSize || 150,
-            region: body.region || 'ap-hyderabad-1',
-            adminPassword,
-            ociTenancyOcid: body.ociTenancyOcid,
-            ociUserOcid: body.ociUserOcid,
-            ociFingerprint: body.ociFingerprint,
-            ociPrivateKey: pemB64,
-            // v2 additions
-            useCaseId,
-            projectName,
-            services: JSON.stringify(services),
-          }, env);
-  
-          return j({ success: true, clientId, status: 'provisioning' });
+         await triggerGitHubAction('provision-client', {
+             clientId,
+             email: body.email,
+             companyName: body.companyName,
+             storageSize: body.storageSize || 150,
+             region: body.region || 'ap-hyderabad-1',
+             adminPassword,
+             ociTenancyOcid: body.ociTenancyOcid,
+             ociUserOcid: body.ociUserOcid,
+             ociFingerprint: body.ociFingerprint,
+             ociPrivateKey: pemB64,
+             // v2 additions
+             useCaseId,
+             projectName,
+             services: JSON.stringify(services),
+           }, env);
+           
+           // Increment provisioning counter
+           metrics.provisioningTotal++;
+           
+           return j({ success: true, clientId, status: 'provisioning' });
         } else {
           // Serverless only! Skip Terraform.
           clientData.status = 'deployed';
@@ -1939,12 +2028,22 @@ export default {
 
         await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updated));
 
-        if (body.status === 'deployed') {
-          // Try sending welcome email as backup
-          await sendWelcomeEmail(updated, env).catch(() => { });
-        }
-
-        return j({ success: true, initialCodes });
+if (body.status === 'deployed') {
+      // Try sending welcome email as backup
+      await sendWelcomeEmail(updated, env).catch(() => { });
+      
+      // Record provisioning duration
+      const endTime = Date.now();
+      const durationSeconds = (endTime - startTime) / 1000;
+      metrics.provisioningDurations.push(durationSeconds);
+      
+      // Keep only last 100 durations to prevent memory growth
+      if (metrics.provisioningDurations.length > 100) {
+        metrics.provisioningDurations = metrics.provisioningDurations.slice(-100);
+      }
+    }
+    
+    return j({ success: true, initialCodes });
       }
 
       // POST /api/clients/:id/destroy — trigger terraform destroy (admin only)
@@ -2170,9 +2269,14 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
         }
 
-        // Everything else → pass through to CF Pages asset server
-        return env.ASSETS.fetch(request);
-      }
+         // Metrics endpoint for Prometheus
+         if (path === '/metrics' && method === 'GET') {
+           return await handleMetrics(request, env, corsHeaders);
+         }
+
+         // Everything else → pass through to CF Pages asset server
+         return env.ASSETS.fetch(request);
+       }
 
       return env.ASSETS.fetch(request);
 
