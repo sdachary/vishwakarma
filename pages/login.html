@@ -68,10 +68,23 @@
       color: white;
     }
     .btn-primary:hover { background: #5568d3; }
+    .btn-primary:disabled { background: #a5b4fc; cursor: not-allowed; }
     .btn-secondary {
       background: transparent;
       color: #667eea;
       margin-top: 12px;
+    }
+    .loading {
+      text-align: center;
+      margin-top: 12px;
+      color: #666;
+      font-size: 13px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+      margin-top: 8px;
     }
     .error {
       background: #fee2e2;
@@ -95,8 +108,10 @@
   <div class="container">
     <div class="logo">
       <h1>Vishwakarma</h1>
+      <p class="subtitle">Client Portal</p>
     </div>
     <div class="error" id="error"></div>
+    <div class="loading" id="loading" style="display:none;">Signing in...</div>
     <form id="loginForm">
       <div class="form-group">
         <label>Email</label>
@@ -122,19 +137,32 @@
     function showError(msg) {
       errorEl.textContent = msg;
       errorEl.style.display = 'block';
+      loadingEl.style.display = 'none';
     }
+
+    function setLoading(isLoading) {
+      const btn = form.querySelector('button');
+      btn.disabled = isLoading;
+      btn.textContent = isLoading ? 'Signing in...' : 'Login';
+      loadingEl.style.display = isLoading ? 'block' : 'none';
+    }
+
+    const loadingEl = document.getElementById('loading');
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('email').value;
       const password = document.getElementById('password').value;
 
+      setLoading(true);
+      errorEl.style.display = 'none';
+
       const { data, error } = await auth.signInWithPassword({ email, password });
 
       if (error) {
         showError(error.message);
       } else {
-        window.location.href = '/';
+        window.location.href = '/provision';
       }
     });
   </script>

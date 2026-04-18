@@ -2118,7 +2118,17 @@ sudo bash golden-path.sh
       // ─────────────────────────────────────────────────────────────────────────
       if (method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/assets/')) {
 
-        // provision.html - PUBLIC
+        // login.html - PUBLIC
+        if (path === '/login' || path === '/login.html') {
+          return env.ASSETS.fetch(new Request(new URL('/login', request.url), request));
+        }
+
+        // register.html - PUBLIC
+        if (path === '/register' || path === '/register.html') {
+          return env.ASSETS.fetch(new Request(new URL('/register', request.url), request));
+        }
+
+        // /provision.html - PUBLIC (for clients to provision VMs)
         if (path === '/provision' || path === '/provision.html' || path.startsWith('/provision/')) {
           return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
         }
@@ -2155,9 +2165,9 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(portalUrl, request));
         }
 
-        // / (root, no token) → client provision form (PUBLIC - always accessible)
+        // / (root) → login page (PUBLIC)
         if (path === '/' || path === '') {
-          return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
+          return env.ASSETS.fetch(new Request(new URL('/login', request.url), request));
         }
 
         // Everything else → pass through to CF Pages asset server
