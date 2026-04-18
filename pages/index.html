@@ -571,7 +571,7 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
             </p>
 
             <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:20px; display:inline-flex; align-items:center; gap:16px; min-width:500px; position:relative;">
-              <code style="font-family:var(--mono); color:var(--cyan); font-size:13px;" id="goldenCommand">curl -fsSL ${window.location.origin}/golden | bash</code>
+              <code style="font-family:var(--mono); color:var(--cyan); font-size:13px;" id="goldenCommand">curl -fsSL [SERVER_URL]/golden | bash</code>
               <button class="btn btn-ghost" onclick="copyGoldenPath()" style="padding:8px 12px;">⎘ Copy</button>
             </div>
 
@@ -1136,6 +1136,10 @@ const initialView = _p.includes('/golden') ? 'orchestration'
   : _p.includes('/optimizer') ? 'optimizer'
   : _p.includes('/forge') ? 'aiforge'
   : 'infra';
+// Initialize Command Displays
+const gCmd = document.getElementById('goldenCommand');
+if (gCmd) gCmd.textContent = `curl -fsSL ${window.location.origin}/golden | bash`;
+
 switchView(initialView, true);
 if (initialView === 'infra') {
   history.replaceState({ view: 'infra' }, '', '/admin');

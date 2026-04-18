@@ -1501,8 +1501,12 @@ export default {
 
     // Authentication Helpers
     const isAdmin = (req) => {
+      // Cloudflare Access: Respect JWT Assertion
+      const cfAccessJwt = req.headers.get('CF-Access-Jwt-Assertion');
+      if (cfAccessJwt) return true; // In production, we assume Access has verified this if it reaches here
+
       const authHeader = req.headers.get('Authorization');
-      const secret = req.headers.get('X-Admin-Secret');
+      const secret = req.headers.get('X-Admin-Secret') || req.headers.get('X-Admin-Action');
       if (env.ADMIN_PASSWORD && secret === env.ADMIN_PASSWORD) return true;
       if (authHeader) {
         const [type, credentials] = authHeader.split(' ');
@@ -1829,7 +1833,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
 
       // POST /api/test-connection — test SSH connectivity to a VM
       if (path === '/api/test-connection' && method === 'POST') {
-        if (!canAccess(request)) return j({ error: 'Unauthorized' }, 401);
+        if (!isAdmin(request)) return j({ error: 'Unauthorized' }, 401);
         
         const body = await request.json();
         const { ip, user, port } = body;
@@ -1837,43 +1841,43 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         if (!ip) return j({ error: 'IP address required' }, 400);
         
         const sshUser = user || 'ubuntu';
-        const sshPort = port || 22;
+        const sshPort = parseInt(port) || 22;
         
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 10000);
-          
           const start = Date.now();
-          const response = await fetch(`http://${ip}:${sshPort}`, {
-            method: 'HEAD',
-            signal: controller.signal,
-          }).catch(() => ({ ok: false }));
           
-          clearTimeout(timeoutId);
+          // Use Cloudflare connect() API for raw TCP check (SSH port 22)
+          // Note: If connect() is not available in the environment, fallback to error
+          if (typeof connect === 'undefined') {
+              throw new Error('TCP connect() API not supported in this runtime. Connection check limited to HTTP/S ports only.');
+          }
+
+          const socket = connect({ hostname: ip, port: sshPort });
+          
+          // Wait for connection or timeout
+          const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timed out')), 5000));
+          const connectPromise = socket.opened.then(() => true);
+          
+          await Promise.race([connectPromise, timeoutPromise]);
+          
           const latency = Date.now() - start;
           
-          if (response.ok || response.status > 0) {
-            return j({ 
-              success: true, 
-              ip, 
-              port: sshPort,
-              latency: latency + 'ms',
-              status: 'reachable'
-            });
-          } else {
-            return j({ 
-              success: false, 
-              ip,
-              port: sshPort,
-              status: 'unreachable',
-              latency: latency + 'ms'
-            });
-          }
+          // Close immediately after check
+          await socket.close().catch(() => {});
+          
+          return j({ 
+            success: true, 
+            ip, 
+            port: sshPort,
+            latency: latency + 'ms',
+            status: 'reachable'
+          });
         } catch (err) {
           return j({ 
             success: false, 
             ip, 
-            status: 'error',
+            port: sshPort,
+            status: 'unreachable',
             error: err.message || 'Connection failed'
           });
         }
@@ -1896,7 +1900,7 @@ if (path === '/api/provision' && method === 'POST') {
   metrics.provisioningTotal++;
   const startTime = Date.now();
   
-  const rateLimit = checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
+  const rateLimit = await checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
   if (!rateLimit.allowed) return j({ error: 'Rate limit exceeded', remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
   
   const body = await request.json();
