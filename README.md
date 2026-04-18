@@ -4,6 +4,23 @@
 
 ---
 
+## Authentication
+
+- **Clients**: Self-register at `/register` or auto-signup during provision
+- **Admin**: Basic Auth with `ADMIN_PASSWORD` (env var)
+- **Supabase**: Auth at `https://facurlopyzmmrjnllsnd.supabase.co`
+
+### Routes
+| Route | Access | Description |
+|-------|--------|-------------|
+| `/` | Public | Provision form (landing) |
+| `/login` | Public | Client login |
+| `/register` | Public | Client registration |
+| `/provision` | Public | Provision services |
+| `/admin` | Admin | Dashboard |
+
+---
+
 ## 🏗️ The "Simplicity Bridge" Architecture
 
 Vishwakarma acts as a friendly interface that bridges the gap between your needs and advanced infrastructure automation.
