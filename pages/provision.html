@@ -1317,7 +1317,21 @@ async function launch() {
   try {
     const data = await ensureAuthAndProvision(payload);
 
+    // Check if serverless-only (no VM provisioning needed)
+    const isServerlessOnly = S.selected.size > 0 && ![...S.selected].some(id => SVC[id].track === 'server');
+
     closeOverlay();
+
+    if (isServerlessOnly) {
+      // Open guide in new tab - no email needed
+      window.open('/serverless-guides.html', '_blank');
+      showToast('Setup guide opened in new tab!', 'success');
+      // Reset form
+      location.reload();
+      return;
+    }
+
+    // Server provisioning - show progress
     document.getElementById('suc-email').textContent = payload.email;
     document.getElementById('main').style.display   = 'none';
     document.getElementById('sticky').style.display = 'none';
