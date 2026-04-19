@@ -685,7 +685,16 @@ function generateProjectName(useCaseId, fullName, email) {
   const prefix = PREFIXES[useCaseId] || 'cloud';
   return `${prefix}-${nameSlug}-${suffix}`;
 }
-const SERVERLESS_LIST = ['adblock', 'vpn', 'syncthing', 'bitwarden', 'uptimerobot', 'cloudflare_zt'];
+const SERVERLESS_LIST = [
+  'adblock',      // NextDNS / Cloudflare Zero Trust
+  'cloudflare_zt', // Cloudflare Zero Trust
+  'syncthing',    // P2P File Sync
+  'tailscale',    // Remote Access VPN
+  'bitwarden',   // Official Bitwarden
+  'uptimerobot',  // Free monitoring
+  'nextdns',     // NextDNS
+  'ultimate_ai', // Download only - no provisioning
+];
 
 function validateProvisionRequest(body) {
   // OCI fields only required when server services are selected

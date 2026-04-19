@@ -103,10 +103,7 @@ write_files:
           log "📄 Cleaning old logs (keeping ${RETENTION_DAYS} days)..."
           find /var/log -type f -name "*.log" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
           find /var/log -type f -name "*.gz" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
-          find /var/log -type f -name "*.1" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
           truncate -s 0 /var/log/dmesg 2>/dev/null || true
-          truncate -s 0 /var/log/faillog 2>/dev/null || true
-          truncate -s 0 /var/log/lastlog 2>/dev/null || true
           log "✅ Old logs cleaned"
       }
 
@@ -127,18 +124,6 @@ write_files:
           log "✅ Docker checked"
       }
 
-      health_check() {
-          log "🏥 Health check..."
-          local issues=0
-          if command -v docker &>/dev/null; then
-              docker info &>/dev/null || { log "❌ Docker not responding"; ((issues++)) || true; }
-              docker ps -aq --filter "status=exited" | xargs -r docker rm -f 2>/dev/null || true
-          fi
-          local disk_usage=$(df -BG / | awk 'NR==2 {print $5}' | tr -d '%')
-          log "📊 Disk: ${disk_usage}%"
-          [[ $issues -eq 0 ]] && log "✅ Health OK" || log "⚠️ Issues: $issues"
-      }
-
       kill_ghost_ssh() {
           log "👻 Checking for ghost SSH sessions..."
           local killed=0
@@ -156,6 +141,18 @@ write_files:
               fi
           done
           log "🔪 Killed $killed ghost SSH sessions"
+      }
+
+      health_check() {
+          log "🏥 Health check..."
+          local issues=0
+          if command -v docker &>/dev/null; then
+              docker info &>/dev/null || { log "❌ Docker not responding"; ((issues++)) || true; }
+              docker ps -aq --filter "status=exited" | xargs -r docker rm -f 2>/dev/null || true
+          fi
+          local disk_usage=$(df -BG / | awk 'NR==2 {print $5}' | tr -d '%')
+          log "📊 Disk: ${disk_usage}%"
+          [[ $issues -eq 0 ]] && log "✅ Health OK" || log "⚠️ Issues: $issues"
       }
 
       main() {
