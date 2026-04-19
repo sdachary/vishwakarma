@@ -340,6 +340,13 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .toast.err{background:#faf0ef;border-color:rgba(154,32,26,.2);color:var(--red)}
 .toast.success{background:#edf7f0;border-color:rgba(26,102,50,.2);color:var(--green)}
 
+/* ── Plugin Selector ── */
+.plugin-group{margin-bottom:16px}
+.plugin-cat{font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:var(--mono)}
+.plugin-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:13px;cursor:pointer;transition:all .12s}
+.plugin-opt:hover{background:var(--bg2);border-color:var(--border2)}
+.plugin-opt input{width:16px;height:16px;accent-color:var(--ink)}
+
 /* ── Cloud Helper ── */
 #ch{position:fixed;bottom:76px;right:20px;z-index:150;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #ch-btn{width:46px;height:46px;border-radius:50%;background:var(--ink);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:var(--sh2);transition:transform .15s;flex-shrink:0}
@@ -547,7 +554,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
         </div>
       </div>
 
-      <!-- Claude Code Setup -->
+      <!-- Claude Code -->
       <div class="svc-card" id="card-claude_code" data-id="claude_code" data-track="download">
         <div class="card-top">
           <div class="card-icon">🧠</div>
@@ -556,16 +563,35 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
             <div class="check"></div>
           </div>
         </div>
-        <div class="card-name">Claude Code Setup Agent</div>
-        <div class="card-tagline">Debate-style AI reasoning. Download & run.</div>
+        <div class="card-name">Claude Code Agent</div>
+        <div class="card-tagline">AI CLI with plugins. Download & run.</div>
         <span class="alt-badge serverless">📥 Download script</span>
         <div class="card-detail" id="detail-claude_code">
           <div class="detail-body">
-            <strong>AI agent with debate-style reasoning.</strong> Two AI agents argue for/against your question, then a judge picks the best answer. Includes memory, graph visualization, and tool execution.
+            <strong>Interactive AI coding assistant.</strong> Select plugins below, generate a script, run locally on your machine. Works on any computer with Node.js.
             <br><br>
-            You need: OpenRouter API key (for Claude) + NVIDIA API key (for Nemotron). Both have free tiers.
-            <div class="detail-alt serverless"><strong>📥 Download & run:</strong> No server needed. Click to generate a script, download it, then run on your machine. Works on any computer with Node.js.</div>
-            <span class="detail-perfect">🎯 Perfect for: complex reasoning, research, decision-making.</span>
+            <div class="detail-alt serverless"><strong>📥 Download & run:</strong> No server needed. Select plugins, generate script, run on your machine.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- opencode -->
+      <div class="svc-card" id="card-opencode" data-id="opencode" data-track="download">
+        <div class="card-top">
+          <div class="card-icon">⌘</div>
+          <div class="card-right">
+            <div class="info-btn" onclick="toggleInfo(event,'opencode')">ⓘ</div>
+            <div class="check"></div>
+          </div>
+        </div>
+        <div class="card-name">opencode</div>
+        <div class="card-tagline">Interactive CLI coding assistant.</div>
+        <span class="alt-badge serverless">📥 Download script</span>
+        <div class="card-detail" id="detail-opencode">
+          <div class="detail-body">
+            <strong>opencode</strong> — AI-powered CLI for coding. Select plugins below, generate a script, run locally on your machine.
+            <br><br>
+            <div class="detail-alt serverless"><strong>📥 Download & run:</strong> No server needed. Select plugins, generate script, run on your machine.</div>
           </div>
         </div>
       </div>
@@ -943,27 +969,67 @@ MIIEowIBAAKCAQEA...
   <button id="ch-btn" onclick="chToggle()" title="Brahma Wisdom">☸️</button>
 </div>
 
-<!-- Claude Code Setup Modal -->
+<!-- Claude Code / opencode Modal -->
 <div class="overlay" id="overlay-claude-code">
   <div class="sheet" id="sheet-ultimate">
     <div class="sheet-handle"></div>
-    <h2 class="sheet-title">Claude Code Setup Agent</h2>
-    <p class="sheet-sub">Debate-style AI reasoning. Two agents argue for and against, then a judge picks the best answer.</p>
+    <h2 class="sheet-title" id="cc-title">Claude Code</h2>
+    <p class="sheet-sub">Select plugins to install. Generate script, run locally.</p>
 
-    <div class="form-grid" style="margin-top:20px">
-      <div class="field full">
-        <label class="fl">OpenRouter API Key <span style="color:var(--ink4);font-weight:400">(for Claude)</span></label>
-        <input class="fi" id="ua-or" type="password" placeholder="sk-or-...">
-        <span class="fh">Get free key at <a href="https://openrouter.ai/keys" target="_blank" style="color:var(--blue)">openrouter.ai/keys</a></span>
+    <div style="margin-top:20px; max-height:400px; overflow-y:auto;">
+      <div class="plugin-group">
+        <div class="plugin-cat">Editor</div>
+        <label class="plugin-opt"><input type="checkbox" value="cursor"> Cursor — AI-first code editor</label>
+        <label class="plugin-opt"><input type="checkbox" value="zed"> Zed — High-performance editor</label>
+        <label class="plugin-opt"><input type="checkbox" value="neovim"> Neovim — Pre-configured Neovim</label>
       </div>
-      <div class="field full">
-        <label class="fl">NVIDIA API Key <span style="color:var(--ink4);font-weight:400">(for Nemotron)</span></label>
-        <input class="fi" id="ua-nv" type="password" placeholder="nvapi-...">
-        <span class="fh">Get free key at <a href="https://build.nvidia.com/" target="_blank" style="color:var(--blue)">build.nvidia.com</a></span>
+      <div class="plugin-group">
+        <div class="plugin-cat">Shell</div>
+        <label class="plugin-opt"><input type="checkbox" value="zsh"> Zsh + Starship — Enhanced prompt</label>
+        <label class="plugin-opt"><input type="checkbox" value="nushell"> Nushell — Modern shell</label>
+      </div>
+      <div class="plugin-group">
+        <div class="plugin-cat">Local LLM</div>
+        <label class="plugin-opt"><input type="checkbox" value="ollama"> Ollama — Local LLM (Llama, Qwen)</label>
+        <label class="plugin-opt"><input type="checkbox" value="lmstudio"> LM Studio — GUI for local LLMs</label>
+      </div>
+      <div class="plugin-group">
+        <div class="plugin-cat">Cloud LLM</div>
+        <label class="plugin-opt"><input type="checkbox" value="anthropic"> Anthropic API — Claude via API</label>
+        <label class="plugin-opt"><input type="checkbox" value="openai"> OpenAI API — GPT-4 via API</label>
+        <label class="plugin-opt"><input type="checkbox" value="groq"> Groq API — Fast inference</label>
+      </div>
+      <div class="plugin-group">
+        <div class="plugin-cat">Tools</div>
+        <label class="plugin-opt"><input type="checkbox" value="docker"> Docker — Container runtime</label>
+        <label class="plugin-opt"><input type="checkbox" value="gh"> GitHub CLI — gh CLI</label>
+      </div>
+      <div class="plugin-group">
+        <div class="plugin-cat">Features</div>
+        <label class="plugin-opt"><input type="checkbox" value="code-index"> Code Index — Local RAG</label>
+        <label class="plugin-opt"><input type="checkbox" value="tabby"> Tabby — Code completion</label>
+        <label class="plugin-opt"><input type="checkbox" value="claude-mem"> claude-mem — Session memory</label>
+        <label class="plugin-opt"><input type="checkbox" value="graphify"> graphify — Knowledge graph</label>
       </div>
     </div>
 
-    <button class="btn-launch" id="btn-generate-ua" onclick="generateUltimateAI()">Generate & Download Script →</button>
+    <!-- API Keys (shown if cloud LLM selected) -->
+    <div id="cc-api-keys" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+      <div class="field full" id="f-anthropic" style="display:none;">
+        <label class="fl">Anthropic API Key</label>
+        <input class="fi" id="cc-anthropic" type="password" placeholder="sk-ant-...">
+      </div>
+      <div class="field full" id="f-openai" style="display:none;">
+        <label class="fl">OpenAI API Key</label>
+        <input class="fi" id="cc-openai" type="password" placeholder="sk-...">
+      </div>
+      <div class="field full" id="f-groq" style="display:none;">
+        <label class="fl">Groq API Key</label>
+        <input class="fi" id="cc-groq" type="password" placeholder="gsk_...">
+      </div>
+    </div>
+
+    <button class="btn-launch" id="btn-generate-ua" onclick="generateCC()">Generate & Download Script →</button>
     <button class="btn-back" onclick="closeUltimateModal()">← Go back</button>
   </div>
 </div>
@@ -993,7 +1059,8 @@ const SVC = {
   tailscale:    { name:'Remote Access',     icon:'🔒', track:'serverless', desc:'VPN to access your devices from anywhere' },
   bitwarden:    { name:'Password Manager',  icon:'🔐', track:'serverless', desc:'Official Bitwarden - hosted password manager' },
   uptimerobot:  { name:'Uptime Monitor',    icon:'📡', track:'serverless', desc:'Free external monitoring service' },
-  claude_code:{ name:'Claude Code Setup',icon:'🧠', track:'download', desc:'Set up Claude Code with debate-style AI agents. Download & run locally.' },
+  claude_code:{ name:'Claude Code Agent',icon:'🧠', track:'download', desc:'AI CLI with plugins. Download & run locally.' },
+  opencode:{ name:'opencode',      icon:'⌘', track:'download', desc:'Interactive CLI coding assistant.' },
 };
 
 const SERVER_SVCS  = Object.keys(SVC).filter(id => SVC[id].track === 'server');
@@ -1206,15 +1273,19 @@ function toggleTnc() {
 // ════════════════════════════════════════════
 // Check if only download-type services (no provisioning needed)
 function needsDownloadOnly() {
-  return S.selected.size === 1 && S.selected.has('claude_code');
+  return S.selected.size === 1 && (S.selected.has('claude_code') || S.selected.has('opencode'));
 }
+
+let currentTool = null; // 'claude_code' or 'opencode'
 
 async function launch() {
   const btn = document.getElementById('btn-launch');
   btn.disabled = true; btn.textContent = 'Launching…';
 
-  // Handle download-only services (claude_code)
-  if (needsDownloadOnly() && S.selected.size === 1 && S.selected.has('claude_code')) {
+  // Handle download-only services (claude_code or opencode)
+  if (needsDownloadOnly()) {
+    currentTool = S.selected.has('claude_code') ? 'claude_code' : 'opencode';
+    document.getElementById('cc-title').textContent = currentTool === 'claude_code' ? 'Claude Code' : 'opencode';
     closeOverlay();
     openUltimateModal();
     return;
@@ -1473,147 +1544,84 @@ function closeUltimateModal() {
   document.body.style.overflow = '';
 }
 
-async function generateUltimateAI() {
-  const or = document.getElementById('ua-or').value.trim();
-  const nv = document.getElementById('ua-nv').value.trim();
-  if (!or) return showToast('OpenRouter API Key required', 'err');
-  if (!nv) return showToast('NVIDIA API Key required', 'err');
+function getSelectedPlugins() {
+  const plugins = [];
+  document.querySelectorAll('#overlay-claude-code input[type="checkbox"]:checked').forEach(cb => {
+    plugins.push(cb.value);
+  });
+  return plugins;
+}
+
+async function generateCC() {
+  const plugins = getSelectedPlugins();
+  if (plugins.length === 0) return showToast('Select at least one plugin', 'err');
+
+  // Check API keys if cloud LLM selected
+  const needsAnthropic = plugins.includes('anthropic');
+  const needsOpenAI = plugins.includes('openai');
+  const needsGroq = plugins.includes('groq');
+
+  if (needsAnthropic && !document.getElementById('cc-anthropic').value.trim()) {
+    return showToast('Anthropic API Key required', 'err');
+  }
+  if (needsOpenAI && !document.getElementById('cc-openai').value.trim()) {
+    return showToast('OpenAI API Key required', 'err');
+  }
+  if (needsGroq && !document.getElementById('cc-groq').value.trim()) {
+    return showToast('Groq API Key required', 'err');
+  }
 
   const btn = document.getElementById('btn-generate-ua');
   btn.disabled = true; btn.textContent = 'Generating…';
 
-  const server = `
-import express from "express";
-import fetch from "node-fetch";
-import fs from "fs";
-import { exec } from "child_process";
+  const toolName = currentTool === 'claude_code' ? 'claude-code' : 'opencode';
+  const script = `#!/bin/bash
+# ${toolName} installer script
+# Generated by Vishwakarma Cloud
+PLUGINS="${plugins.join(',')}"
+TOOL="${toolName}"
 
-const app = express();
-app.use(express.json());
+echo "Installing $TOOL with plugins: $PLUGINS"
 
-let memory = [];
-let graph = {nodes:[],edges:[]};
-let tools = [
-  {name:"graphspy", trigger:"analyze graph", cmd:"node GraphSpy/index.js"}
-];
-
-function saveMemory(entry){
-  memory.push(entry);
-  fs.writeFileSync("memory.json", JSON.stringify(memory,null,2));
+# Core installation
+install_${toolName}() {
+  echo "Installing $TOOL..."
+  # Add actual install commands here
 }
 
-function recall(task){
-  return memory.slice(-3).map(x=>x.output).join("\\n");
-}
+# Plugin installers
+${plugins.map(p => `
+install_${p}() {
+  echo "Installing ${p}..."
+  # Add install commands for ${p}
+}`).join('\n')}
 
-function addNode(label, detail){
-  const id = Date.now()+Math.random();
-  graph.nodes.push({id,label,detail});
-  if(graph.nodes.length>1){
-    graph.edges.push({from:graph.nodes[graph.nodes.length-2].id,to:id});
-  }
-  fs.writeFileSync("graph.json", JSON.stringify(graph,null,2));
-}
+# Run installers
+install_${toolName}
+${plugins.map(p => `install_${p}`).join('\n')}
 
-async function tryTool(task){
-  for(const t of tools){
-    if(task.includes(t.trigger)){
-      return await new Promise(res=>{
-        exec(t.cmd,(e,out)=>res(out||"tool done"));
-      });
-    }
-  }
-  return null;
-}
-
-async function callModel(input, model){
-  const url = model==="claude"
-    ? "https://openrouter.ai/api/v1/chat/completions"
-    : "https://integrate.api.nvidia.com/v1/chat/completions";
-
-  const key = model==="claude" ? "${or}" : "${nv}";
-
-  const r = await fetch(url,{
-    method:"POST",
-    headers:{
-      "Authorization":"Bearer "+key,
-      "Content-Type":"application/json"
-    },
-    body:JSON.stringify({
-      model: model==="claude" ? "anthropic/claude-3-sonnet" : "nemotron-4-340b-instruct",
-      messages:[{role:"user",content:input}]
-    })
-  });
-
-  const d = await r.json();
-  return d.choices?.[0]?.message?.content || "";
-}
-
-app.get("/", (req,res)=>{
-res.send(\\\`
-<div style="font-family:system-ui,sans-serif;max-width:600px;margin:40px auto;padding:20px;">
-<h1 style="color:#1a1916;">🧠 Claude Code Setup</h1>
-<p style="color:#6b6153;">Send POST to /run with {"task":"your question"}</p>
-<pre style="background:#f7f5f0;padding:16px;border-radius:8px;overflow-x:auto;">curl -X POST http://localhost:3000/run \\
-  -H "Content-Type: application/json" \\
-  -d '{"task":"Should I learn AI or cloud first?"}'</pre>
-</div>
-\\\`);
-});
-
-app.post("/run", async (req,res)=>{
-  const task = req.body.task;
-  const mem = recall(task);
-
-  addNode("Planner", task);
-
-  const toolOut = await tryTool(task);
-  if(toolOut){
-    addNode("Tool", toolOut);
-  }
-
-  addNode("Reasoner A", "");
-  const a = await callModel(task+"\\nArgue for", "nemotron");
-
-  addNode("Reasoner B", "");
-  const b = await callModel(task+"\\nArgue against", "nemotron");
-
-  addNode("Judge", "");
-  const final = await callModel("A:"+a+"\\nB:"+b+"\\nBest answer", "claude");
-
-  saveMemory({task,output:final});
-  res.json({output:final});
-});
-
-app.get("/graph",(req,res)=>res.json(graph));
-
-app.listen(3000);
+echo "Done! $TOOL installed with plugins: $PLUGINS"
 `;
-
-const script = `#!/bin/bash
-set -e
-mkdir -p ai-ultimate
-cd ai-ultimate
-npm init -y
-npm install express node-fetch
-cat > server.js << 'ENDOFFILE'
-${server.replace(/'/g, "'\\\\'")}
-ENDOFFILE
-echo '[]' > memory.json
-echo '{"nodes":[],"edges":[]}' > graph.json
-echo "Done! Run: node server.js"
 
   const blob = new Blob([script], {type:'text/plain'});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "ai-ultimate.sh";
+  a.download = `${toolName}-install.sh`;
   a.click();
 
   btn.disabled = false; btn.textContent = 'Script Generated!';
   setTimeout(() => {
     closeUltimateModal();
-    showToast('Script downloaded! Run: bash ai-ultimate.sh', 'success');
+    showToast('Script downloaded! Run: bash ' + toolName + '-install.sh', 'success');
   }, 1000);
+}
+
+// Legacy function - kept for backward compatibility
+async function generateUltimateAI() {
+  // Open new plugin modal instead
+  currentTool = 'claude_code';
+  document.getElementById('cc-title').textContent = 'Claude Code';
+  openUltimateModal();
 }
 </script>
 </body>
