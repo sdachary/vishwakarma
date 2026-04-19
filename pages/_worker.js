@@ -694,6 +694,7 @@ const SERVERLESS_LIST = [
   'uptimerobot',  // Free monitoring
   'nextdns',     // NextDNS
   'claude_code', // Claude Code Setup - download only
+  'opencode',    // opencode CLI - download only
 ];
 
 function validateProvisionRequest(body) {
