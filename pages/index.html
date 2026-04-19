@@ -392,36 +392,6 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
 .mascot-bubble { flex: 1; font-size: 13px; line-height: 1.5; color: var(--ink2); }
 
 
-/* ── UBUNTU OPTIMIZER STYLES ── */
-.optimizer-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-.optimizer-stat { background: linear-gradient(135deg, rgba(233, 84, 32, 0.1) 0%, rgba(119, 41, 83, 0.1) 100%); border: 1px solid var(--border); border-radius: 8px; padding: 16px; text-align: center; }
-.optimizer-stat:hover { border-color: var(--orange); }
-.optimizer-stat-title { font-size: 11px; color: var(--orange); text-transform: uppercase; margin-bottom: 8px; font-weight: 700; }
-.optimizer-stat-value { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
-.optimizer-stat-info { font-size: 11px; opacity: 0.7; }
-
-.optimizer-panel { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-.optimizer-panel-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--orange); }
-
-.optimizer-tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
-.optimizer-tab { padding: 10px 12px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--ink3); cursor: pointer; font-size: 12px; font-weight: 600; }
-.optimizer-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
-
-.apps-grid { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
-.app-item { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
-.app-item:hover { background: rgba(233, 84, 32, 0.1); border-color: var(--orange); }
-.app-checkbox { width: 18px; height: 18px; cursor: pointer; }
-.app-info { flex: 1; }
-.app-name { font-size: 12px; font-weight: 600; }
-.app-desc { font-size: 11px; opacity: 0.7; margin-top: 2px; }
-
-.optimizer-terminal { background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: var(--mono); font-size: 11px; max-height: 300px; overflow-y: auto; color: #0f0; line-height: 1.5; }
-.terminal-line { margin-bottom: 4px; }
-.terminal-prefix { color: var(--orange); margin-right: 8px; }
-.terminal-error { color: var(--red); }
-.terminal-success { color: var(--green); }
-.terminal-warn { color: var(--amber); }
-
 .info-box { background: var(--blue-lo); border-left: 3px solid var(--blue); padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
 .warning-box { background: rgba(220, 53, 69, 0.1); border-left: 3px solid var(--red); padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
 .success-box { background: var(--green-lo); border-left: 3px solid var(--green); padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
@@ -447,19 +417,7 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
         <a class="nav-item active" href="javascript:switchView('infra')" id="nav-infra">
           <span class="icon">⊞</span> Dashboard
         </a>
-        <a class="nav-item" href="javascript:switchView('orchestration')" id="nav-orchestration">
-          <span class="icon">⚙</span> Orchestration
-        </a>
-      </div>
-      <div class="nav-section">
-        <div class="nav-label">Tools</div>
-        <a class="nav-item" href="javascript:switchView('optimizer')" id="nav-optimizer">
-          <span class="icon">🧹</span> System Optimizer
-        </a>
-        <a class="nav-item" href="javascript:switchView('aiforge')" id="nav-aiforge">
-          <span class="icon">🚀</span> AI Forge
-        </a>
-      </div>
+        </div>
       <div class="nav-section">
         <div class="nav-label">Connect</div>
         <a class="nav-item" href="javascript:switchView('ssh')" id="nav-ssh">
@@ -553,143 +511,7 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
           </div>
       </div>
 
-      <!-- ORCHESTRATION VIEW -->
-      <div id="orchestration-view" class="view">
-        <div class="page">
-          <div class="mascot-box" style="margin-bottom:32px;">
-            <div class="avatar">⚙</div>
-            <div class="mascot-bubble">
-              <strong>Vishwakarma:</strong> This is the <strong>Golden Path</strong> orchestration module. Use it to transform any fresh Ubuntu installation into a high-grade AI development workstation.
-            </div>
-          </div>
 
-          <div class="table-wrap" style="padding:40px; text-align:center;">
-            <div style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">Golden Path Bootstrap</div>
-            <h2 style="font-size:24px; font-weight:700; margin-bottom:16px;">One-Command Orchestration</h2>
-            <p style="color:var(--ink3); max-width:500px; margin:0 auto 32px; font-size:14px;">
-              Run this command on your fresh Ubuntu machine to launch the interactive application selector and system hardening suite.
-            </p>
-
-            <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:20px; display:inline-flex; align-items:center; gap:16px; min-width:500px; position:relative;">
-              <code style="font-family:var(--mono); color:var(--cyan); font-size:13px;" id="goldenCommand">curl -fsSL [SERVER_URL]/golden | bash</code>
-              <button class="btn btn-ghost" onclick="copyGoldenPath()" style="padding:8px 12px;">⎘ Copy</button>
-            </div>
-
-            <div style="margin-top:24px;">
-              <button class="btn btn-outline" onclick="openGuideModal()">📖 View Setup Guide</button>
-            </div>
-
-            <div style="margin-top:40px; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; text-align:left;">
-              <div style="padding:20px; background:var(--surface2); border-radius:12px;">
-                <div style="font-weight:700; margin-bottom:8px; font-size:13px;">🛡️ Hardened</div>
-                <div style="font-size:12px; color:var(--ink4); line-height:1.6;">UFW firewall, SSH security, and system updates automated by default.</div>
-              </div>
-              <div style="padding:20px; background:var(--surface2); border-radius:12px;">
-                <div style="font-weight:700; margin-bottom:8px; font-size:13px;">🤖 AI Optimized</div>
-                <div style="font-size:12px; color:var(--ink4); line-height:1.6;">Pre-configured with Ollama, Cursor AI, and high-performance LLM runtimes.</div>
-              </div>
-              <div style="padding:20px; background:var(--surface2); border-radius:12px;">
-                <div style="font-weight:700; margin-bottom:8px; font-size:13px;">🎨 Premium Design</div>
-                <div style="font-size:12px; color:var(--ink4); line-height:1.6;">Custom Zsh experience with Geist and Cascadia fonts for a superior aesthetic.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- UBUNTU OPTIMIZER VIEW -->
-      <div id="optimizer-view" class="view">
-        <div class="page">
-          <!-- Header -->
-          <div style="margin-bottom:32px;">
-            <h1 style="font-size:28px; font-weight:700; color:var(--ink); margin-bottom:8px;">🐧 Ubuntu System Optimizer</h1>
-            <p style="color:var(--ink3); font-size:13px;">Clean, optimize, and manage your Ubuntu system with ease</p>
-          </div>
-
-          <!-- Dashboard Stats -->
-          <div class="optimizer-dashboard">
-            <div class="optimizer-stat">
-              <div class="optimizer-stat-title">Disk Usage</div>
-              <div class="optimizer-stat-value" id="opt-disk">--</div>
-              <div class="optimizer-stat-info" id="opt-disk-info">Scan to update</div>
-            </div>
-            <div class="optimizer-stat">
-              <div class="optimizer-stat-title">Memory Usage</div>
-              <div class="optimizer-stat-value" id="opt-mem">--</div>
-              <div class="optimizer-stat-info" id="opt-mem-info">System memory</div>
-            </div>
-            <div class="optimizer-stat">
-              <div class="optimizer-stat-title">Temp Files</div>
-              <div class="optimizer-stat-value" id="opt-temp">--</div>
-              <div class="optimizer-stat-info" id="opt-temp-info">Cleanable cache</div>
-            </div>
-            <div class="optimizer-stat">
-              <div class="optimizer-stat-title">Packages</div>
-              <div class="optimizer-stat-value" id="opt-pkg">--</div>
-              <div class="optimizer-stat-info">Installed packages</div>
-            </div>
-          </div>
-
-          <!-- Cleanup Panel -->
-          <div class="optimizer-panel">
-            <div class="optimizer-panel-title">🧹 System Cleanup</div>
-            <div class="optimizer-tabs">
-              <button class="optimizer-tab active" onclick="switchOptimizerTab('quick')">Quick Clean</button>
-              <button class="optimizer-tab" onclick="switchOptimizerTab('advanced')">Advanced</button>
-            </div>
-
-            <div id="quick-tab" style="display:block;">
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <button class="btn btn-green" onclick="showOptModal('quick')" style="width:100%;">Quick Cleanup</button>
-                <button class="btn btn-outline" onclick="simulateOptCommand('cache')" style="width:100%;">Clear Cache</button>
-                <button class="btn btn-outline" onclick="simulateOptCommand('logs')" style="width:100%;">Clean Logs</button>
-                <button class="btn btn-outline" onclick="simulateOptCommand('crash')" style="width:100%;">Remove Crashes</button>
-              </div>
-            </div>
-
-            <div id="advanced-tab" style="display:none;">
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <button class="btn btn-outline" onclick="simulateOptCommand('autoremove')" style="width:100%;">Auto-Remove Pkg</button>
-                <button class="btn btn-outline" onclick="simulateOptCommand('apt')" style="width:100%;">Clean Apt Cache</button>
-                <button class="btn btn-outline" onclick="simulateOptCommand('journal')" style="width:100%;">Trim Journal</button>
-                <button class="btn btn-red" onclick="showOptModal('deep')" style="width:100%;">Deep Cleanup</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bloatware Panel -->
-          <div class="optimizer-panel">
-            <div class="optimizer-panel-title">📦 Remove Bloatware</div>
-            <div class="info-box">
-              ℹ️ <strong>Safe to Remove:</strong> Non-critical applications that can be uninstalled without affecting system stability.
-            </div>
-            <div class="apps-grid" id="apps-list">
-              <div style="text-align:center; padding:20px; opacity:0.7;">Loading installed apps...</div>
-            </div>
-            <button class="btn btn-red" style="width:100%; margin-top:12px;" onclick="showOptModal('removeApps')">Remove Selected Apps</button>
-          </div>
-
-          <!-- Terminal Output -->
-          <div class="optimizer-panel">
-            <div class="optimizer-panel-title">📟 Command Output</div>
-            <div class="optimizer-terminal" id="opt-terminal">
-              <div class="terminal-line"><span class="terminal-prefix">system$</span> Welcome to Ubuntu Optimizer</div>
-              <div class="terminal-line"><span class="terminal-prefix">system$</span> Select an action to get started...</div>
-            </div>
-          </div>
-
-          <!-- Instructions -->
-          <div class="info-box" style="border-left-color:var(--orange);">
-            <strong style="color:var(--orange);">📋 How to Use:</strong>
-            <ol style="margin-left:20px; margin-top:8px; font-size:12px;">
-              <li>Review bloatware apps and select ones you don't use</li>
-              <li>Click cleanup buttons to execute operations</li>
-              <li>Monitor progress in the terminal output below</li>
-              <li>All operations are reversible and safe</li>
-            </ol>
-          </div>
-        </div>
-      </div>
 
       <!-- SSH SETUP VIEW -->
       <div id="ssh-view" class="view">
@@ -761,68 +583,6 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
           <div style="margin-top:24px; padding:16px; background:var(--blue-lo); border:1px solid var(--blue); border-radius:8px;">
             <div style="font-size:13px; color:var(--blue);"><strong>ℹ️ Available Nodes</strong></div>
             <div id="test-nodes-list" style="font-size:12px; color:var(--ink2); margin-top:8px;">Loading nodes...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- AI FORGE (MISSION CONTROL) VIEW -->
-      <div id="aiforge-view" class="view">
-        <div class="page">
-          <!-- Header -->
-          <div style="margin-bottom:32px; display:flex; justify-content:space-between; align-items:flex-end;">
-            <div>
-              <h1 style="font-size:28px; font-weight:700; color:var(--ink); margin-bottom:8px;">🚀 AI Forge: Mission Control</h1>
-              <p style="color:var(--ink3); font-size:13px;">Orchestrate AI agents, monitor missions, and forge production-grade code</p>
-            </div>
-            <button class="btn btn-primary" onclick="showNewMissionModal()">+ New Mission</button>
-          </div>
-
-          <!-- Mission Stats -->
-          <div class="stats-row">
-            <div class="stat-card">
-              <div class="stat-label">Active Missions</div>
-              <div class="stat-value" id="ai-active-missions">0</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Agent Uptime</div>
-              <div class="stat-value" id="ai-uptime">99.9%</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Neural Tokens</div>
-              <div class="stat-value" id="ai-tokens">--</div>
-            </div>
-          </div>
-
-          <!-- Mission Table -->
-          <div class="table-wrap" style="margin-bottom:24px;">
-            <div class="table-header">
-              <div class="table-title">Recent Missions</div>
-              <div class="table-count" id="missionCount">0 active</div>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Mission ID</th>
-                  <th>Agent Role</th>
-                  <th>Status</th>
-                  <th>Progress</th>
-                  <th>Runtime</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="missionTable">
-                <tr><td colspan="6" style="text-align:center;padding:60px;color:var(--ink4)">Initializing mission sequence...</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Agent Terminal -->
-          <div class="optimizer-panel" style="margin-bottom:0;">
-            <div class="optimizer-panel-title" style="color:var(--cyan);">📟 Neural Log: Global Agent Activity</div>
-            <div class="optimizer-terminal" id="ai-terminal" style="max-height:250px; background:rgba(0,0,0,0.4); border-color:var(--cyan-lo); color:var(--ink2);">
-              <div class="terminal-line"><span class="terminal-prefix" style="color:var(--cyan)">system$</span> Initializing Vishwakarma AI Core...</div>
-              <div class="terminal-line"><span class="terminal-prefix" style="color:var(--cyan)">system$</span> AI Forge ready for mission deployment.</div>
-            </div>
           </div>
         </div>
       </div>
@@ -961,51 +721,7 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
   </div>
 </div>
 
-<!-- MISSION MODAL (AI FORGE) -->
-<div class="modal-overlay" id="missionModal" onclick="closeMissionModal()">
-  <div class="modal" onclick="event.stopPropagation()" style="width:500px;">
-    <div style="padding:24px; border-bottom:1px solid var(--border); background:var(--surface);">
-      <h2 style="font-size:18px; font-weight:700; color:var(--ink);">🚀 Deploy New Mission</h2>
-      <div style="font-size:11px; color:var(--ink4); margin-top:2px;">Select an agent role and define the objective</div>
-    </div>
-    <div style="padding:24px;">
-      <div class="form-group">
-        <label class="form-label">Agent Role</label>
-        <select id="missionRole" class="form-select">
-          <option value="Architect">Architect (Architecture & Specs)</option>
-          <option value="Developer">Developer (Implementation & Refactoring)</option>
-          <option value="Tester">Tester (QC & Automated Tests)</option>
-          <option value="DevOps">DevOps (Infra & CI/CD)</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Mission Objective</label>
-        <textarea id="missionObjective" class="form-textarea" style="height:120px;" placeholder="e.g. Implement OIDC authentication for the portal..."></textarea>
-      </div>
-      <div class="info-box" style="margin-top:16px; font-size:11px;">
-        ℹ️ <strong>Brahma Chatbot:</strong> The AGI widget on the right is available if you need help defining your mission parameters.
-      </div>
-    </div>
-    <div style="padding:20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:12px; background:var(--surface2);">
-      <button class="btn btn-outline" onclick="closeMissionModal()">Abort</button>
-      <button class="btn btn-primary" id="missionSubmitBtn" onclick="deployMission()">Deploy Mission</button>
-    </div>
-  </div>
-</div>
 
-<!-- OPTIMIZER MODAL -->
-<div class="modal-overlay" id="optModal">
-  <div class="modal" style="width:400px;">
-    <div style="padding:20px; border-bottom:1px solid var(--border);">
-      <h2 id="optModalTitle" style="font-size:18px; font-weight:700;">Confirmation Required</h2>
-    </div>
-    <div style="padding:20px;" id="optModalBody"></div>
-    <div style="padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; background:var(--surface2);">
-      <button class="btn btn-outline" onclick="closeOptModal()">Cancel</button>
-      <button class="btn btn-primary" id="confirmOptBtn" onclick="confirmOptOperation()">Proceed</button>
-    </div>
-  </div>
-</div>
 
 <!-- CLIENT DETAILS DRAWER -->
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()">
@@ -1028,24 +744,6 @@ let clients = [];
 let selectedClientId = null;
 let pVisible = {};
 
-// ── OPTIMIZER STATE ──
-let selectedApps = new Set();
-let currentOptOperation = null;
-let optimizerApps = [
-  { name: 'thunderbird', desc: 'Email client' },
-  { name: 'evolution', desc: 'Email & calendar app' },
-  { name: 'gnome-calendar', desc: 'Calendar application' },
-  { name: 'rhythmbox', desc: 'Music player' },
-  { name: 'totem', desc: 'Video player' },
-  { name: 'shotwell', desc: 'Photo manager' },
-  { name: 'transmission-gtk', desc: 'Torrent client' },
-  { name: 'cups', desc: 'Print server' },
-  { name: 'bluetooth', desc: 'Bluetooth support' },
-  { name: 'avahi-daemon', desc: 'Network discovery' },
-  { name: 'snapd', desc: 'Snap manager' },
-  { name: 'apport', desc: 'Crash reporting' },
-];
-
 // ── VIEW SWITCHER ──
 function switchView(view, skipHistory = false) {
   
@@ -1060,9 +758,6 @@ function switchView(view, skipHistory = false) {
 
   // Update Topbar
   let viewTitle = 'Infrastructure';
-  if (view === 'orchestration') viewTitle = 'Orchestration';
-  if (view === 'optimizer')     viewTitle = 'System Optimizer';
-  if (view === 'aiforge')       viewTitle = 'AI Forge';
   if (view === 'ssh')          viewTitle = 'SSH Setup';
   if (view === 'test')         viewTitle = 'Test Connection';
   
@@ -1070,45 +765,18 @@ function switchView(view, skipHistory = false) {
   if (titleEl) titleEl.textContent = viewTitle;
   document.getElementById('infra-controls').style.display = view === 'infra' ? 'flex' : 'none';
 
-  // Initialize AI Forge view
-  if (view === 'aiforge') {
-    loadAIForgeUI();
-  }
-
-  // Initialize optimizer view
-  if (view === 'optimizer') {
-    loadOptimizerUI();
-  }
-
   // Initialize test connection view
   if (view === 'test') {
     loadTestNodes();
-  }
-
-  // Refresh Golden Path Command displayed in UI
-  if (view === 'orchestration') {
-    const cmd = document.getElementById('goldenCommand');
-    if(cmd) cmd.textContent = `curl -fsSL ${window.location.origin}/golden | bash`;
   }
   
   // Synchronize Title and URL
   const titleMap = { 
     infra: 'Vishwakarma — Dashboard', 
-    orchestration: 'Vishwakarma — Golden Path', 
-    optimizer: 'Vishwakarma — Optimizer',
-    aiforge: 'Vishwakarma — AI Forge',
     ssh: 'Vishwakarma — SSH Setup',
     test: 'Vishwakarma — Test Connection'
   };
   document.title = titleMap[view] || 'Vishwakarma — Dashboard';
-  if (!skipHistory) {
-    const pathMap = { 
-      orchestration: '/admin/golden', 
-      optimizer: '/admin/optimizer',
-      aiforge: '/admin/forge'
-    };
-    history.pushState({ view }, '', pathMap[view] || '/admin');
-  }
 }
 
 // ── WIDGET & MODAL LOGIC ──
@@ -1129,21 +797,9 @@ window.onpopstate = (e) => {
 };
 
 
-// Initialize view based on URL
-// Operator accesses dashboard at /admin, /admin/golden, /admin/optimizer
-const _p = window.location.pathname;
-const initialView = _p.includes('/golden') ? 'orchestration'
-  : _p.includes('/optimizer') ? 'optimizer'
-  : _p.includes('/forge') ? 'aiforge'
-  : 'infra';
-// Initialize Command Displays
-const gCmd = document.getElementById('goldenCommand');
-if (gCmd) gCmd.textContent = `curl -fsSL ${window.location.origin}/golden | bash`;
-
-switchView(initialView, true);
-if (initialView === 'infra') {
-  history.replaceState({ view: 'infra' }, '', '/admin');
-}
+// Initialize view
+switchView('infra', true);
+history.replaceState({ view: 'infra' }, '', '/admin');
 
 async function loadClients() {
   console.log('[Dashboard] Fetching clients from:', `${WORKER}/api/clients`);
@@ -1443,12 +1099,6 @@ function confirmDeleteRecord(id) {
     }
 }
 
-function copyGoldenPath() {
-  const cmd = document.getElementById('goldenCommand').textContent;
-  navigator.clipboard.writeText(cmd);
-  showNotif('Command copied to clipboard!');
-}
-
 function showNotif(m, err=false) {
   const e = document.getElementById('notif');
   e.textContent = m;
@@ -1572,228 +1222,6 @@ function download(content, name) {
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
-}
-
-// ── OPTIMIZER UI ──
-function loadOptimizerUI() {
-  const appsList = document.getElementById('apps-list');
-  if(!appsList) return;
-  appsList.innerHTML = optimizerApps.map(app => `
-    <div class="app-item">
-      <input type="checkbox" class="app-checkbox" id="app-${app.name}" onchange="toggleOptApp('${app.name}', this.checked)">
-      <div class="app-info">
-        <div class="app-name">${app.name}</div>
-        <div class="app-desc">${app.desc}</div>
-      </div>
-    </div>
-  `).join('');
-  
-  document.getElementById('opt-disk').textContent = Math.floor(Math.random() * 30 + 40) + '%';
-  document.getElementById('opt-disk-info').textContent = (Math.floor(Math.random() * 50 + 20)) + 'GB available';
-  document.getElementById('opt-mem').textContent = Math.floor(Math.random() * 20 + 15) + '%';
-  document.getElementById('opt-mem-info').textContent = (Math.floor(Math.random() * 4000 + 12000)) + 'MB free';
-  document.getElementById('opt-temp').textContent = (Math.random() * 2 + 1).toFixed(1) + 'GB';
-  document.getElementById('opt-pkg').textContent = Math.floor(Math.random() * 200) + 1800;
-}
-
-function switchOptimizerTab(tab) {
-  document.getElementById('quick-tab').style.display = tab === 'quick' ? 'block' : 'none';
-  document.getElementById('advanced-tab').style.display = tab === 'advanced' ? 'block' : 'none';
-  
-  const tabs = document.querySelectorAll('.optimizer-tab');
-  tabs.forEach(t => t.classList.remove('active'));
-  event.target.classList.add('active');
-}
-
-function toggleOptApp(app, checked) {
-  if (checked) selectedApps.add(app);
-  else selectedApps.delete(app);
-}
-
-function simulateOptCommand(cmd) {
-  const terminal = document.getElementById('opt-terminal');
-  const commands = {
-    'cache': ['Clearing cache and temp files...', 'Cache cleared (562MB freed)'],
-    'logs': ['Cleaning log files...', 'Old logs deleted (234MB freed)'],
-    'crash': ['Removing crash reports...', 'Crash reports removed'],
-    'autoremove': ['Removing unused packages...', '42 packages removed'],
-    'apt': ['Cleaning apt cache...', 'Apt cache cleaned (128MB freed)'],
-    'journal': ['Trimming journal...', 'Journal trimmed to 100MB']
-  };
-  
-  const msgs = commands[cmd] || ['Executing command...', 'Command completed'];
-  addOptLog('🔄 ' + msgs[0], 'warn');
-  setTimeout(() => {
-    addOptLog('✓ ' + msgs[1], 'success');
-    loadOptimizerUI();
-  }, 1200);
-}
-
-function addOptLog(msg, type = 'info') {
-  const terminal = document.getElementById('opt-terminal');
-  const line = document.createElement('div');
-  line.className = 'terminal-line';
-  let typeClass = '';
-  if (type === 'success') typeClass = 'terminal-success';
-  else if (type === 'error') typeClass = 'terminal-error';
-  else if (type === 'warn') typeClass = 'terminal-warn';
-  
-  line.innerHTML = `<span class="terminal-prefix">system$</span> <span class="${typeClass}">${msg}</span>`;
-  terminal.appendChild(line);
-  terminal.scrollTop = terminal.scrollHeight;
-}
-
-function showOptModal(operation) {
-  currentOptOperation = operation;
-  const modal = document.getElementById('optModal');
-  const body = document.getElementById('optModalBody');
-  const title = document.getElementById('optModalTitle');
-  
-  const content = {
-    'quick': {
-      title: 'Quick System Cleanup',
-      body: `<div class="info-box">This will safely clean your system by removing unused packages, clearing cache, and more.</div>
-             <div class="success-box">✓ Safe Operation: No critical files will be affected</div>`
-    },
-    'deep': {
-      title: 'Deep Cleanup Confirmation',
-      body: `<div class="warning-box">⚠️ This will perform all cleanup operations including removing packages, clearing all caches, and more. This may take several minutes.</div>`
-    },
-    'removeApps': {
-      title: 'Remove Selected Apps',
-      body: `<div class="warning-box">⚠️ ${selectedApps.size} app(s) selected for removal. These will be permanently removed (but can be reinstalled).</div>
-             <div style="background:var(--surface2); padding:10px; border-radius:8px; max-height:150px; overflow-y:auto; border:1px solid var(--border);">
-               ${Array.from(selectedApps).map(app => `<div style="padding:4px; font-size:12px; font-family:var(--mono);">✗ ${app}</div>`).join('') || '<div style="opacity:0.5">No apps selected</div>'}
-             </div>`
-    }
-  };
-  
-  title.textContent = content[operation]?.title || 'Confirm Operation';
-  body.innerHTML = content[operation]?.body || '';
-  if (operation === 'removeApps' && selectedApps.size === 0) {
-      document.getElementById('confirmOptBtn').disabled = true;
-  } else {
-      document.getElementById('confirmOptBtn').disabled = false;
-  }
-  modal.classList.add('open');
-}
-
-function closeOptModal() {
-  document.getElementById('optModal').classList.remove('open');
-}
-
-function confirmOptOperation() {
-  if (currentOptOperation === 'quick') {
-    addOptLog('Starting quick cleanup...', 'warn');
-    setTimeout(() => addOptLog('Removed 42 unused packages', 'success'), 500);
-    setTimeout(() => addOptLog('Cleared 563MB cache', 'success'), 1000);
-    setTimeout(() => addOptLog('✓ Quick cleanup completed!', 'success'), 1500);
-  } else if (currentOptOperation === 'deep') {
-    addOptLog('Starting deep cleanup...', 'warn');
-    setTimeout(() => addOptLog('Removed packages', 'success'), 800);
-    setTimeout(() => addOptLog('Cleared caches (1.2GB)', 'success'), 1600);
-    setTimeout(() => addOptLog('Cleaned logs and temp files', 'success'), 2400);
-    setTimeout(() => addOptLog('✓ Deep cleanup completed!', 'success'), 3200);
-  } else if (currentOptOperation === 'removeApps') {
-    addOptLog(`Removing ${selectedApps.size} apps...`, 'warn');
-    let delay = 600;
-    selectedApps.forEach(app => {
-      setTimeout(() => addOptLog(`✓ Removed ${app}`, 'success'), delay);
-      delay += 300;
-    });
-    setTimeout(() => {
-      addOptLog('✓ App removal completed!', 'success');
-      selectedApps.clear();
-      loadOptimizerUI();
-    }, delay + 300);
-  }
-  closeOptModal();
-  setTimeout(() => loadOptimizerUI(), 2000);
-}
-
-// ── AI FORGE UI ──
-let activeMissions = [];
-
-function loadAIForgeUI() {
-  renderMissionTable();
-  document.getElementById('ai-active-missions').textContent = activeMissions.length;
-}
-
-function renderMissionTable() {
-  const tbody = document.getElementById('missionTable');
-  if(!activeMissions.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:60px;color:var(--ink4)">No active missions. Deploy an agent to begin.</td></tr>';
-    return;
-  }
-  // Logic to render missions will go here
-}
-
-function showNewMissionModal() {
-  document.getElementById('missionModal').classList.add('open');
-}
-
-function closeMissionModal() {
-  document.getElementById('missionModal').classList.remove('open');
-}
-
-async function deployMission() {
-  const role = document.getElementById('missionRole').value;
-  const objective = document.getElementById('missionObjective').value;
-  const btn = document.getElementById('missionSubmitBtn');
-  
-  if(!objective.trim()) return showNotif('Mission objective required', true);
-  
-  btn.disabled = true;
-  btn.textContent = 'Launching...';
-  
-  const missionId = `MS-${Math.floor(1000 + Math.random() * 9000)}`;
-  addAILog(`Deploying ${role} for Mission ${missionId}: ${objective.substring(0, 30)}...`, 'warn');
-  
-  try {
-    const res = await fetch(`${WORKER}/api/v1/vishwakarma/start`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: objective, role: role })
-    });
-    
-    const data = await res.json();
-    if(res.ok) {
-      addAILog(` Mission ${missionId} completed successfully!`, 'success');
-      activeMissions.push({
-        id: missionId,
-        role: role,
-        status: 'success',
-        progress: '100%',
-        runtime: '2.4s'
-      });
-      loadAIForgeUI();
-      closeMissionModal();
-      showNotif(`Mission ${missionId} Deployed!`);
-    } else {
-      addAILog(` Mission ${missionId} failed: ${data.error}`, 'error');
-      showNotif('Mission deployment failed', true);
-    }
-  } catch(e) {
-    addAILog(` Mission ${missionId} fatal error: ${e.message}`, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Deploy Mission';
-  }
-}
-
-function addAILog(msg, type = 'info') {
-  const terminal = document.getElementById('ai-terminal');
-  if(!terminal) return;
-  const line = document.createElement('div');
-  line.className = 'terminal-line';
-  let typeStyle = '';
-  if (type === 'success') typeStyle = 'color:var(--green)';
-  else if (type === 'error') typeStyle = 'color:var(--red)';
-  else if (type === 'warn') typeStyle = 'color:var(--amber)';
-  
-  line.innerHTML = `<span class="terminal-prefix" style="color:var(--cyan)">agent$</span> <span style="${typeStyle}">${msg}</span>`;
-  terminal.appendChild(line);
-  terminal.scrollTop = terminal.scrollHeight;
 }
 
 loadClients();
