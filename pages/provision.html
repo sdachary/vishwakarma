@@ -995,8 +995,9 @@ MIIEowIBAAKCAQEA...
       </div>
       <div class="plugin-group">
         <div class="plugin-cat">Cloud LLM</div>
-        <label class="plugin-opt"><input type="checkbox" value="anthropic"> Anthropic API — Claude via API</label>
-        <label class="plugin-opt"><input type="checkbox" value="openai"> OpenAI API — GPT-4 via API</label>
+        <label class="plugin-opt"><input type="checkbox" value="openrouter"> OpenRouter — Claude, GPT, Llama +more</label>
+        <label class="plugin-opt"><input type="checkbox" value="anthropic"> Anthropic API — Claude direct</label>
+        <label class="plugin-opt"><input type="checkbox" value="openai"> OpenAI API — GPT-4</label>
         <label class="plugin-opt"><input type="checkbox" value="groq"> Groq API — Fast inference</label>
       </div>
       <div class="plugin-group">
@@ -1015,6 +1016,11 @@ MIIEowIBAAKCAQEA...
 
     <!-- API Keys (shown if cloud LLM selected) -->
     <div id="cc-api-keys" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+      <div class="field full" id="f-openrouter" style="display:none;">
+        <label class="fl">OpenRouter API Key <span style="color:var(--ink4);font-weight:400">(for Claude, GPT, Llama +more)</span></label>
+        <input class="fi" id="cc-openrouter" type="password" placeholder="sk-or-...">
+        <span class="fh">Get free key at <a href="https://openrouter.ai/keys" target="_blank" style="color:var(--blue)">openrouter.ai/keys</a></span>
+      </div>
       <div class="field full" id="f-anthropic" style="display:none;">
         <label class="fl">Anthropic API Key</label>
         <input class="fi" id="cc-anthropic" type="password" placeholder="sk-ant-...">
@@ -1557,10 +1563,14 @@ async function generateCC() {
   if (plugins.length === 0) return showToast('Select at least one plugin', 'err');
 
   // Check API keys if cloud LLM selected
+  const needsOpenRouter = plugins.includes('openrouter');
   const needsAnthropic = plugins.includes('anthropic');
   const needsOpenAI = plugins.includes('openai');
   const needsGroq = plugins.includes('groq');
 
+  if (needsOpenRouter && !document.getElementById('cc-openrouter').value.trim()) {
+    return showToast('OpenRouter API Key required', 'err');
+  }
   if (needsAnthropic && !document.getElementById('cc-anthropic').value.trim()) {
     return showToast('Anthropic API Key required', 'err');
   }
