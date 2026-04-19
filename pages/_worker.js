@@ -764,20 +764,55 @@ async function sendEmail(options, env) {
 async function sendServerlessEmail(client, portalUrl, env) {
   const services = client.services || [];
   
-  const serviceGuides = [];
-  
-  if (services.includes('nextdns') || services.includes('adblock')) {
-    serviceGuides.push(`
-      <div style="margin-bottom:20px">
-        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">🛡️ Ad Blocking (NextDNS)</h3>
-        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
-          <li>Go to your router's admin panel (usually 192.168.1.1)</li>
-          <li>Find DNS settings → Use custom DNS servers</li>
-          <li>Enter: <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px">45.90.112.27</code> and <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px">176.58.119.104</code></li>
-          <li>Save. Done! All devices now block ads.</li>
-        </ol>
-      </div>`);
-  }
+  const serviceList = services.map(s => {
+    const names = { adblock:'Ad Blocking', cloudflare_zt:'Cloudflare DNS', syncthing:'SyncThing', tailscale:'Tailscale', bitwarden:'Bitwarden', uptimerobot:'UptimeRobot', nextdns:'NextDNS' };
+    return names[s] || s;
+  }).join(', ');
+
+  const guideUrl = 'https://vishwakarma.pages.dev/serverless-guides.html';
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your Services Ready</title>
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f5;margin:0;padding:40px 20px;color:#18181b">
+  <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)">
+    <div style="background:#09090b;padding:28px 32px">
+      <h1 style="margin:0;color:#f59e0b;font-size:22px;font-weight:700">☁️ Your Cloud Services Ready!</h1>
+      <p style="margin:6px 0 0;color:#a1a1aa;font-size:13px">Vishwakarma Cloud</p>
+    </div>
+    <div style="padding:28px 32px">
+      <p style="font-size:15px;color:#27272a;margin-bottom:20px">Hi! Your services have been configured:</p>
+      <div style="background:#f4f4f5;border-radius:8px;padding:14px 16px;margin-bottom:20px">
+        <strong style="font-size:12px;color:#71717a;display:block;margin-bottom:4px">SELECTED SERVICES</strong>
+        <span style="font-size:14px;color:#18181b">${serviceList}</span>
+      </div>
+      
+      <p style="font-size:14px;color:#3f3f46;margin-bottom:16px"><strong>📖 Setup Guide</strong><br>Click below for step-by-step instructions you can read or download as PDF:</p>
+      <a href="${guideUrl}" style="display:inline-block;background:#f59e0b;color:#09090b;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;margin-bottom:20px">📖 Open Setup Guide</a>
+      
+      <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:16px;margin-top:20px">
+        <p style="font-size:14px;color:#166534;font-weight:600;margin-bottom:8px">🔑 Your Credentials</p>
+        <p style="font-size:13px;color:#52525a;margin-bottom:12px">Click below to access your login details:</p>
+        <a href="${portalUrl}" style="display:inline-block;background:#166534;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">🔐 View Credentials</a>
+      </div>
+    </div>
+    <div style="background:#f4f4f5;padding:16px 32px;border-top:1px solid #e4e4e7">
+      <p style="font-size:11px;color:#a1a1aa;text-align:center">© 2026 Vishwakarma Cloud — Need help? Reply to this email.</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return sendEmail({
+    to: client.email,
+    subject: `☁️ Your Cloud Setup Guide — ${serviceList}`,
+    html
+  }, env);
+}
   
   if (services.includes('cloudflare_zt')) {
     serviceGuides.push(`
