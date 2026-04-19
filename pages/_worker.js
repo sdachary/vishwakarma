@@ -693,7 +693,7 @@ const SERVERLESS_LIST = [
   'bitwarden',   // Official Bitwarden
   'uptimerobot',  // Free monitoring
   'nextdns',     // NextDNS
-  'ultimate_ai', // Download only - no provisioning
+  'claude_code', // Claude Code Setup - download only
 ];
 
 function validateProvisionRequest(body) {

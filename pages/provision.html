@@ -547,19 +547,19 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
         </div>
       </div>
 
-      <!-- Ultimate AI -->
-      <div class="svc-card" id="card-ultimate_ai" data-id="ultimate_ai" data-track="download">
+      <!-- Claude Code Setup -->
+      <div class="svc-card" id="card-claude_code" data-id="claude_code" data-track="download">
         <div class="card-top">
           <div class="card-icon">🧠</div>
           <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'ultimate_ai')">ⓘ</div>
+            <div class="info-btn" onclick="toggleInfo(event,'claude_code')">ⓘ</div>
             <div class="check"></div>
           </div>
         </div>
-        <div class="card-name">Ultimate AI Agent</div>
+        <div class="card-name">Claude Code Setup Agent</div>
         <div class="card-tagline">Debate-style AI reasoning. Download & run.</div>
         <span class="alt-badge serverless">📥 Download script</span>
-        <div class="card-detail" id="detail-ultimate_ai">
+        <div class="card-detail" id="detail-claude_code">
           <div class="detail-body">
             <strong>AI agent with debate-style reasoning.</strong> Two AI agents argue for/against your question, then a judge picks the best answer. Includes memory, graph visualization, and tool execution.
             <br><br>
@@ -943,11 +943,11 @@ MIIEowIBAAKCAQEA...
   <button id="ch-btn" onclick="chToggle()" title="Brahma Wisdom">☸️</button>
 </div>
 
-<!-- Ultimate AI Modal -->
-<div class="overlay" id="overlay-ultimate">
+<!-- Claude Code Setup Modal -->
+<div class="overlay" id="overlay-claude-code">
   <div class="sheet" id="sheet-ultimate">
     <div class="sheet-handle"></div>
-    <h2 class="sheet-title">Ultimate AI Agent</h2>
+    <h2 class="sheet-title">Claude Code Setup Agent</h2>
     <p class="sheet-sub">Debate-style AI reasoning. Two agents argue for and against, then a judge picks the best answer.</p>
 
     <div class="form-grid" style="margin-top:20px">
@@ -994,7 +994,7 @@ const SVC = {
   tailscale:    { name:'Remote Access',     icon:'🔒', track:'serverless', desc:'VPN to access your devices from anywhere' },
   bitwarden:    { name:'Password Manager',  icon:'🔐', track:'serverless', desc:'Official Bitwarden - hosted password manager' },
   uptimerobot:  { name:'Uptime Monitor',    icon:'📡', track:'serverless', desc:'Free external monitoring service' },
-  ultimate_ai:{ name:'Ultimate AI Agent',icon:'🧠', track:'download', desc:'Debate-style AI reasoning. Download & run.' },
+  claude_code:{ name:'Claude Code Setup',icon:'🧠', track:'download', desc:'Set up Claude Code with debate-style AI agents. Download & run locally.' },
 };
 
 const SERVER_SVCS  = Object.keys(SVC).filter(id => SVC[id].track === 'server');
@@ -1207,15 +1207,15 @@ function toggleTnc() {
 // ════════════════════════════════════════════
 // Check if only download-type services (no provisioning needed)
 function needsDownloadOnly() {
-  return S.selected.size === 1 && S.selected.has('ultimate_ai');
+  return S.selected.size === 1 && S.selected.has('claude_code');
 }
 
 async function launch() {
   const btn = document.getElementById('btn-launch');
   btn.disabled = true; btn.textContent = 'Launching…';
 
-  // Handle download-only services (ultimate_ai)
-  if (needsDownloadOnly() && S.selected.size === 1 && S.selected.has('ultimate_ai')) {
+  // Handle download-only services (claude_code)
+  if (needsDownloadOnly() && S.selected.size === 1 && S.selected.has('claude_code')) {
     closeOverlay();
     openUltimateModal();
     return;
@@ -1465,12 +1465,12 @@ async function provisionAfterAuth(payload) {
 // ULTIMATE AI MODAL
 // ════════════════════════════════════════════
 function openUltimateModal() {
-  document.getElementById('overlay-ultimate').classList.add('open');
+  document.getElementById('overlay-claude-code').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
 
 function closeUltimateModal() {
-  document.getElementById('overlay-ultimate').classList.remove('open');
+  document.getElementById('overlay-claude-code').classList.remove('open');
   document.body.style.overflow = '';
 }
 
@@ -1552,42 +1552,13 @@ async function callModel(input, model){
 
 app.get("/", (req,res)=>{
 res.send(\\\`
-<html>
-<head>
-<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
-</head>
-<body style="background:#020617;color:white;font-family:Arial;padding:20px;">
-
-<h2>Ultimate AI Platform</h2>
-
-<textarea id="task"></textarea>
-<button onclick="run()">Run</button>
-
-<pre id="out"></pre>
-<div id="graph" style="height:400px;"></div>
-
-<script>
-async function run(){
-  const t=document.getElementById("task").value;
-  const r=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:t})});
-  const d=await r.json();
-  document.getElementById("out").innerText=d.output;
-
-  const g=await fetch("/graph");
-  draw(await g.json());
-}
-
-function draw(data){
-  const container=document.getElementById("graph");
-  const network=new vis.Network(container,{
-    nodes:new vis.DataSet(data.nodes),
-    edges:new vis.DataSet(data.edges)
-  },{});
-}
-</script>
-
-</body>
-</html>
+<div style="font-family:system-ui,sans-serif;max-width:600px;margin:40px auto;padding:20px;">
+<h1 style="color:#1a1916;">🧠 Claude Code Setup</h1>
+<p style="color:#6b6153;">Send POST to /run with {"task":"your question"}</p>
+<pre style="background:#f7f5f0;padding:16px;border-radius:8px;overflow-x:auto;">curl -X POST http://localhost:3000/run \\
+  -H "Content-Type: application/json" \\
+  -d '{"task":"Should I learn AI or cloud first?"}'</pre>
+</div>
 \\\`);
 });
 
@@ -1603,10 +1574,10 @@ app.post("/run", async (req,res)=>{
   }
 
   addNode("Reasoner A", "");
-  const a = await callModel(task+"\\nMemory:"+mem+"\\nArgue for", "nemotron");
+  const a = await callModel(task+"\\nArgue for", "nemotron");
 
   addNode("Reasoner B", "");
-  const b = await callModel(task+"\\nMemory:"+mem+"\\nArgue against", "nemotron");
+  const b = await callModel(task+"\\nArgue against", "nemotron");
 
   addNode("Judge", "");
   const final = await callModel("A:"+a+"\\nB:"+b+"\\nBest answer", "claude");
@@ -1620,25 +1591,18 @@ app.get("/graph",(req,res)=>res.json(graph));
 app.listen(3000);
 `;
 
-  const script = `#!/bin/bash
-
-mkdir ai-ultimate-platform
-cd ai-ultimate-platform
-
+const script = `#!/bin/bash
+set -e
+mkdir -p ai-ultimate
+cd ai-ultimate
 npm init -y
 npm install express node-fetch
-
-git clone https://github.com/ashenoy-cmbi/grafify.git
-git clone https://github.com/RedByte1337/GraphSpy.git
-
-echo '${server.replace(/'/g,"'\\''")}' > server.js
-
+cat > server.js << 'ENDOFFILE'
+${server.replace(/'/g, "'\\\\'")}
+ENDOFFILE
 echo '[]' > memory.json
 echo '{"nodes":[],"edges":[]}' > graph.json
-
-echo "✓ Setup complete! Run: node server.js"
-echo "Then open http://localhost:3000"
-`;
+echo "Done! Run: node server.js"
 
   const blob = new Blob([script], {type:'text/plain'});
   const a = document.createElement("a");
