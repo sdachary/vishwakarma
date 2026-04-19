@@ -763,6 +763,83 @@ async function sendEmail(options, env) {
 
 async function sendServerlessEmail(client, portalUrl, env) {
   const services = client.services || [];
+  
+  const serviceGuides = [];
+  
+  if (services.includes('nextdns') || services.includes('adblock')) {
+    serviceGuides.push(`
+      <div style="margin-bottom:20px">
+        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">🛡️ Ad Blocking (NextDNS)</h3>
+        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
+          <li>Go to your router's admin panel (usually 192.168.1.1)</li>
+          <li>Find DNS settings → Use custom DNS servers</li>
+          <li>Enter: <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px">45.90.112.27</code> and <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px">176.58.119.104</code></li>
+          <li>Save. Done! All devices now block ads.</li>
+        </ol>
+      </div>`);
+  }
+  
+  if (services.includes('cloudflare_zt')) {
+    serviceGuides.push(`
+      <div style="margin-bottom:20px">
+        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">🛡️ Cloudflare DNS</h3>
+        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
+          <li>Go to your router's DNS settings</li>
+          <li>Enter: <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px">172.64.36.1</code> and <code style="background:#f4f4f5;padding:2px 6px;border-radius:4px">172.64.36.2</code></li>
+          <li>Save. No account needed, unlimited queries!</li>
+        </ol>
+      </div>`);
+  }
+  
+  if (services.includes('tailscale')) {
+    serviceGuides.push(`
+      <div style="margin-bottom:20px">
+        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">🔒 Tailscale (Remote Access)</h3>
+        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
+          <li>Download Tailscale app on your devices</li>
+          <li>Open app → Sign in → Use your email</li>
+          <li>That's it! You'll appear as another device you can connect to.</li>
+        </ol>
+      </div>`);
+  }
+  
+  if (services.includes('bitwarden')) {
+    serviceGuides.push(`
+      <div style="margin-bottom:20px">
+        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">🔐 Bitwarden (Passwords)</h3>
+        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
+          <li>Go to <a href="https://bitwarden.com" style="color:#2563eb">bitwarden.com</a> → Create Account</li>
+          <li>Download Bitwarden app on phone/browser</li>
+          <li>Log in. Your passwordssync everywhere!</li>
+        </ol>
+      </div>`);
+  }
+  
+  if (services.includes('uptimerobot')) {
+    serviceGuides.push(`
+      <div style="margin-bottom:20px">
+        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">📡 UptimeRobot (Website Monitoring)</h3>
+        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
+          <li>Go to <a href="https://uptimerobot.com" style="color:#2563eb">uptimerobot.com</a> → Sign Up (free)</li>
+          <li>Add Monitor → Enter your website URL</li>
+          <li>You'll get email alerts if your site goes down!</li>
+        </ol>
+      </div>`);
+  }
+  
+  if (services.includes('syncthing')) {
+    serviceGuides.push(`
+      <div style="margin-bottom:20px">
+        <h3 style="font-size:14px;color:#18181b;margin-bottom:8px">🔄 SyncThing (File Sync)</h3>
+        <ol style="font-size:13px;color:#52525a;margin-left:16px;line-height:1.8">
+          <li>Install SyncThing on your devices</li>
+          <li>Open app on both devices</li>
+          <li>One device: Click "Add Device" → scan QR code from other device</li>
+          <li>One device: "Add Folder" → select folder → choose other device</li>
+        </ol>
+      </div>`);
+  }
+
   const serviceList = services.map(s => {
     const names = { adblock:'Ad Blocking', cloudflare_zt:'Cloudflare DNS', syncthing:'SyncThing', tailscale:'Tailscale', bitwarden:'Bitwarden', uptimerobot:'UptimeRobot', nextdns:'NextDNS' };
     return names[s] || s;
@@ -776,23 +853,22 @@ async function sendServerlessEmail(client, portalUrl, env) {
   <title>Your Services Ready</title>
 </head>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f5;margin:0;padding:40px 20px;color:#18181b">
-  <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)">
     <div style="background:#09090b;padding:28px 32px">
-      <h1 style="margin:0;color:#f0c040;font-size:22px;font-weight:700">☁️ Your Cloud is Ready</h1>
-      <p style="margin:6px 0 0;color:#71717a;font-size:13px">Vishwakarma Cloud — Serverless Services</p>
+      <h1 style="margin:0;color:#f0c040;font-size:22px;font-weight:700">☁️ Your Cloud is Ready!</h1>
+      <p style="margin:6px 0 0;color:#a1a1aa;font-size:13px">We've set up everything for you. Here's how to use each service:</p>
     </div>
     <div style="padding:28px 32px">
-      <p style="font-size:15px;color:#27272a;margin-bottom:24px">Hi! Your serverless services have been configured:</p>
-      <div style="background:#f4f4f5;border-radius:8px;padding:14px 16px;margin-bottom:20px">
-        <strong style="font-size:12px;color:#71717a;display:block;margin-bottom:8px">SERVICES</strong>
-        <span style="font-size:14px;color:#18181b">${serviceList}</span>
+      ${serviceGuides.join('')}
+      
+      <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:16px;margin-top:24px">
+        <p style="font-size:14px;color:#166534;font-weight:600;margin-bottom:8px">🔑 Your Credentials</p>
+        <p style="font-size:13px;color:#52525a;margin-bottom:12px">Click below to view your login details:</p>
+        <a href="${portalUrl}" style="display:inline-block;background:#166534;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">🔐 View Credentials</a>
       </div>
-      <p style="font-size:14px;color:#3f3f46;margin-bottom:16px">Click the link below to access your credentials:</p>
-      <a href="${portalUrl}" style="display:inline-block;background:#09090b;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;margin-bottom:16px">🔐 Access Credentials</a>
-      <p style="font-size:12px;color:#71717a;margin-top:20px">This link expires in 7 days.<br>Questions? Reply to this email.</p>
     </div>
     <div style="background:#f4f4f5;padding:16px 32px;border-top:1px solid #e4e4e7">
-      <p style="font-size:11px;color:#a1a1aa;text-align:center">© 2026 Vishwakarma Cloud — Build Your Private Cloud</p>
+      <p style="font-size:11px;color:#a1a1aa;text-align:center">© 2026 Vishwakarma Cloud — Need help? Just reply to this email.</p>
     </div>
   </div>
 </body>
@@ -800,7 +876,7 @@ async function sendServerlessEmail(client, portalUrl, env) {
 
   return sendEmail({
     to: client.email,
-    subject: `☁️ Your Cloud Services Ready — ${serviceList}`,
+    subject: `☁️ Your Cloud Setup Guide — ${serviceList}`,
     html
   }, env);
 }
