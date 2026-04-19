@@ -198,6 +198,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15p
 }
 .detail-alt.serverless{background:var(--green-lt);border:1px solid var(--green-b);color:var(--green)}
 .detail-alt.vm{background:var(--gold-lt);border:1px solid var(--gold-b);color:var(--gold)}
+.detail-alt.cloud{background:var(--green-lt);border:1px solid var(--green-b);color:var(--green)}
+.detail-alt a{color:var(--green);text-decoration:underline;font-weight:700}
 .detail-alt strong{font-weight:700;color:inherit}
 .detail-perfect{font-size:11px;color:var(--teal);font-weight:600;margin-top:8px;display:block}
 
@@ -708,6 +710,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
             <br><br>
             No monthly fee. No company holding your passwords.
             <div class="detail-alt vm"><strong>⚡ Requires Oracle server.</strong> Oracle account needed.</div>
+            <div class="detail-alt cloud"><strong>✓ Free alternative:</strong> Use <a href="#" onclick="selectAlt('bitwarden')">Bitwarden</a> — official hosted version, free.</div>
             <span class="detail-perfect">🎯 Perfect for: anyone with many passwords to manage.</span>
           </div>
         </div>
@@ -748,6 +751,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
           <div class="detail-body">
             Monitors your websites around the clock. Sends instant Telegram or email alerts when anything goes down. Includes a public status page you can share with customers.
             <div class="detail-alt vm"><strong>⚡ Requires Oracle server.</strong> Oracle account needed.</div>
+            <div class="detail-alt cloud"><strong>✓ Free alternative:</strong> Use <a href="#" onclick="selectAlt('uptimerobot')">UptimeRobot</a> — no server needed, 50 monitors free.</div>
             <span class="detail-perfect">🎯 Perfect for: anyone with a website or online business.</span>
           </div>
         </div>
@@ -1102,6 +1106,24 @@ function toggle(id) {
   syncStorageRow();
   renderPills();
   if (window._CH) _CH.sync();
+}
+
+function selectAlt(altId) {
+  const serverIds = { 'bitwarden': 'vaultwarden', 'uptimerobot': 'uptime', 'nextdns': 'adblock' };
+  const serverId = serverIds[altId];
+  if (serverId) {
+    if (S.selected.has(serverId)) {
+      S.selected.delete(serverId);
+      document.getElementById('card-' + serverId).classList.remove('selected');
+      document.getElementById('card-' + serverId).querySelector('.check').textContent = '';
+    }
+    toggle(altId);
+  }
+  document.querySelectorAll('.card-detail.open').forEach(c => c.classList.remove('open'));
+  syncVM();
+  syncOCISection();
+  syncStorageRow();
+  renderPills();
 }
 
 function syncVM() {
