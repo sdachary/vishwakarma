@@ -761,6 +761,50 @@ async function sendEmail(options, env) {
   return await res.json();
 }
 
+async function sendServerlessEmail(client, portalUrl, env) {
+  const services = client.services || [];
+  const serviceList = services.map(s => {
+    const names = { adblock:'Ad Blocking', cloudflare_zt:'Cloudflare DNS', syncthing:'SyncThing', tailscale:'Tailscale', bitwarden:'Bitwarden', uptimerobot:'UptimeRobot', nextdns:'NextDNS' };
+    return names[s] || s;
+  }).join(', ');
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your Services Ready</title>
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f5;margin:0;padding:40px 20px;color:#18181b">
+  <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)">
+    <div style="background:#09090b;padding:28px 32px">
+      <h1 style="margin:0;color:#f0c040;font-size:22px;font-weight:700">☁️ Your Cloud is Ready</h1>
+      <p style="margin:6px 0 0;color:#71717a;font-size:13px">Vishwakarma Cloud — Serverless Services</p>
+    </div>
+    <div style="padding:28px 32px">
+      <p style="font-size:15px;color:#27272a;margin-bottom:24px">Hi! Your serverless services have been configured:</p>
+      <div style="background:#f4f4f5;border-radius:8px;padding:14px 16px;margin-bottom:20px">
+        <strong style="font-size:12px;color:#71717a;display:block;margin-bottom:8px">SERVICES</strong>
+        <span style="font-size:14px;color:#18181b">${serviceList}</span>
+      </div>
+      <p style="font-size:14px;color:#3f3f46;margin-bottom:16px">Click the link below to access your credentials:</p>
+      <a href="${portalUrl}" style="display:inline-block;background:#09090b;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;margin-bottom:16px">🔐 Access Credentials</a>
+      <p style="font-size:12px;color:#71717a;margin-top:20px">This link expires in 7 days.<br>Questions? Reply to this email.</p>
+    </div>
+    <div style="background:#f4f4f5;padding:16px 32px;border-top:1px solid #e4e4e7">
+      <p style="font-size:11px;color:#a1a1aa;text-align:center">© 2026 Vishwakarma Cloud — Build Your Private Cloud</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return sendEmail({
+    to: client.email,
+    subject: `☁️ Your Cloud Services Ready — ${serviceList}`,
+    html
+  }, env);
+}
+
 async function sendWelcomeEmail(client, env) {
   const tailscaleHostname = client.tailscaleHostname || `${client.id}-server`;
   const dnsIp = client.vmPublicIp || '';
@@ -1987,14 +2031,24 @@ if (path === '/api/provision' && method === 'POST') {
            
            return j({ success: true, clientId, status: 'provisioning' });
         } else {
-          // Serverless only! Skip Terraform.
+          // Serverless only! Skip Terraform. Generate portal link for credentials.
+          const portalToken = crypto.randomUUID();
+          await env.RESOURCES.put(
+            `portal-token:${portalToken}`,
+            JSON.stringify({ clientId, createdAt: new Date().toISOString() }),
+            { expirationTtl: 604800 } // 7 days
+          );
+          
+          clientData.portalToken = portalToken;
           clientData.status = 'deployed';
           clientData.updatedAt = new Date().toISOString();
-          clientData.deploymentLogs.push({ timestamp: new Date().toISOString(), level: 'success', message: '✅ Serverless guides generated and emailed instantly.' });
+          clientData.deploymentLogs.push({ timestamp: new Date().toISOString(), level: 'success', message: '✅ Serverless services ready. Credentials sent via portal.' });
           await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
           
-          ctx.waitUntil(sendWelcomeEmail(clientData, env).catch(() => {}));
-          return j({ success: true, clientId, status: 'deployed' });
+          // Send simplified serverless email with portal URL
+          const portalUrl = `https://vishwakarma.pages.dev/?token=${portalToken}`;
+          ctx.waitUntil(sendServerlessEmail(clientData, portalUrl, env).catch(() => {}));
+          return j({ success: true, clientId, status: 'deployed', portalUrl });
         }
       }
 
