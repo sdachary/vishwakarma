@@ -338,6 +338,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--bg);border:1px solid var(--border2);color:var(--ink);padding:9px 18px;border-radius:var(--rs);font-size:13px;z-index:999;opacity:0;transition:all .2s;white-space:nowrap;box-shadow:var(--sh2);pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.err{background:#faf0ef;border-color:rgba(154,32,26,.2);color:var(--red)}
+.toast.success{background:#edf7f0;border-color:rgba(26,102,50,.2);color:var(--green)}
 
 /* ── Cloud Helper ── */
 #ch{position:fixed;bottom:76px;right:20px;z-index:150;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -542,6 +543,29 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
             <br><br>
             Instead of self-hosting an Uptime Kuma monitoring server, this free SaaS checks your URLs every 5 minutes and emails you if they break.
             <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ultimate AI -->
+      <div class="svc-card" id="card-ultimate_ai" data-id="ultimate_ai" data-track="download">
+        <div class="card-top">
+          <div class="card-icon">🧠</div>
+          <div class="card-right">
+            <div class="info-btn" onclick="toggleInfo(event,'ultimate_ai')">ⓘ</div>
+            <div class="check"></div>
+          </div>
+        </div>
+        <div class="card-name">Ultimate AI Agent</div>
+        <div class="card-tagline">Debate-style AI reasoning. Download & run.</div>
+        <span class="alt-badge serverless">📥 Download script</span>
+        <div class="card-detail" id="detail-ultimate_ai">
+          <div class="detail-body">
+            <strong>AI agent with debate-style reasoning.</strong> Two AI agents argue for/against your question, then a judge picks the best answer. Includes memory, graph visualization, and tool execution.
+            <br><br>
+            You need: OpenRouter API key (for Claude) + NVIDIA API key (for Nemotron). Both have free tiers.
+            <div class="detail-alt serverless"><strong>📥 Download & run:</strong> No server needed. Click to generate a script, download it, then run on your machine. Works on any computer with Node.js.</div>
+            <span class="detail-perfect">🎯 Perfect for: complex reasoning, research, decision-making.</span>
           </div>
         </div>
       </div>
@@ -919,6 +943,31 @@ MIIEowIBAAKCAQEA...
   <button id="ch-btn" onclick="chToggle()" title="Brahma Wisdom">☸️</button>
 </div>
 
+<!-- Ultimate AI Modal -->
+<div class="overlay" id="overlay-ultimate">
+  <div class="sheet" id="sheet-ultimate">
+    <div class="sheet-handle"></div>
+    <h2 class="sheet-title">Ultimate AI Agent</h2>
+    <p class="sheet-sub">Debate-style AI reasoning. Two agents argue for and against, then a judge picks the best answer.</p>
+
+    <div class="form-grid" style="margin-top:20px">
+      <div class="field full">
+        <label class="fl">OpenRouter API Key <span style="color:var(--ink4);font-weight:400">(for Claude)</span></label>
+        <input class="fi" id="ua-or" type="password" placeholder="sk-or-...">
+        <span class="fh">Get free key at <a href="https://openrouter.ai/keys" target="_blank" style="color:var(--blue)">openrouter.ai/keys</a></span>
+      </div>
+      <div class="field full">
+        <label class="fl">NVIDIA API Key <span style="color:var(--ink4);font-weight:400">(for Nemotron)</span></label>
+        <input class="fi" id="ua-nv" type="password" placeholder="nvapi-...">
+        <span class="fh">Get free key at <a href="https://build.nvidia.com/" target="_blank" style="color:var(--blue)">build.nvidia.com</a></span>
+      </div>
+    </div>
+
+    <button class="btn-launch" id="btn-generate-ua" onclick="generateUltimateAI()">Generate & Download Script →</button>
+    <button class="btn-back" onclick="closeUltimateModal()">← Go back</button>
+  </div>
+</div>
+
 <script>
 // ════════════════════════════════════════════
 // STATE
@@ -945,6 +994,7 @@ const SVC = {
   tailscale:    { name:'Remote Access',     icon:'🔒', track:'serverless', desc:'VPN to access your devices from anywhere' },
   bitwarden:    { name:'Password Manager',  icon:'🔐', track:'serverless', desc:'Official Bitwarden - hosted password manager' },
   uptimerobot:  { name:'Uptime Monitor',    icon:'📡', track:'serverless', desc:'Free external monitoring service' },
+  ultimate_ai:{ name:'Ultimate AI Agent',icon:'🧠', track:'download', desc:'Debate-style AI reasoning. Download & run.' },
 };
 
 const SERVER_SVCS  = Object.keys(SVC).filter(id => SVC[id].track === 'server');
@@ -1155,9 +1205,21 @@ function toggleTnc() {
 // ════════════════════════════════════════════
 // LAUNCH
 // ════════════════════════════════════════════
+// Check if only download-type services (no provisioning needed)
+function needsDownloadOnly() {
+  return S.selected.size === 1 && S.selected.has('ultimate_ai');
+}
+
 async function launch() {
   const btn = document.getElementById('btn-launch');
   btn.disabled = true; btn.textContent = 'Launching…';
+
+  // Handle download-only services (ultimate_ai)
+  if (needsDownloadOnly() && S.selected.size === 1 && S.selected.has('ultimate_ai')) {
+    closeOverlay();
+    openUltimateModal();
+    return;
+  }
 
   const ns = needsServer();
   const payload = {
@@ -1397,6 +1459,198 @@ async function provisionAfterAuth(payload) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Provisioning failed');
   return data;
+}
+
+// ════════════════════════════════════════════
+// ULTIMATE AI MODAL
+// ════════════════════════════════════════════
+function openUltimateModal() {
+  document.getElementById('overlay-ultimate').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeUltimateModal() {
+  document.getElementById('overlay-ultimate').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+async function generateUltimateAI() {
+  const or = document.getElementById('ua-or').value.trim();
+  const nv = document.getElementById('ua-nv').value.trim();
+  if (!or) return showToast('OpenRouter API Key required', 'err');
+  if (!nv) return showToast('NVIDIA API Key required', 'err');
+
+  const btn = document.getElementById('btn-generate-ua');
+  btn.disabled = true; btn.textContent = 'Generating…';
+
+  const server = `
+import express from "express";
+import fetch from "node-fetch";
+import fs from "fs";
+import { exec } from "child_process";
+
+const app = express();
+app.use(express.json());
+
+let memory = [];
+let graph = {nodes:[],edges:[]};
+let tools = [
+  {name:"graphspy", trigger:"analyze graph", cmd:"node GraphSpy/index.js"}
+];
+
+function saveMemory(entry){
+  memory.push(entry);
+  fs.writeFileSync("memory.json", JSON.stringify(memory,null,2));
+}
+
+function recall(task){
+  return memory.slice(-3).map(x=>x.output).join("\\n");
+}
+
+function addNode(label, detail){
+  const id = Date.now()+Math.random();
+  graph.nodes.push({id,label,detail});
+  if(graph.nodes.length>1){
+    graph.edges.push({from:graph.nodes[graph.nodes.length-2].id,to:id});
+  }
+  fs.writeFileSync("graph.json", JSON.stringify(graph,null,2));
+}
+
+async function tryTool(task){
+  for(const t of tools){
+    if(task.includes(t.trigger)){
+      return await new Promise(res=>{
+        exec(t.cmd,(e,out)=>res(out||"tool done"));
+      });
+    }
+  }
+  return null;
+}
+
+async function callModel(input, model){
+  const url = model==="claude"
+    ? "https://openrouter.ai/api/v1/chat/completions"
+    : "https://integrate.api.nvidia.com/v1/chat/completions";
+
+  const key = model==="claude" ? "${or}" : "${nv}";
+
+  const r = await fetch(url,{
+    method:"POST",
+    headers:{
+      "Authorization":"Bearer "+key,
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+      model: model==="claude" ? "anthropic/claude-3-sonnet" : "nemotron-4-340b-instruct",
+      messages:[{role:"user",content:input}]
+    })
+  });
+
+  const d = await r.json();
+  return d.choices?.[0]?.message?.content || "";
+}
+
+app.get("/", (req,res)=>{
+res.send(\\\`
+<html>
+<head>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body style="background:#020617;color:white;font-family:Arial;padding:20px;">
+
+<h2>Ultimate AI Platform</h2>
+
+<textarea id="task"></textarea>
+<button onclick="run()">Run</button>
+
+<pre id="out"></pre>
+<div id="graph" style="height:400px;"></div>
+
+<script>
+async function run(){
+  const t=document.getElementById("task").value;
+  const r=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:t})});
+  const d=await r.json();
+  document.getElementById("out").innerText=d.output;
+
+  const g=await fetch("/graph");
+  draw(await g.json());
+}
+
+function draw(data){
+  const container=document.getElementById("graph");
+  const network=new vis.Network(container,{
+    nodes:new vis.DataSet(data.nodes),
+    edges:new vis.DataSet(data.edges)
+  },{});
+}
+</script>
+
+</body>
+</html>
+\\\`);
+});
+
+app.post("/run", async (req,res)=>{
+  const task = req.body.task;
+  const mem = recall(task);
+
+  addNode("Planner", task);
+
+  const toolOut = await tryTool(task);
+  if(toolOut){
+    addNode("Tool", toolOut);
+  }
+
+  addNode("Reasoner A", "");
+  const a = await callModel(task+"\\nMemory:"+mem+"\\nArgue for", "nemotron");
+
+  addNode("Reasoner B", "");
+  const b = await callModel(task+"\\nMemory:"+mem+"\\nArgue against", "nemotron");
+
+  addNode("Judge", "");
+  const final = await callModel("A:"+a+"\\nB:"+b+"\\nBest answer", "claude");
+
+  saveMemory({task,output:final});
+  res.json({output:final});
+});
+
+app.get("/graph",(req,res)=>res.json(graph));
+
+app.listen(3000);
+`;
+
+  const script = `#!/bin/bash
+
+mkdir ai-ultimate-platform
+cd ai-ultimate-platform
+
+npm init -y
+npm install express node-fetch
+
+git clone https://github.com/ashenoy-cmbi/grafify.git
+git clone https://github.com/RedByte1337/GraphSpy.git
+
+echo '${server.replace(/'/g,"'\\''")}' > server.js
+
+echo '[]' > memory.json
+echo '{"nodes":[],"edges":[]}' > graph.json
+
+echo "✓ Setup complete! Run: node server.js"
+echo "Then open http://localhost:3000"
+`;
+
+  const blob = new Blob([script], {type:'text/plain'});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ai-ultimate.sh";
+  a.click();
+
+  btn.disabled = false; btn.textContent = 'Script Generated!';
+  setTimeout(() => {
+    closeUltimateModal();
+    showToast('Script downloaded! Run: bash ai-ultimate.sh', 'success');
+  }, 1000);
 }
 </script>
 </body>
