@@ -43,7 +43,11 @@
     
     .footer { text-align: center; margin-top: 40px; color: var(--ink3); font-size: 13px; }
     
-    @media print { .actions, .btn { display: none; } }
+    @media print {
+      .actions, .btn, nav, .footer { display: none !important; }
+      .container { max-width: 100%; padding: 20px; box-shadow: none; }
+      body { background: white; }
+    }
   </style>
 </head>
 <body>
@@ -147,16 +151,21 @@
   </div>
 
   <script>
+    const params = new URLSearchParams(window.location.search);
+    const services = params.get('services')?.split(',') || [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (services.length > 0) {
+        document.querySelectorAll('.guide-card').forEach(card => {
+          const title = card.querySelector('h2').textContent.toLowerCase();
+          const match = services.some(s => title.includes(s.toLowerCase()));
+          card.style.display = match ? '' : 'none';
+        });
+      }
+    });
+
     function downloadPDF() {
-      const element = document.getElementById('guide-content');
-      const opt = {
-        margin: 10,
-        filename: 'vishwakarma-setup-guide.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-      html2pdf().set(opt).from(element).save();
+      html2pdf().from(document.getElementById('guide-content')).save('vishwakarma-guide.pdf');
     }
   </script>
 </body>
