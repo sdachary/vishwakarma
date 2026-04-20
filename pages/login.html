@@ -101,7 +101,13 @@
       font-size: 13px;
       color: #666;
     }
-    .links a { color: #667eea; text-decoration: none; }
+    .links a { color: #667eea; text-decoration: none; cursor: pointer; }
+    .toggle-link { color: #667eea; text-decoration: none; cursor: pointer; font-weight: 600; }
+    .toggle-link:hover { text-decoration: underline; }
+    .hidden { display: none; }
+    .form-header { text-align: center; margin-bottom: 24px; }
+    .form-header h2 { font-size: 20px; color: #1a1a2e; margin-bottom: 4px; }
+    .form-header p { color: #666; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -111,20 +117,48 @@
       <p class="subtitle">Client Portal</p>
     </div>
     <div class="error" id="error"></div>
-    <div class="loading" id="loading" style="display:none;">Signing in...</div>
-    <form id="loginForm">
-      <div class="form-group">
-        <label>Email</label>
-        <input type="email" id="email" required placeholder="you@company.com">
+    <div class="loading" id="loading" style="display:none;">Processing...</div>
+
+    <div id="loginSection">
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required placeholder="you@company.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary">Login</button>
+      </form>
+      <div class="links">
+        <span class="toggle-link" onclick="toggleForm('register')">New? Create account</span>
       </div>
-      <div class="form-group">
-        <label>Password</label>
-        <input type="password" id="password" required placeholder="••••••••">
+    </div>
+
+    <div id="registerSection" class="hidden">
+      <form id="registerForm">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="registerName" required placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="registerEmail" required placeholder="you@company.com">
+        </div>
+        <div class="form-group">
+          <label>Company</label>
+          <input type="text" id="registerCompany" required placeholder="Company name">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="registerPassword" required placeholder="••••••••" minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary">Create Account</button>
+      </form>
+      <div class="links">
+        <span class="toggle-link" onclick="toggleForm('login')">Already have? Login</span>
       </div>
-      <button type="submit" class="btn btn-primary">Login</button>
-    </form>
-    <div class="links">
-      New client? <a href="/register">Create account</a>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
@@ -132,7 +166,22 @@
   <script>
     const { auth } = window.DB;
     const errorEl = document.getElementById('error');
-    const form = document.getElementById('loginForm');
+    const loadingEl = document.getElementById('loading');
+    const loginSection = document.getElementById('loginSection');
+    const registerSection = document.getElementById('registerSection');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    function toggleForm(form) {
+      errorEl.style.display = 'none';
+      if (form === 'register') {
+        loginSection.classList.add('hidden');
+        registerSection.classList.remove('hidden');
+      } else {
+        registerSection.classList.add('hidden');
+        loginSection.classList.remove('hidden');
+      }
+    }
 
     function showError(msg) {
       errorEl.textContent = msg;
@@ -140,29 +189,59 @@
       loadingEl.style.display = 'none';
     }
 
-    function setLoading(isLoading) {
-      const btn = form.querySelector('button');
+    function setLoading(isLoading, btn, defaultText) {
       btn.disabled = isLoading;
-      btn.textContent = isLoading ? 'Signing in...' : 'Login';
+      btn.textContent = isLoading ? 'Processing...' : defaultText;
       loadingEl.style.display = isLoading ? 'block' : 'none';
     }
 
-    const loadingEl = document.getElementById('loading');
-
-    form.addEventListener('submit', async (e) => {
+    loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const btn = loginForm.querySelector('button');
 
-      setLoading(true);
+      setLoading(true, btn, 'Login');
       errorEl.style.display = 'none';
 
       const { data, error } = await auth.signInWithPassword({ email, password });
 
       if (error) {
         showError(error.message);
+        setLoading(false, btn, 'Login');
       } else {
         window.location.href = '/provision';
+      }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('registerName').value;
+      const email = document.getElementById('registerEmail').value;
+      const company = document.getElementById('registerCompany').value;
+      const password = document.getElementById('registerPassword').value;
+      const btn = registerForm.querySelector('button');
+
+      setLoading(true, btn, 'Create Account');
+      errorEl.style.display = 'none';
+
+      const { data, error } = await auth.signUp({
+        email,
+        password,
+        options: {
+          data: { name, company }
+        }
+      });
+
+      if (error) {
+        showError(error.message);
+        setLoading(false, btn, 'Create Account');
+      } else if (data.session) {
+        window.location.href = '/provision';
+      } else {
+        errorEl.textContent = 'Account created! Please check your email to confirm.';
+        errorEl.style.display = 'block';
+        setLoading(false, btn, 'Create Account');
       }
     });
   </script>
