@@ -395,6 +395,32 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
   #ch-win{width:calc(100vw - 24px)}
 }
 @media(max-width:380px){.svc-grid{grid-template-columns:1fr}}
+
+/* ── Auth Modal ── */
+.auth-overlay{position:fixed;inset:0;background:rgba(28,25,22,.5);backdrop-filter:blur(4px);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.auth-overlay.open{display:flex}
+.auth-modal{background:var(--white);border-radius:var(--r);width:100%;max-width:380px;padding:28px 26px;box-shadow:var(--sh3)}
+.auth-title{font-family:var(--serif);font-size:22px;font-weight:400;color:var(--ink);margin-bottom:6px;letter-spacing:-.3px;text-align:center}
+.auth-sub{font-size:13px;color:var(--ink3);margin-bottom:22px;text-align:center;line-height:1.5}
+.auth-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.auth-tab{flex:1;padding:10px;border:none;background:none;border-radius:var(--rs);font-size:14px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:all .15s;color:var(--ink3)}
+.auth-tab.active{background:var(--ink);color:var(--white)}
+.auth-tab:not(.active):hover{background:var(--bg2)}
+.auth-form{display:none}
+.auth-form.active{display:block}
+.auth-field{margin-bottom:14px}
+.auth-label{font-size:11.5px;font-weight:600;color:var(--ink3);letter-spacing:.3px;margin-bottom:5px;display:block}
+.auth-input{background:var(--white);border:1.5px solid var(--border2);border-radius:var(--rs);padding:10px 13px;font-size:14px;color:var(--ink);font-family:var(--sans);outline:none;transition:border-color .15s,box-shadow .15s;width:100%}
+.auth-input:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(28,25,22,.06)}
+.auth-input::placeholder{color:var(--ink5)}
+.auth-btn{width:100%;background:var(--ink);color:var(--bg);border:none;border-radius:var(--rs);padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:background .15s;margin-top:6px}
+.auth-btn:hover{background:var(--ink2)}
+.auth-btn:disabled{opacity:.35;cursor:not-allowed}
+.auth-close{position:absolute;top:14px;right:14px;background:none;border:none;font-size:20px;color:var(--ink4);cursor:pointer;padding:0;line-height:1}
+.auth-close:hover{color:var(--ink)}
+.auth-toggle{text-align:center;font-size:12px;color:var(--ink3);margin-top:16px}
+.auth-toggle button{background:none;border:none;color:var(--ink);font-size:12px;cursor:pointer;text-decoration:underline;font-family:var(--sans)}
+.auth-toggle button:hover{color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -408,8 +434,8 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
     <span class="logo-name">Vishwakarma</span>
   </div>
   <div class="nav-links">
-    <a href="/login" class="nav-btn nav-btn-outline">Login</a>
-    <a href="/register" class="nav-btn nav-btn-primary">Sign Up</a>
+    <button class="nav-btn nav-btn-outline" onclick="openAuthModal('login')">Login</button>
+    <button class="nav-btn nav-btn-primary" onclick="openAuthModal('register')">Sign Up</button>
   </div>
 </nav>
 
@@ -1044,6 +1070,53 @@ MIIEowIBAAKCAQEA...
   </div>
 </div>
 
+<!-- Auth Modal -->
+<div class="auth-overlay" id="auth-modal" onclick="authOverlayClick(event)">
+  <div class="auth-modal" style="position:relative">
+    <button class="auth-close" onclick="closeAuthModal()">×</button>
+    <div id="auth-login-view">
+      <h2 class="auth-title">Welcome back</h2>
+      <p class="auth-sub">Sign in to access your cloud dashboard</p>
+      <form id="auth-login-form" onsubmit="handleLogin(event)">
+        <div class="auth-field">
+          <label class="auth-label">Email</label>
+          <input class="auth-input" type="email" id="auth-email" placeholder="you@example.com" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label">Password</label>
+          <input class="auth-input" type="password" id="auth-password" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="auth-btn" id="auth-login-btn">Sign In →</button>
+      </form>
+      <div class="auth-toggle">
+        Don't have an account? <button onclick="switchAuthMode('register')">Sign up</button>
+      </div>
+    </div>
+    <div id="auth-register-view" style="display:none">
+      <h2 class="auth-title">Create your account</h2>
+      <p class="auth-sub">Start building your private cloud today</p>
+      <form id="auth-register-form" onsubmit="handleRegister(event)">
+        <div class="auth-field">
+          <label class="auth-label">Name</label>
+          <input class="auth-input" type="text" id="auth-name" placeholder="Your name" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label">Email</label>
+          <input class="auth-input" type="email" id="auth-reg-email" placeholder="you@example.com" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label">Password</label>
+          <input class="auth-input" type="password" id="auth-reg-password" placeholder="Create a password" required minlength="6">
+        </div>
+        <button type="submit" class="auth-btn" id="auth-register-btn">Create Account →</button>
+      </form>
+      <div class="auth-toggle">
+        Already have an account? <button onclick="switchAuthMode('login')">Sign in</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 // ════════════════════════════════════════════
 // STATE
@@ -1668,6 +1741,127 @@ async function generateUltimateAI() {
   currentTool = 'claude_code';
   document.getElementById('cc-title').textContent = 'Claude Code';
   openUltimateModal();
+}
+
+// ════════════════════════════════════════════
+// AUTH MODAL
+// ════════════════════════════════════════════
+let authMode = 'login';
+
+function openAuthModal(mode) {
+  authMode = mode || 'login';
+  const modal = document.getElementById('auth-modal');
+  const loginView = document.getElementById('auth-login-view');
+  const registerView = document.getElementById('auth-register-view');
+
+  if (authMode === 'login') {
+    loginView.style.display = 'block';
+    registerView.style.display = 'none';
+  } else {
+    loginView.style.display = 'none';
+    registerView.style.display = 'block';
+  }
+
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function authOverlayClick(e) {
+  if (e.target.id === 'auth-modal') closeAuthModal();
+}
+
+function switchAuthMode(mode) {
+  authMode = mode;
+  const loginView = document.getElementById('auth-login-view');
+  const registerView = document.getElementById('auth-register-view');
+
+  if (mode === 'login') {
+    loginView.style.display = 'block';
+    registerView.style.display = 'none';
+  } else {
+    loginView.style.display = 'none';
+    registerView.style.display = 'block';
+  }
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('auth-login-btn');
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+
+  if (!email || !password) {
+    return showToast('Please enter email and password', 'err');
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+
+  try {
+    const { data, error } = await window.DB.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    closeAuthModal();
+    window.location.href = '/provision';
+  } catch (err) {
+    showToast(err.message || 'Login failed', 'err');
+    btn.disabled = false;
+    btn.textContent = 'Sign In →';
+  }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  const btn = document.getElementById('auth-register-btn');
+  const name = document.getElementById('auth-name').value.trim();
+  const email = document.getElementById('auth-reg-email').value.trim();
+  const password = document.getElementById('auth-reg-password').value;
+
+  if (!name || !email || !password) {
+    return showToast('Please fill all fields', 'err');
+  }
+
+  if (password.length < 6) {
+    return showToast('Password must be at least 6 characters', 'err');
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
+
+  try {
+    const { data, error } = await window.DB.auth.signUp({
+      email,
+      password
+    });
+
+    if (error) {
+      if (error.message.includes('already been registered')) {
+        showToast('Account already exists. Please sign in.', 'err');
+        switchAuthMode('login');
+      } else {
+        throw error;
+      }
+    } else {
+      alert('Account created! Please check your email to verify, then sign in.');
+      switchAuthMode('login');
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Create Account →';
+  } catch (err) {
+    showToast(err.message || 'Registration failed', 'err');
+    btn.disabled = false;
+    btn.textContent = 'Create Account →';
+  }
 }
 </script>
 </body>
