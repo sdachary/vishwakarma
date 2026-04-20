@@ -28,3 +28,7 @@ terraform.rc
 .env*
 *.pem
 *.key
+
+# Worktrees
+.worktrees/
+worktrees/

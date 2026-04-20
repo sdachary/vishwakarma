@@ -4,11 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Register — Vishwakarma</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg:#f7f5f0; --bg2:#efece4; --bg3:#e6e1d6;
+      --white:#ffffff;
+      --border:#ddd8cc; --border2:#c8bfae;
+      --ink:#1c1916; --ink2:#3a352d; --ink3:#6b6153; --ink4:#9e9283; --ink5:#c8bfb0;
+      --gold:#8a6500; --gold-lt:#faf4e4; --gold-b:#d4b060;
+      --teal:#0b6b5e; --teal-lt:#e8f5f2; --teal-b:#7ec8bc;
+      --blue:#1a4f7a; --blue-lt:#eaf2fa; --blue-b:#8ab8d8;
+      --green:#1a6632; --green-lt:#edf7f0; --green-b:#7cc89c;
+      --red:#9a201a;
+      --serif:'Playfair Display',Georgia,serif;
+      --sans:'DM Sans',system-ui,sans-serif;
+      --mono:'DM Mono','Courier New',monospace;
+      --sh1:0 1px 3px rgba(28,25,22,.07),0 1px 2px rgba(28,25,22,.04);
+      --sh2:0 4px 14px rgba(28,25,22,.09),0 2px 4px rgba(28,25,22,.05);
+      --r:12px; --rs:8px;
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -16,9 +35,10 @@
       padding: 20px;
     }
     .container {
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh2);
       max-width: 400px;
       width: 100%;
       padding: 40px;
@@ -28,67 +48,72 @@
       margin-bottom: 32px;
     }
     .logo h1 {
+      font-family: var(--serif);
       font-size: 28px;
-      font-weight: 700;
-      color: #1a1a2e;
+      font-weight: 500;
+      color: var(--ink);
     }
-    .logo span { color: #667eea; }
+    .logo span { color: var(--gold); }
     .form-group { margin-bottom: 20px; }
     label {
       display: block;
       font-size: 13px;
       font-weight: 600;
-      color: #333;
+      color: var(--ink2);
       margin-bottom: 6px;
     }
     input {
       width: 100%;
       padding: 12px;
-      border: 1px solid #ddd;
-      border-radius: 6px;
+      border: 1px solid var(--border2);
+      border-radius: var(--rs);
       font-size: 14px;
       transition: border-color 0.2s;
+      background: var(--white);
+      color: var(--ink);
     }
     input:focus {
       outline: none;
-      border-color: #667eea;
+      border-color: var(--gold);
     }
     .btn {
       width: 100%;
       padding: 12px;
       border: none;
-      border-radius: 6px;
+      border-radius: var(--rs);
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: all 0.2s;
     }
     .btn-primary {
-      background: #667eea;
-      color: white;
+      background: var(--ink);
+      color: var(--white);
     }
-    .btn-primary:hover { background: #5568d3; }
-    .btn-primary:disabled { background: #a5b4fc; cursor: not-allowed; }
+    .btn-primary:hover { background: var(--ink2); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     .loading {
       text-align: center;
       margin-top: 12px;
-      color: #666;
+      color: var(--ink3);
       font-size: 13px;
       display: none;
     }
     .success {
-      background: #dcfce7;
-      color: #166534;
+      background: var(--green-lt);
+      border: 1px solid var(--green-b);
+      color: var(--green);
       padding: 12px;
-      border-radius: 6px;
+      border-radius: var(--rs);
       font-size: 13px;
       margin-bottom: 16px;
     }
     .error {
-      background: #fee2e2;
-      color: #dc2626;
+      background: #faf0ef;
+      border: 1px solid rgba(154,32,26,.2);
+      color: var(--red);
       padding: 12px;
-      border-radius: 6px;
+      border-radius: var(--rs);
       font-size: 13px;
       margin-bottom: 16px;
       display: none;
@@ -97,9 +122,9 @@
       text-align: center;
       margin-top: 20px;
       font-size: 13px;
-      color: #666;
+      color: var(--ink3);
     }
-    .links a { color: #667eea; text-decoration: none; }
+    .links a { color: var(--gold); text-decoration: none; }
   </style>
 </head>
 <body>

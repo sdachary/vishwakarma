@@ -4,41 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your Cloud Setup Guide — Vishwakarma</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
-      --bg: #fafafa;
-      --surface: #fff;
-      --ink: #18181b;
-      --ink2: #3f3f46;
-      --ink3: #71717a;
-      --accent: #f59e0b;
-      --success: #22c55e;
-      --border: #e4e4e7;
+      --bg:#f7f5f0; --bg2:#efece4; --bg3:#e6e1d6;
+      --white:#ffffff;
+      --border:#ddd8cc; --border2:#c8bfae;
+      --ink:#1c1916; --ink2:#3a352d; --ink3:#6b6153; --ink4:#9e9283; --ink5:#c8bfb0;
+      --gold:#8a6500; --gold-lt:#faf4e4; --gold-b:#d4b060;
+      --teal:#0b6b5e; --teal-lt:#e8f5f2; --teal-b:#7ec8bc;
+      --green:#1a6632; --green-lt:#edf7f0; --green-b:#7cc89c;
+      --serif:'Playfair Display',Georgia,serif;
+      --sans:'DM Sans',system-ui,sans-serif;
+      --mono:'DM Mono','Courier New',monospace;
+      --r:12px; --rs:8px;
+      --sh1:0 1px 3px rgba(28,25,22,.07),0 1px 2px rgba(28,25,22,.04);
+      --sh2:0 4px 14px rgba(28,25,22,.09),0 2px 4px rgba(28,25,22,.05);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; padding: 40px 20px; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.6; padding: 40px 20px; }
     .container { max-width: 680px; margin: 0 auto; }
     
     .header { text-align: center; margin-bottom: 40px; }
-    .logo { width: 48px; height: 48px; background: var(--ink); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--accent); font-size: 24px; margin-bottom: 16px; }
-    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .logo { width: 48px; height: 48px; background: var(--ink); border-radius: var(--r); display: inline-flex; align-items: center; justify-content: center; color: var(--gold); font-size: 24px; margin-bottom: 16px; }
+    h1 { font-family: var(--serif); font-size: 28px; font-weight: 500; margin-bottom: 8px; }
     .subtitle { color: var(--ink3); font-size: 15px; }
     
     .actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; }
-    .btn-primary { background: var(--ink); color: #fff; }
-    .btn-outline { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--rs); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; }
+    .btn-primary { background: var(--ink); color: var(--white); }
+    .btn-outline { background: var(--white); color: var(--ink); border: 1px solid var(--border); }
+    .btn:hover { transform: translateY(-2px); box-shadow: var(--sh1); }
 
-    .guide-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+    .guide-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--r); padding: 24px; margin-bottom: 20px; }
     .guide-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
     .guide-card ol { margin-left: 20px; color: var(--ink2); font-size: 14px; }
     .guide-card li { margin-bottom: 10px; }
-    .guide-card code { background: var(--bg); padding: 2px 8px; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 13px; }
+    .guide-card code { background: var(--bg); padding: 2px 8px; border-radius: 4px; font-family: var(--mono); font-size: 13px; }
     
-    .credentials-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; text-align: center; }
+    .credentials-box { background: var(--white); border: 1px solid var(--border); border-radius: var(--r); padding: 24px; text-align: center; }
     .credentials-box h2 { font-size: 16px; margin-bottom: 16px; }
     
     .footer { text-align: center; margin-top: 40px; color: var(--ink3); font-size: 13px; }
