@@ -2263,15 +2263,17 @@ if (body.status === 'deployed') {
         if (path.match(/\/admin-approval\/request$/)) {
           return handleAdminApprovalRequest(request, env, corsHeaders);
         }
-        if (path.match(/\/download$/)) {
-          return handleGenerateDownloadLink(request, env, corsHeaders);
-        }
+        // /api/download → removed (unused API endpoint)
+        // if (path.match(/\/download$/)) {
+        //   return handleGenerateDownloadLink(request, env, corsHeaders);
+        // }
 
-      if (method === 'GET') {
-        if (path.startsWith('/api/download/')) {
-          return handleDownloadCredentials(request, env, corsHeaders);
-        }
-      }
+      // /api/download/* → removed (unused API endpoint)
+      // if (method === 'GET') {
+      //   if (path.startsWith('/api/download/')) {
+      //     return handleDownloadCredentials(request, env, corsHeaders);
+      //   }
+      // }
 
       // ════════════════════════════════════════════════════════════════
       // BACKUP & RESTORE ROUTES (R2)
@@ -2363,13 +2365,13 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
         }
 
-        // /restore.html → only admin/owner
-        if (path === '/restore' || path === '/restore.html') {
-          if (!canAccess(request)) {
-            return new Response('Unauthorized', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin"' } });
-          }
-          return env.ASSETS.fetch(new Request(new URL('/restore', request.url), request));
-        }
+        // /restore.html → removed (unused page)
+        // if (path === '/restore' || path === '/restore.html') {
+        //   if (!canAccess(request)) {
+        //     return new Response('Unauthorized', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin"' } });
+        //   }
+        //   return env.ASSETS.fetch(new Request(new URL('/restore', request.url), request));
+        // }
 
         // /admin* → only admin/owner
         if (path === '/admin' || path.startsWith('/admin/') || path === '/admin/') {
@@ -2379,21 +2381,21 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
         }
 
-        // /download* → only admin/owner
-        if (path === '/download' || path === '/download.html' || path.startsWith('/download/')) {
-          if (!canAccess(request)) {
-            return new Response('Unauthorized', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin"' } });
-          }
-          return env.ASSETS.fetch(new Request(new URL('/download', request.url), request));
-        }
+        // /download* → removed (unused page)
+        // if (path === '/download' || path === '/download.html' || path.startsWith('/download/')) {
+        //   if (!canAccess(request)) {
+        //     return new Response('Unauthorized', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin"' } });
+        //   }
+        //   return env.ASSETS.fetch(new Request(new URL('/download', request.url), request));
+        // }
 
-        // /?token=xxx → credential portal for clients (token-based, no admin needed)
-        const token = url.searchParams.get('token') || url.searchParams.get('key');
-        if (token && (path === '/' || path === '')) {
-          const portalUrl = new URL('/credential-portal', request.url);
-          portalUrl.search = url.search;
-          return env.ASSETS.fetch(new Request(portalUrl, request));
-        }
+        // /?token=xxx → credential portal for clients - removed (unused page)
+        // const token = url.searchParams.get('token') || url.searchParams.get('key');
+        // if (token && (path === '/' || path === '')) {
+        //   const portalUrl = new URL('/credential-portal', request.url);
+        //   portalUrl.search = url.search;
+        //   return env.ASSETS.fetch(new Request(portalUrl, request));
+        // }
 
         // / (root) → provision page (PUBLIC)
         if (path === '/' || path === '') {
