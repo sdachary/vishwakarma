@@ -202,7 +202,7 @@ setLoading(true);
       const { data, error } = await auth.signUp({ 
         email, 
         password,
-        options: { emailRedirectTo: 'https://vishwakarma.pages.dev' }
+        options: { emailRedirectTo: window.location.origin }
       });
 
       if (error) {
