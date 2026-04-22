@@ -8,7 +8,7 @@
 
 - **Clients**: Self-register at `/register` or auto-signup during provision
 - **Admin**: Basic Auth with `ADMIN_PASSWORD` (env var)
-- **Supabase**: Auth at `https://facurlopyzmmrjnllsnd.supabase.co`
+- **Supabase**: Auth at `facurlopyzmmrjnllsnd.supabase.co` (single project for all services)
 
 ### Routes
 | Route | Access | Description |
