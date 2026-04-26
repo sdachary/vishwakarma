@@ -113,5 +113,5 @@ jobs:
             }
           }
 
-          cleanup();
+cleanup();
 EOF
