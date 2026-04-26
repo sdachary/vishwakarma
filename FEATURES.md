@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Vishwakarma Features Guide
 
 This document details how to enable and use each new feature in Vishwakarma.

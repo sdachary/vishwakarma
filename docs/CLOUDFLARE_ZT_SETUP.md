@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Cloudflare Zero Trust Setup Guide
 
 This guide walks you through setting up Cloudflare Zero Trust Gateway for free ad and malware blocking across your entire network.

@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Cloudflare Pages Secrets Setup
 
 Run these commands to set up secrets for each service:

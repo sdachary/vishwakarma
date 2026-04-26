@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # 🔑 SSH Key Retrieval — Quick Fix for Resend Email Limitation
 
 **Problem:** Resend email API doesn't support attachments or large plaintext credentials in free tier, so the SSH key email isn't sending.

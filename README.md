@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Vishwakarma — One-Click Cloud Provisioning
 
 **Vishwakarma** is a simplified provisioning portal for non-technical users. It enables a "Guided Form" workflow where clients can request cloud resources with a single click, while the backend handles all the complex Terraform and OCI orchestration automatically.

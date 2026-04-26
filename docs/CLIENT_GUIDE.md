@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Vishwakarma Cloud — Client Guide
 
 > This file lives at `./docs/CLIENT_GUIDE.md` in the vishwakarma repo.

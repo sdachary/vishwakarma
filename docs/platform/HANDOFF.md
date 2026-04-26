@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Implementation Handoff - Vishwakarma Platform Production Readiness
 
 ## Summary of Work

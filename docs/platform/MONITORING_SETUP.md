@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # Monitoring & Error Tracking Setup
 
 ## Option 1: Sentry (Recommended)

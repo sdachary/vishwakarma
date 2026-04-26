@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # vishwakarma-platform — Project Checkpoint
 
 **Date:** April 4, 2026

@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # vishwakarma-platform
 
 A unified platform for business automation, private cloud management, and AGI orchestration.

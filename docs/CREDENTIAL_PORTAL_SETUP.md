@@ -1,3 +1,11 @@
+---
+project: vishwakarma
+type: 
+status: active
+priority: medium
+tags: [project/vishwakarma]
+---
+
 # 🔐 Secure Credential Portal — Setup Guide
 
 A beautiful, secure web portal where clients can download their SSH keys and credentials without email attachment risks.
