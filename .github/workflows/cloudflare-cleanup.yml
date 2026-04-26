@@ -149,5 +149,5 @@ jobs:
             await maybeClearRuns();
           }
 
-          main();
+main();
 EOF
