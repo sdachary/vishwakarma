@@ -2,20 +2,18 @@ name: Cloudflare Deployment Cleanup
 
 on:
   schedule:
-    - cron: '0 1 * * *' # Daily at 1 AM
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       clear_workflow_runs:
         description: 'Clear GitHub workflow runs after cleanup'
         required: false
-        default: 'false'  # set to true to enable
-    # Allow manual run
- 
+        default: 'false'
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   NODE_OPTIONS: '--no-deprecation'
 
-# Prevent overlapping runs
 concurrency:
   group: cloudflare-cleanup
   cancel-in-progress: true
@@ -36,7 +34,6 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -51,7 +48,7 @@ jobs:
                 url += '/' + path;
               }
             }
-            
+
             const response = await fetch(url, {
               method,
               headers: {
@@ -63,7 +60,6 @@ jobs:
           }
 
           async function fetchAllProjects() {
-            // Projects API might not support pagination via query params
             const res = await cfRequest('');
             if (!res.success) throw new Error(`Failed to fetch projects: ${JSON.stringify(res.errors)}`);
             return res.result.map(p => p.name);
@@ -99,10 +95,8 @@ jobs:
                   continue;
                 }
 
-                // Sort by creation date descending
                 const sorted = deployments.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
-                
-                // Keep top 5
+
                 const toKeep = sorted.slice(0, 5);
                 const toDelete = sorted.slice(5);
 
@@ -124,37 +118,36 @@ jobs:
             }
           }
 
-           async function maybeClearRuns() {
-             const shouldClear = process.env.INPUT_CLEAR_WORKFLOW_RUNS === 'true';
-             if (shouldClear) {
-               console.log('🔄 Clearing GitHub workflow runs...');
-               const repo = process.env.GITHUB_REPOSITORY;
-               const [owner, repoName] = repo.split('/');
-               const token = process.env.GITHUB_TOKEN;
-               const headers = {
-                 'Authorization': `token ${token}`,
-                 'Accept': 'application/vnd.github+json'
-               };
-               // List runs
-               const runsRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/actions/runs`, { headers });
-               const runsData = await runsRes.json();
-               if (!runsRes.ok) throw new Error(`Failed to list workflow runs: ${JSON.stringify(runsData)}`);
-               const currentRunId = parseInt(process.env.GITHUB_RUN_ID);
-               for (const run of runsData.workflow_runs) {
-                 if (run.id === currentRunId) continue;
-                 await fetch(`https://api.github.com/repos/${owner}/${repoName}/actions/runs/${run.id}`, {
-                   method: 'DELETE',
-                   headers
-                 });
-                 console.log(`🗑️ Deleted workflow run ${run.id}`);
-               }
-             }
-           }
-
-            async function main() {
-              await cleanup();
-              await maybeClearRuns();
+          async function maybeClearRuns() {
+            const shouldClear = process.env.INPUT_CLEAR_WORKFLOW_RUNS === 'true';
+            if (shouldClear) {
+              console.log('🔄 Clearing GitHub workflow runs...');
+              const repo = process.env.GITHUB_REPOSITORY;
+              const [owner, repoName] = repo.split('/');
+              const token = process.env.GITHUB_TOKEN;
+              const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/vnd.github+json'
+              };
+              const runsRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/actions/runs`, { headers });
+              const runsData = await runsRes.json();
+              if (!runsRes.ok) throw new Error(`Failed to list workflow runs: ${JSON.stringify(runsData)}`);
+              const currentRunId = parseInt(process.env.GITHUB_RUN_ID);
+              for (const run of runsData.workflow_runs) {
+                if (run.id === currentRunId) continue;
+                await fetch(`https://api.github.com/repos/${owner}/${repoName}/actions/runs/${run.id}`, {
+                  method: 'DELETE',
+                  headers
+                });
+                console.log(`🗑️ Deleted workflow run ${run.id}`);
+              }
             }
+          }
 
-            main();
-         EOF
+          async function main() {
+            await cleanup();
+            await maybeClearRuns();
+          }
+
+          main();
+EOF
