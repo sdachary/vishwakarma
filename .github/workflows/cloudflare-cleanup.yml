@@ -33,10 +33,10 @@ jobs:
           node-version: 24
 
       - name: Run Cleanup
-         env:
-           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
