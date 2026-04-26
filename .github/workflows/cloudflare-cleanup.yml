@@ -2,13 +2,14 @@ name: Cloudflare Deployment Cleanup
 
 on:
   schedule:
-    - cron: '0 1 * * *'
-  workflow_dispatch:
-
+    - cron: '0 1 * * *' # Daily at 1 AM
+  workflow_dispatch: # Allow manual run
+ 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   NODE_OPTIONS: '--no-deprecation'
 
+# Prevent overlapping runs
 concurrency:
   group: cloudflare-cleanup
   cancel-in-progress: true
@@ -43,7 +44,7 @@ jobs:
                 url += '/' + path;
               }
             }
-
+            
             const response = await fetch(url, {
               method,
               headers: {
@@ -55,6 +56,7 @@ jobs:
           }
 
           async function fetchAllProjects() {
+            // Projects API might not support pagination via query params
             const res = await cfRequest('');
             if (!res.success) throw new Error(`Failed to fetch projects: ${JSON.stringify(res.errors)}`);
             return res.result.map(p => p.name);
@@ -90,8 +92,10 @@ jobs:
                   continue;
                 }
 
+                // Sort by creation date descending
                 const sorted = deployments.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
-
+                
+                // Keep top 5
                 const toKeep = sorted.slice(0, 5);
                 const toDelete = sorted.slice(5);
 
@@ -113,5 +117,5 @@ jobs:
             }
           }
 
-cleanup();
-EOF
+          cleanup();
+          EOF
