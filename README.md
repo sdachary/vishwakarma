@@ -4,6 +4,21 @@
 
 ---
 
+## MCP Integration
+
+Connected to **MCP Hub** (`localhost:3000`):
+
+```bash
+curl -H "X-API-Key: $MCP_API_KEY" localhost:3000/api/health | jq '.services.vishwakarma'
+```
+
+**Task flow:**
+- Provision requests → Vishwakarma API
+- Resource monitoring → Indra webhook
+- AI planning → Claude Code via `/api/ai/execute`
+
+---
+
 ## Authentication
 
 - **Clients**: Self-register at `/register` or auto-signup during provision
