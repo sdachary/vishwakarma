@@ -151,10 +151,10 @@ jobs:
              }
            }
 
-           async function main() {
-             await cleanup();
-             await maybeClearRuns();
-           }
+            async function main() {
+              await cleanup();
+              await maybeClearRuns();
+            }
 
-           main();
-           EOF
+            main();
+EOF
