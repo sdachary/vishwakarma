@@ -157,7 +157,9 @@ async function checkRateLimit(env, path, identifier, j, corsHeaders) {
   }
   
   const ttl = RATE_LIMIT_WINDOW;
-  await env.RESOURCES.put(key, count + 1, { expirationTtl: ttl });
+  if (count === 0 || count >= limit - 3 || count % 10 === 0) {
+    await env.RESOURCES.put(key, count + 1, { expirationTtl: ttl });
+  }
   
   return { allowed: true, remaining: limit - count - 1, resetIn: ttl };
 }
