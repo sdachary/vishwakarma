@@ -1497,7 +1497,8 @@ async function generateRecoveryCodes(clientId, env) {
 // VISHWAKARMA AI FORGE API (integrated from Vishwakarma service)
 // ════════════════════════════════════════════════════════════════════════
 
-const VISHWAKARMA_DEFAULT_TOKEN = 'vishwakarma-default-token';
+// Placeholder fallback — always override with VISHWAKARMA_TOKEN secret in production
+const VISHWAKARMA_DEFAULT_TOKEN = null;
 
 function verifyVishwakarmaToken(token, env, isSameOrigin = false) {
   if (isSameOrigin) return { valid: true };
@@ -2276,25 +2277,6 @@ if (body.status === 'deployed') {
       //     return handleDownloadCredentials(request, env, corsHeaders);
       //   }
       // }
-
-      // ════════════════════════════════════════════════════════════════
-      // BACKUP & RESTORE ROUTES (R2)
-      // ════════════════════════════════════════════════════════════════
-
-      if (path.startsWith('/api/backups/') && method === 'GET') {
-        const clientIdMatch = path.match(/^\/api\/backups\/([^/]+)$/);
-        if (!clientIdMatch) return j({ error: 'Client ID required' }, 400);
-        const clientId = clientIdMatch[1];
-        return handleListBackups(clientId, env, corsHeaders, j);
-      }
-
-      if (path.startsWith('/api/restore/') && method === 'POST') {
-        const clientIdMatch = path.match(/^\/api\/restore\/([^/]+)$/);
-        if (!clientIdMatch) return j({ error: 'Client ID required' }, 400);
-        const clientId = clientIdMatch[1];
-        const body = await request.json().catch(() => ({}));
-        return handleRestoreBackup(clientId, body.backupId, env, ctx, corsHeaders, j);
-      }
 
       // ── Golden Path Bootstrap ──────────────────────────────────────────
       if (path === '/golden' && method === 'GET') {

@@ -148,7 +148,7 @@ class SwarmCoordinator {
       return this.compileResults(swarmId, selectedAgents, results, 'parallel');
     }
     
-    return this.executeSequential(swarmId, selectedAgents, task, options.env);
+    return this.executeSequential(swarmId, selectedAgents, task, options, options.env);
   }
   
   selectAgentsForTask(task, preferredAgents) {
@@ -172,14 +172,14 @@ class SwarmCoordinator {
     return roleAgents.map(id => this.agents.get(id)).filter(Boolean);
   }
   
-  async executeSequential(swarmId, agents, task, env) {
+  async executeSequential(swarmId, agents, task, options, env) {
     const results = [];
     
     for (const agent of agents) {
       const result = await agent.execute(task, env);
       results.push({ agentId: agent.id, ...result });
       
-      if (!result.success && options.failFast) {
+      if (!result.success && options?.failFast) {
         break;
       }
     }
@@ -264,7 +264,7 @@ export async function executeMultiAgentWorkflow(env, workflow) {
     
     results.push({ step: step.name, ...stepResult });
     
-    if (!stepResult.status === 'completed' && workflow.failFast) {
+    if (!stepResult.status === 'completed' && workflow?.failFast) {
       break;
     }
   }
