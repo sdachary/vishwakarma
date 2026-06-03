@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Policy — Vishwakarma</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html.dark body { background: var(--bg); }
+    body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.7; min-height: 100vh; }
+    .container { max-width: 800px; margin: 0 auto; padding: 48px 24px; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+    .brand-mark { width: 40px; height: 40px; background: var(--ink); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--gold); font-family: var(--serif); font-size: 18px; font-weight: 600; }
+    .brand-text { font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--ink); }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink3); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--inner-radius); transition: all 0.2s; }
+    .back-link:hover { color: var(--ink); border-color: var(--gold); background: var(--gold-lt); }
+    .page-header { margin-bottom: 40px; }
+    .page-header h1 { font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .page-header .last-updated { font-size: 13px; color: var(--ink4); }
+    .page-header .last-updated span { color: var(--gold); }
+    .section { margin-bottom: 32px; }
+    .section h2 { font-size: 17px; font-weight: 600; color: var(--gold); margin-bottom: 10px; }
+    .section h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; margin-top: 20px; color: var(--ink); }
+    .section p { font-size: 14px; color: var(--ink2); margin-bottom: 12px; }
+    .section ul { list-style: none; padding: 0; margin-bottom: 12px; }
+    .section ul li { font-size: 14px; color: var(--ink2); padding: 5px 0 5px 22px; position: relative; }
+    .section ul li::before { content: "\2013"; position: absolute; left: 2px; color: var(--gold); }
+    .section ol { padding: 0 0 0 22px; margin-bottom: 12px; }
+    .section ol li { font-size: 14px; color: var(--ink2); padding: 4px 0; }
+    .section table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+    .section th { text-align: left; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); font-weight: 600; }
+    .section td { padding: 10px 14px; border: 1px solid var(--border); color: var(--ink2); }
+    .section strong { color: var(--ink); }
+    .section a { color: var(--gold); }
+    .section code { font-family: var(--mono); background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-size: 13px; color: var(--gold); }
+    .section pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.6; }
+    .section pre code { background: transparent; padding: 0; color: var(--ink2); }
+    .divider { height: 1px; background: var(--border); margin: 40px 0; }
+    .timeline { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin-bottom: 12px; font-size: 14px; color: var(--ink2); }
+    .timeline .tl-label { color: var(--gold); font-weight: 600; white-space: nowrap; }
+    .checklist-item { display: flex; align-items: baseline; gap: 8px; font-size: 14px; color: var(--ink2); padding: 3px 0; }
+    .checklist-item .check { color: #2ecc71; flex-shrink: 0; }
+    .checklist-item .uncheck { color: var(--ink4); flex-shrink: 0; }
+    footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
+    @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="/admin" class="brand">
+        <div class="brand-mark">V</div>
+        <span class="brand-text">Vishwakarma</span>
+      </a>
+      <a href="/admin" class="back-link">
+        <span style="font-size:16px;">&larr;</span> Dashboard
+      </a>
+    </div>
+
+    <div class="page-header">
+      <h1>Security Policy</h1>
+      <div class="last-updated">Last updated: <span>June 2026</span></div>
+    </div>
+
+    <div class="section">
+      <h2>Supported Versions</h2>
+      <p>Only the latest deployed version of Vishwakarma receives security updates.</p>
+    </div>
+
+    <div class="section">
+      <h2>Reporting a Vulnerability</h2>
+      <p>If you discover a security vulnerability, please report it privately by emailing the team directly (do not file public GitHub issues).</p>
+      <p><strong>What to include:</strong></p>
+      <ul>
+        <li>Description of the vulnerability</li>
+        <li>Steps to reproduce</li>
+        <li>Affected versions</li>
+        <li>Potential impact</li>
+      </ul>
+      <p><strong>Response timeline:</strong></p>
+      <div class="timeline">
+        <span class="tl-label">24 hours:</span><span>Acknowledgment of receipt</span>
+        <span class="tl-label">7 days:</span><span>Initial assessment and remediation plan</span>
+        <span class="tl-label">30 days:</span><span>Fix deployed or rationale for extended timeline</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Bug Bounty</h2>
+      <p>We do not currently offer a bug bounty program.</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <h2>Backup &amp; Recovery</h2>
+
+      <h3>Automated Backups</h3>
+      <ul>
+        <li>Supabase Pro plan includes daily automated backups with 7-day retention</li>
+        <li>Point-in-Time Recovery (PITR) available on Pro plan (30-day window)</li>
+        <li>Verify backups: Supabase Dashboard &rarr; Database &rarr; Backups</li>
+      </ul>
+
+      <h3>Restore Procedure</h3>
+      <ol>
+        <li>Go to Supabase Dashboard &rarr; Database &rarr; Backups</li>
+        <li>Select backup &rarr; "Restore"</li>
+        <li>Choose target: new project (recommended) or same project</li>
+        <li>Wait for restoration (5-30 min depending on size)</li>
+        <li>Verify integrity after restoration</li>
+        <li>Update connection secrets if restoring to new project</li>
+      </ol>
+
+      <h3>RTO / RPO Targets</h3>
+      <table>
+        <tr><th>Metric</th><th>Target</th></tr>
+        <tr><td><strong>RTO</strong> (Recovery Time)</td><td>&lt; 1 hour (PITR) | &lt; 4 hours (manual)</td></tr>
+        <tr><td><strong>RPO</strong> (Recovery Point)</td><td>&lt; 24 hours (daily) | &lt; 1 hour (PITR)</td></tr>
+      </table>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <h2>Incident Response</h2>
+
+      <h3>1. Credential Leak</h3>
+      <p><strong>If API keys, service role key, or secrets are exposed:</strong></p>
+      <ol>
+        <li>Rotate compromised key immediately in provider dashboard</li>
+        <li>Update configuration files and secrets store</li>
+        <li>Revoke old key</li>
+        <li>Check audit logs for unauthorized access</li>
+        <li>Notify affected users if data may have been exposed</li>
+      </ol>
+
+      <h3>2. Database Corruption / Data Loss</h3>
+      <ol>
+        <li><strong>Stop writes:</strong> Temporarily disable write operations</li>
+        <li><strong>Restore from backup</strong></li>
+        <li><strong>Verify integrity</strong> with database statistics</li>
+        <li>Notify users of service disruption</li>
+      </ol>
+
+      <h3>3. DDoS / Brute Force Attack</h3>
+      <ul>
+        <li><strong>Rate limiting</strong> active via KV namespace</li>
+        <li><strong>Cloudflare protections:</strong> Under Attack mode, WAF rules, geo-blocking</li>
+        <li><strong>Review logs</strong> in Cloudflare analytics</li>
+      </ul>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <h2>Security Checklist</h2>
+      <div class="checklist-item"><span class="check">&#10003;</span> <strong>HTTPS enforced</strong> &mdash; Cloudflare + HSTS</div>
+      <div class="checklist-item"><span class="check">&#10003;</span> <strong>Security headers</strong> &mdash; CSP, X-Frame-Options, X-Content-Type-Options</div>
+      <div class="checklist-item"><span class="check">&#10003;</span> <strong>RLS policies</strong> &mdash; All tables have RLS enabled</div>
+      <div class="checklist-item"><span class="check">&#10003;</span> <strong>Rate limiting</strong> &mdash; Login and mutation throttling</div>
+      <div class="checklist-item"><span class="check">&#10003;</span> <strong>Input validation</strong> &mdash; Server-side validation + DB constraints</div>
+      <div class="checklist-item"><span class="check">&#10003;</span> <strong>Error sanitization</strong> &mdash; Schema details stripped from errors</div>
+      <div class="checklist-item"><span class="uncheck">&#9711;</span> <strong>Backup test</strong> &mdash; Verify quarterly</div>
+      <div class="checklist-item"><span class="uncheck">&#9711;</span> <strong>Dependency audit</strong> &mdash; Pre-deploy audit</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <h2>Key Contacts &amp; Escalation</h2>
+      <table>
+        <tr><th>Role</th><th>Responsible</th></tr>
+        <tr><td>Security Lead</td><td>DevOps Lead</td></tr>
+        <tr><td>Database Admin</td><td>Backend Dev</td></tr>
+        <tr><td>Incident Response</td><td>On-call rotation</td></tr>
+      </table>
+
+      <p style="margin-top:20px;">For security issues: email the team directly &mdash; do not file public GitHub issues.</p>
+    </div>
+
+    <footer>
+      <p>Vishwakarma &mdash; AI Infrastructure Console</p>
+    </footer>
+  </div>
+  <script src="/shared/theme.js"></script>
+  <script>
+    (function() {
+      try { if (localStorage.getItem('vishwakarma-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
