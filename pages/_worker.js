@@ -44,6 +44,10 @@ function json(data, status = 200, corsHeaders = {}) {
   return resp;
 }
 
+function errorJson(code, message, details = {}, status = 400, extraHeaders = {}) {
+  return json({ error: { code, message, details } }, status, extraHeaders);
+}
+
 function generateRandomPassword(length = 16) {
   const charsets = [
     "abcdefghijklmnopqrstuvwxyz",
@@ -170,12 +174,12 @@ async function checkRateLimit(env, path, identifier, j, corsHeaders) {
 
 async function handleListBackups(clientId, env, corsHeaders, j) {
   if (!env.R2_BACKUP) {
-    return j({ error: 'Backup storage not configured' }, 503, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Backup storage not configured', {}, 503, corsHeaders);
   }
 
   try {
     const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-    if (!client) return j({ error: 'Client not found' }, 404, corsHeaders);
+    if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
     const prefix = `backups/${clientId}/`;
     const listed = await env.R2_BACKUP.list({ prefix });
@@ -202,20 +206,20 @@ async function handleListBackups(clientId, env, corsHeaders, j) {
     return j({ clientId, backups: formattedBackups }, 200, corsHeaders);
   } catch (error) {
     console.error('List backups error:', error);
-    return j({ error: 'Failed to list backups', details: error.message }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to list backups', { details: error.message }, 500, corsHeaders);
   }
 }
 
 async function handleRestoreBackup(clientId, backupId, env, ctx, corsHeaders, j) {
   if (!env.R2_BACKUP) {
-    return j({ error: 'Backup storage not configured' }, 503, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Backup storage not configured', {}, 503, corsHeaders);
   }
 
   try {
     const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-    if (!client) return j({ error: 'Client not found' }, 404, corsHeaders);
+    if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
-    if (!backupId) return j({ error: 'Backup ID required' }, 400, corsHeaders);
+    if (!backupId) return errorJson('VALIDATION_ERROR', 'Backup ID required', {}, 400, corsHeaders);
 
     const objects = await env.R2_BACKUP.list({ prefix: backupId });
     if (!objects.objects || objects.objects.length === 0) {
@@ -261,7 +265,7 @@ async function handleRestoreBackup(clientId, backupId, env, ctx, corsHeaders, j)
     return j({ message: 'Restore initiated', clientId, backupId }, 200, corsHeaders);
   } catch (error) {
     console.error('Restore error:', error);
-    return j({ error: 'Failed to initiate restore', details: error.message }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to initiate restore', { details: error.message }, 500, corsHeaders);
   }
 }
 
@@ -539,20 +543,20 @@ ${memoryContext || 'No previous context for this session.'}
 async function handleBrahmaChat(request, env, ctx, corsHeaders) {
   try {
     const { message, session_id } = await request.json();
-    if (!message?.trim()) return json({ error: 'Message required' }, 400, corsHeaders);
+    if (!message?.trim()) return errorJson('VALIDATION_ERROR', 'Message required', {}, 400, corsHeaders);
     const sessionId = session_id || `web_${Date.now()}`;
     const { reply } = await runBrahmaChat(message, sessionId, env, ctx);
     return json({ reply, session_id: sessionId }, 200, corsHeaders);
   } catch (e) {
-    return json({ reply: "Wisdom is currently veiled. Please try again! ☸️" }, 200, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Wisdom is currently veiled. Please try again! ☸️', {}, 500, corsHeaders);
   }
 }
 
 async function handlePreferences(request, env, corsHeaders) {
   try {
     const { session_id, preferences } = await request.json();
-    if (!session_id) return json({ error: 'session_id required' }, 400, corsHeaders);
-    if (!preferences) return json({ error: 'preferences object required' }, 400, corsHeaders);
+    if (!session_id) return errorJson('VALIDATION_ERROR', 'session_id required', {}, 400, corsHeaders);
+    if (!preferences) return errorJson('VALIDATION_ERROR', 'preferences object required', {}, 400, corsHeaders);
 
     const validKeys = ['preferred_services', 'timezone', 'notification_settings'];
     const filteredPrefs = {};
@@ -570,14 +574,14 @@ async function handlePreferences(request, env, corsHeaders) {
 
     return json({ success: true, preferences: filteredPrefs }, 200, corsHeaders);
   } catch (e) {
-    return json({ error: e.message }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', e.message, {}, 500, corsHeaders);
   }
 }
 
 async function handleMemory(request, env, url, corsHeaders) {
   try {
     const sessionId = url.searchParams.get('session_id');
-    if (!sessionId) return json({ error: 'session_id required' }, 400, corsHeaders);
+    if (!sessionId) return errorJson('VALIDATION_ERROR', 'session_id required', {}, 400, corsHeaders);
 
     const memory = {
       past_topics: [],
@@ -619,7 +623,7 @@ async function handleMemory(request, env, url, corsHeaders) {
 
     return json({ session_id: sessionId, memory }, 200, corsHeaders);
   } catch (e) {
-    return json({ error: e.message }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', e.message, {}, 500, corsHeaders);
   }
 }
 
@@ -1081,16 +1085,16 @@ async function handleRecoveryInitiate(request, env, corsHeaders) {
     const clientIdMatch = url.pathname.match(/\/api\/clients\/([^/]+)\/recovery\/initiate/);
     const clientId = clientIdMatch ? clientIdMatch[1] : null;
 
-    if (!clientId) return json({ error: 'Client ID required' }, 400, corsHeaders);
+    if (!clientId) return errorJson('VALIDATION_ERROR', 'Client ID required', {}, 400, corsHeaders);
 
     const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-    if (!client) return json({ error: 'Client not found' }, 404, corsHeaders);
+    if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
     // Rate limiting (max 3 per hour)
     const rateLimitKey = `ratelimit:recovery:${clientId}`;
     const attempts = parseInt(await env.RESOURCES.get(rateLimitKey) || '0');
     if (attempts >= 3) {
-      return json({ error: 'Too many recovery attempts. Try again in 1 hour.' }, 429, corsHeaders);
+      return errorJson('RATE_LIMIT_EXCEEDED', 'Too many recovery attempts. Try again in 1 hour.', {}, 429, corsHeaders);
     }
 
     const recoveryId = generateUUID();
@@ -1126,7 +1130,7 @@ async function handleRecoveryInitiate(request, env, corsHeaders) {
     }, 200, corsHeaders);
   } catch (error) {
     console.error('Recovery initiate error:', error);
-    return json({ error: 'Failed to initiate recovery' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to initiate recovery', {}, 500, corsHeaders);
   }
 }
 
@@ -1137,7 +1141,7 @@ async function handleSendEmailOTP(request, env, corsHeaders) {
     const recoveryId = recoveryIdMatch ? recoveryIdMatch[1] : null;
 
     const recovery = await env.RESOURCES.get(`recovery:${recoveryId}`, 'json');
-    if (!recovery) return json({ error: 'Recovery request not found or expired' }, 404, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found or expired', {}, 404, corsHeaders);
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     await env.RESOURCES.put(`otp:${recoveryId}`, otp, { expirationTtl: 600 });
@@ -1157,7 +1161,7 @@ async function handleSendEmailOTP(request, env, corsHeaders) {
       }, env);
     } catch (emailError) {
       console.error('Email send error:', emailError);
-      return json({ error: 'Failed to send OTP. Please try again.' }, 500, corsHeaders);
+      return errorJson('INTERNAL_ERROR', 'Failed to send OTP. Please try again.', {}, 500, corsHeaders);
     }
 
     recovery.verificationMethod = 'email_otp';
@@ -1171,7 +1175,7 @@ async function handleSendEmailOTP(request, env, corsHeaders) {
     }, 200, corsHeaders);
   } catch (error) {
     console.error('Send OTP error:', error);
-    return json({ error: 'Failed to send OTP' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to send OTP', {}, 500, corsHeaders);
   }
 }
 
@@ -1183,16 +1187,16 @@ async function handleVerifyEmailOTP(request, env, corsHeaders) {
     const recoveryId = recoveryIdMatch ? recoveryIdMatch[1] : null;
 
     const recovery = await env.RESOURCES.get(`recovery:${recoveryId}`, 'json');
-    if (!recovery) return json({ error: 'Recovery request not found' }, 404, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found', {}, 404, corsHeaders);
 
     const storedOTP = await env.RESOURCES.get(`otp:${recoveryId}`);
-    if (!storedOTP) return json({ error: 'OTP expired. Request a new one.' }, 400, corsHeaders);
+    if (!storedOTP) return errorJson('VALIDATION_ERROR', 'OTP expired. Request a new one.', {}, 400, corsHeaders);
 
     if (otp !== storedOTP) {
       recovery.verificationAttempts += 1;
       await env.RESOURCES.put(`recovery:${recoveryId}`, JSON.stringify(recovery), { expirationTtl: 7200 });
-      if (recovery.verificationAttempts >= 3) return json({ error: 'Too many failed attempts' }, 429, corsHeaders);
-      return json({ error: 'Invalid OTP', attemptsRemaining: 3 - recovery.verificationAttempts }, 400, corsHeaders);
+      if (recovery.verificationAttempts >= 3) return errorJson('RATE_LIMIT_EXCEEDED', 'Too many failed attempts', {}, 429, corsHeaders);
+      return errorJson('VALIDATION_ERROR', 'Invalid OTP', { attemptsRemaining: 3 - recovery.verificationAttempts }, 400, corsHeaders);
     }
 
     recovery.verified = true;
@@ -1213,7 +1217,7 @@ async function handleVerifyEmailOTP(request, env, corsHeaders) {
     return json({ success: true, message: 'Verification successful' }, 200, corsHeaders);
   } catch (error) {
     console.error('Verify OTP error:', error);
-    return json({ error: 'Verification failed' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Verification failed', {}, 500, corsHeaders);
   }
 }
 
@@ -1224,16 +1228,16 @@ async function handleGetSecurityQuestions(request, env, corsHeaders) {
     const recoveryId = recoveryIdMatch ? recoveryIdMatch[1] : null;
 
     const recovery = await env.RESOURCES.get(`recovery:${recoveryId}`, 'json');
-    if (!recovery) return json({ error: 'Recovery request not found' }, 404, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found', {}, 404, corsHeaders);
 
     const securityData = await env.RESOURCES.get(`security:${recovery.clientId}`, 'json');
-    if (!securityData) return json({ error: 'Security questions not set up' }, 400, corsHeaders);
+    if (!securityData) return errorJson('VALIDATION_ERROR', 'Security questions not set up', {}, 400, corsHeaders);
 
     const questions = securityData.map(q => q.question);
     return json({ success: true, questions }, 200, corsHeaders);
   } catch (error) {
     console.error('Get security questions error:', error);
-    return json({ error: 'Failed to retrieve security questions' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to retrieve security questions', {}, 500, corsHeaders);
   }
 }
 
@@ -1245,7 +1249,7 @@ async function handleVerifySecurityQuestions(request, env, corsHeaders) {
     const recoveryId = recoveryIdMatch ? recoveryIdMatch[1] : null;
 
     const recovery = await env.RESOURCES.get(`recovery:${recoveryId}`, 'json');
-    if (!recovery) return json({ error: 'Recovery request not found' }, 404, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found', {}, 404, corsHeaders);
 
     const securityData = await env.RESOURCES.get(`security:${recovery.clientId}`, 'json');
 
@@ -1260,7 +1264,7 @@ async function handleVerifySecurityQuestions(request, env, corsHeaders) {
     if (correctAnswers < 2) {
       recovery.verificationAttempts += 1;
       await env.RESOURCES.put(`recovery:${recoveryId}`, JSON.stringify(recovery), { expirationTtl: 7200 });
-      return json({ error: 'Incorrect answers. Need 2 out of 3 correct.' }, 400, corsHeaders);
+      return errorJson('VALIDATION_ERROR', 'Incorrect answers. Need 2 out of 3 correct.', {}, 400, corsHeaders);
     }
 
     recovery.verified = true;
@@ -1279,7 +1283,7 @@ async function handleVerifySecurityQuestions(request, env, corsHeaders) {
     return json({ success: true, message: 'Security questions verified' }, 200, corsHeaders);
   } catch (error) {
     console.error('Verify security questions error:', error);
-    return json({ error: 'Verification failed' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Verification failed', {}, 500, corsHeaders);
   }
 }
 
@@ -1291,14 +1295,14 @@ async function handleVerifyRecoveryCode(request, env, corsHeaders) {
     const recoveryId = recoveryIdMatch ? recoveryIdMatch[1] : null;
 
     const recovery = await env.RESOURCES.get(`recovery:${recoveryId}`, 'json');
-    if (!recovery) return json({ error: 'Recovery request not found' }, 404, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found', {}, 404, corsHeaders);
 
     const codeData = await env.RESOURCES.get(`recovery-codes:${recovery.clientId}`, 'json');
     const codeHash = await hashString(code.trim());
     const codeIndex = codeData.codes.indexOf(codeHash);
 
-    if (codeIndex === -1) return json({ error: 'Invalid recovery code' }, 400, corsHeaders);
-    if (codeData.used.includes(codeHash)) return json({ error: 'This recovery code has already been used' }, 400, corsHeaders);
+    if (codeIndex === -1) return errorJson('VALIDATION_ERROR', 'Invalid recovery code', {}, 400, corsHeaders);
+    if (codeData.used.includes(codeHash)) return errorJson('VALIDATION_ERROR', 'This recovery code has already been used', {}, 400, corsHeaders);
 
     codeData.used.push(codeHash);
     codeData.lastUsedAt = new Date().toISOString();
@@ -1317,7 +1321,7 @@ async function handleVerifyRecoveryCode(request, env, corsHeaders) {
     }, 200, corsHeaders);
   } catch (error) {
     console.error('Verify recovery code error:', error);
-    return json({ error: 'Verification failed' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Verification failed', {}, 500, corsHeaders);
   }
 }
 
@@ -1328,7 +1332,7 @@ async function handleAdminApprovalRequest(request, env, corsHeaders) {
     const recoveryId = recoveryIdMatch ? recoveryIdMatch[1] : null;
 
     const recovery = await env.RESOURCES.get(`recovery:${recoveryId}`, 'json');
-    if (!recovery) return json({ error: 'Recovery request not found' }, 404, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found', {}, 404, corsHeaders);
 
     recovery.status = 'pending_admin';
     recovery.adminApprovalRequestedAt = new Date().toISOString();
@@ -1347,7 +1351,7 @@ async function handleAdminApprovalRequest(request, env, corsHeaders) {
     }, 200, corsHeaders);
   } catch (error) {
     console.error('Admin approval request error:', error);
-    return json({ error: 'Failed to request admin approval' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to request admin approval', {}, 500, corsHeaders);
   }
 }
 
@@ -1362,8 +1366,8 @@ async function handleGenerateDownloadLink(request, env, corsHeaders) {
     // Admin bypass: Protected by Cloudflare Access (Zero Trust)
     const isAdmin = !!request.headers.get('CF-Access-Jwt-Assertion');
 
-    if (!recovery) return json({ error: 'Recovery request not found' }, 404, corsHeaders);
-    if (!recovery.verified && !isAdmin) return json({ error: 'Recovery request not verified' }, 403, corsHeaders);
+    if (!recovery) return errorJson('NOT_FOUND', 'Recovery request not found', {}, 404, corsHeaders);
+    if (!recovery.verified && !isAdmin) return errorJson('FORBIDDEN', 'Recovery request not verified', {}, 403, corsHeaders);
 
     const client = await env.RESOURCES.get(`client:${recovery.clientId}`, 'json');
 
@@ -1425,7 +1429,7 @@ async function handleGenerateDownloadLink(request, env, corsHeaders) {
     }, 200, corsHeaders);
   } catch (error) {
     console.error('Generate download link error:', error);
-    return json({ error: 'Failed to generate download link' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to generate download link', {}, 500, corsHeaders);
   }
 }
 
@@ -1435,10 +1439,10 @@ async function handleDownloadCredentials(request, env, corsHeaders) {
     const token = url.pathname.split('/').pop();
     const downloadData = await env.RESOURCES.get(`download:${token}`, 'json');
 
-    if (!downloadData) return json({ error: 'Download link expired or invalid' }, 404, corsHeaders);
+    if (!downloadData) return errorJson('NOT_FOUND', 'Download link expired or invalid', {}, 404, corsHeaders);
 
     const { download, credentials } = downloadData;
-    if (new Date() > new Date(download.expiresAt)) return json({ error: 'Download link has expired' }, 410, corsHeaders);
+    if (new Date() > new Date(download.expiresAt)) return errorJson('NOT_FOUND', 'Download link has expired', {}, 410, corsHeaders);
 
     download.accessed = true;
     download.accessedAt = new Date().toISOString();
@@ -1452,7 +1456,7 @@ async function handleDownloadCredentials(request, env, corsHeaders) {
     return json({ success: true, credentials }, 200, corsHeaders);
   } catch (error) {
     console.error('Download credentials error:', error);
-    return json({ error: 'Failed to download credentials' }, 500, corsHeaders);
+    return errorJson('INTERNAL_ERROR', 'Failed to download credentials', {}, 500, corsHeaders);
   }
 }
 
@@ -1517,7 +1521,7 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
   const authResult = verifyVishwakarmaToken(token, env, isSameOrigin);
   
   if (!authResult.valid) {
-    return json({ error: authResult.error, code: "UNAUTHORIZED" }, authResult.status, corsHeaders);
+    return errorJson(authResult.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', authResult.error, {}, authResult.status, corsHeaders);
   }
 
   const j = (data, status = 200) => json(data, status, corsHeaders);
@@ -1565,7 +1569,7 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
       try { body = await request.json(); } catch (e) { body = { prompt: null }; }
       const prompt = body.prompt || 'Generate project structure';
       if (!prompt || prompt.length < 3 || prompt.length > 500) {
-        return j({ error: "Prompt must be between 3 and 500 characters", code: "INVALID_REQUEST" }, 400);
+        return errorJson('VALIDATION_ERROR', 'Prompt must be between 3 and 500 characters', {}, 400, corsHeaders);
       }
       if (env.AI) {
         try {
@@ -1578,12 +1582,12 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
           });
           return j({ message: "Mission sequence completed", status: "success", prompt, response: aiResponse.response, workers_ai: true });
         } catch (e) {
-          return j({ error: "AI processing failed: " + e.message, code: "AI_ERROR" }, 500);
+          return errorJson('INTERNAL_ERROR', 'AI processing failed: ' + e.message, {}, 500, corsHeaders);
         }
       }
       return j({ message: "Workers AI not available", status: "unavailable", prompt });
     default:
-      return j({ error: "Endpoint not found", code: "NOT_FOUND" }, 404);
+      return errorJson('NOT_FOUND', 'Endpoint not found', {}, 404, corsHeaders);
   }
 }
 
@@ -1614,7 +1618,7 @@ export default {
     // Cloudflare Access check on all /api/* routes
     if (path.startsWith('/api/')) {
       const authErr = checkAccess(request, env);
-      if (authErr) return json({ error: authErr }, 401, corsHeaders);
+      if (authErr) return errorJson('UNAUTHORIZED', authErr, {}, 401, corsHeaders);
     }
 
     const j = (data, status = 200) => json(data, status, corsHeaders);
@@ -1754,7 +1758,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         const agentId = url.pathname.split('/api/agents/')[1];
         const { getAgent } = await import('./config/agents.js');
         const agent = getAgent(agentId);
-        return agent ? j(agent) : j({ error: 'Agent not found' }, 404);
+        return agent ? j(agent) : errorJson('NOT_FOUND', 'Agent not found', {}, 404, corsHeaders);
       }
 
       // ── MLE-STAR Workflow API ───────────────────────────────────────────
@@ -1849,7 +1853,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
             timestamp: new Date().toISOString()
           });
         } catch (e) {
-          return j({ error: 'KV Access Failed', message: e.message }, 500);
+          return errorJson('INTERNAL_ERROR', 'KV Access Failed', { message: e.message }, 500, corsHeaders);
         }
       }
 
@@ -1860,7 +1864,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
 
       // GET /api/clients (admin or owner only)
       if (path === '/api/clients' && method === 'GET') {
-        if (!canAccess(request)) return j({ error: 'Admin access required' }, 401);
+        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientsData = [];
         let index = await env.RESOURCES.get('clients_index', 'json') || [];
 
@@ -1880,13 +1884,13 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
       // GET /api/clients/portal (via token)
       if (method === 'GET' && path === '/api/clients/portal') {
         const token = url.searchParams.get('token') || url.searchParams.get('key') || request.headers.get('Authorization')?.replace('Bearer ', '');
-        if (!token) return j({ error: 'Token required' }, 400);
+        if (!token) return errorJson('VALIDATION_ERROR', 'Token required', {}, 400, corsHeaders);
 
         const tokenData = await env.RESOURCES.get(`portal-token:${token}`, 'json');
-        if (!tokenData) return j({ error: 'Invalid or expired token' }, 403);
+        if (!tokenData) return errorJson('FORBIDDEN', 'Invalid or expired token', {}, 403, corsHeaders);
 
         const client = await env.RESOURCES.get(`client:${tokenData.clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         // Security: Remove internal OCI keys before serving to client portal
         const { ociPrivateKeyB64, ociPrivateKey, ...safeClient } = client;
@@ -1902,7 +1906,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : url.searchParams.get('token') || url.searchParams.get('key');
 
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         if (token) {
           const tokenData = await env.RESOURCES.get(`portal-token:${token}`, 'json');
@@ -1923,7 +1927,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
       if (method === 'POST' && path.match(/^\/api\/clients\/[^/]+\/portal-link$/)) {
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         const portalToken = crypto.randomUUID();
         await env.RESOURCES.put(
@@ -1947,18 +1951,18 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
       if (method === 'GET' && path.endsWith('/logs')) {
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
         return j({ status: client.status, logs: client.deploymentLogs || [] });
       }
 
       // POST /api/test-connection — test SSH connectivity to a VM
       if (path === '/api/test-connection' && method === 'POST') {
-        if (!isAdmin(request)) return j({ error: 'Unauthorized' }, 401);
+        if (!isAdmin(request)) return errorJson('UNAUTHORIZED', 'Unauthorized', {}, 401, corsHeaders);
         
         const body = await request.json();
         const { ip, user, port } = body;
         
-        if (!ip) return j({ error: 'IP address required' }, 400);
+        if (!ip) return errorJson('VALIDATION_ERROR', 'IP address required', {}, 400, corsHeaders);
         
         const sshUser = user || 'ubuntu';
         const sshPort = parseInt(port) || 22;
@@ -2008,7 +2012,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         const clientId = path.split('/')[3];
         const body = await request.json();
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
         const logs = client.deploymentLogs || [];
         logs.push({ timestamp: new Date().toISOString(), level: body.level || 'info', message: body.message });
         await env.RESOURCES.put(`client:${clientId}`, JSON.stringify({ ...client, deploymentLogs: logs, updatedAt: new Date().toISOString() }));
@@ -2021,16 +2025,16 @@ if (path === '/api/provision' && method === 'POST') {
   const startTime = Date.now();
   
   const rateLimit = await checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
-  if (!rateLimit.allowed) return j({ error: 'Rate limit exceeded', remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
+  if (!rateLimit.allowed) return errorJson('RATE_LIMIT_EXCEEDED', 'Rate limit exceeded', { remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
   
   const body = await request.json();
         const validation = validateProvisionRequest(body);
-        if (!validation.valid) return j({ error: validation.error }, 400);
+        if (!validation.valid) return errorJson('VALIDATION_ERROR', validation.error, {}, 400, corsHeaders);
 
         const adminPassword = body.adminPassword || generateRandomPassword();
         const clientId = generateClientId(body.email);
         const existing = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (existing) return j({ error: `Client "${body.email}" already exists` }, 409);
+        if (existing) return errorJson('BAD_REQUEST', `Client "${body.email}" already exists`, {}, 409, corsHeaders);
 
         // Base64-encode the PEM before sending through JSON dispatch payload.
         // Raw PEM newlines get corrupted by JSON.stringify → GITHUB_ENV → shell.
@@ -2123,7 +2127,7 @@ if (path === '/api/provision' && method === 'POST') {
         const clientId = path.split('/')[3];
         const body = await request.json();
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         // Initialize security questions and recovery codes if not set
         const securityExist = await env.RESOURCES.get(`security:${clientId}`);
@@ -2182,10 +2186,10 @@ if (body.status === 'deployed') {
 
       // POST /api/clients/:id/destroy — trigger terraform destroy (admin only)
       if (method === 'POST' && path.endsWith('/destroy')) {
-        if (!canAccess(request)) return j({ error: 'Admin access required' }, 401);
+        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         if (!client.ociTenancyOcid) {
            // Skip Terraform entirely for serverless clients
@@ -2212,14 +2216,14 @@ if (body.status === 'deployed') {
       if (method === 'POST' && path.endsWith('/resend-email')) {
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return j({ error: 'Client not found' }, 404);
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
         await sendWelcomeEmail(client, env);
         return j({ success: true });
       }
 
       // DELETE /api/clients/:id — KV record only (admin only)
       if (method === 'DELETE' && path.match(/^\/api\/clients\/[^/]+$/)) {
-        if (!canAccess(request)) return j({ error: 'Admin access required' }, 401);
+        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
         await env.RESOURCES.delete(`client:${clientId}`);
         const index = (await env.RESOURCES.get('clients_index', 'json') || []).filter(id => id !== clientId);
@@ -2232,17 +2236,17 @@ if (body.status === 'deployed') {
       // ════════════════════════════════════════════════════════════════════════
 
       if (path.startsWith('/api/backups/') && method === 'GET') {
-        if (!canAccess(request)) return j({ error: 'Admin access required' }, 401);
+        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientIdMatch = path.match(/^\/api\/backups\/([^/]+)$/);
-        if (!clientIdMatch) return j({ error: 'Client ID required' }, 400);
+        if (!clientIdMatch) return errorJson('VALIDATION_ERROR', 'Client ID required', {}, 400, corsHeaders);
         const clientId = clientIdMatch[1];
         return handleListBackups(clientId, env, corsHeaders, j);
       }
 
       if (path.startsWith('/api/restore/') && method === 'POST') {
-        if (!canAccess(request)) return j({ error: 'Admin access required' }, 401);
+        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientIdMatch = path.match(/^\/api\/restore\/([^/]+)$/);
-        if (!clientIdMatch) return j({ error: 'Client ID required' }, 400);
+        if (!clientIdMatch) return errorJson('VALIDATION_ERROR', 'Client ID required', {}, 400, corsHeaders);
         const clientId = clientIdMatch[1];
         const body = await request.json().catch(() => ({}));
         return handleRestoreBackup(clientId, body.backupId, env, ctx, corsHeaders, j);
@@ -2399,7 +2403,7 @@ sudo bash golden-path.sh
 
     } catch (err) {
       console.error('Worker error:', err);
-      return j({ error: err.message || 'Internal Worker Error' }, 500);
+      return errorJson('INTERNAL_ERROR', err.message || 'Internal Worker Error', {}, 500, corsHeaders);
     }
   }
 };
