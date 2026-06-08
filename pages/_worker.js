@@ -323,7 +323,7 @@ async function getKnowledgeBase(env) {
       const cached = await env.KV_AGENT_MEMORY.get(CACHE_KEY);
       if (cached) return cached;
     }
-  } catch (_) {}
+  } catch (_) { /* ignore cache miss */ }
   const guideUrl = env.GITHUB_GUIDE_URL || 'https://raw.githubusercontent.com/sdachary/vishwakarma/main/docs/CLIENT_GUIDE.md';
   try {
     const res = await fetch(guideUrl, { headers: { 'User-Agent': 'brahma-ai/1.0' } });
@@ -333,7 +333,7 @@ async function getKnowledgeBase(env) {
       if (env.KV_AGENT_MEMORY) await env.KV_AGENT_MEMORY.put(CACHE_KEY, combined, { expirationTtl: CACHE_TTL });
       return combined;
     }
-  } catch (_) {}
+  } catch (_) { /* ignore fetch failure */ }
   return FALLBACK_KNOWLEDGE;
 }
 
@@ -533,7 +533,7 @@ ${memoryContext || 'No previous context for this session.'}
           const newQueries = [message, ...existingQueries].slice(0, 10);
           await env.KV_AGENT_MEMORY.put(queriesKey, JSON.stringify(newQueries), { expirationTtl: 31536000 });
         }
-      } catch (_) {}
+      } catch (_) { /* ignore cache failure */ }
     })());
   }
 
@@ -1564,8 +1564,8 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
         mode: "cloudflare-workers",
         instructions: ["Access Mission Control in the Vishwakarma Dashboard."]
       });
-    case '/start':
-      let body = {};
+    case '/start': {
+      let body;
       try { body = await request.json(); } catch (e) { body = { prompt: null }; }
       const prompt = body.prompt || 'Generate project structure';
       if (!prompt || prompt.length < 3 || prompt.length > 500) {
@@ -1586,6 +1586,7 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
         }
       }
       return j({ message: "Workers AI not available", status: "unavailable", prompt });
+    }
     default:
       return errorJson('NOT_FOUND', 'Endpoint not found', {}, 404, corsHeaders);
   }
@@ -2022,7 +2023,6 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
 // POST /api/provision — start a new OCI provisioning
 if (path === '/api/provision' && method === 'POST') {
   metrics.provisioningTotal++;
-  const startTime = Date.now();
   
   const rateLimit = await checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
   if (!rateLimit.allowed) return errorJson('RATE_LIMIT_EXCEEDED', 'Rate limit exceeded', { remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
@@ -2170,15 +2170,6 @@ if (body.status === 'deployed') {
       // Try sending welcome email as backup
       await sendWelcomeEmail(updated, env).catch(() => { });
       
-      // Record provisioning duration
-      const endTime = Date.now();
-      const durationSeconds = (endTime - startTime) / 1000;
-      metrics.provisioningDurations.push(durationSeconds);
-      
-      // Keep only last 100 durations to prevent memory growth
-      if (metrics.provisioningDurations.length > 100) {
-        metrics.provisioningDurations = metrics.provisioningDurations.slice(-100);
-      }
     }
     
     return j({ success: true, initialCodes });
@@ -2284,6 +2275,7 @@ if (body.status === 'deployed') {
 
       // ── Golden Path Bootstrap ──────────────────────────────────────────
       if (path === '/golden' && method === 'GET') {
+        /* eslint-disable no-useless-escape */
         const bootstrap = `#!/bin/bash
 # ==============================================================================
 # NISHA — GOLDEN PATH BOOTSTRAP
