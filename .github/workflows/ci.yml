@@ -10,4 +10,8 @@ jobs:
           node-version: 20
       - run: npm install eslint @eslint/js
       - run: npx eslint pages/ --ext .js
+      - run: npx knip
+        continue-on-error: true
+      - run: npm audit --audit-level=high
+        continue-on-error: true
       - run: node -c pages/_worker.js
