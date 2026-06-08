@@ -176,7 +176,7 @@
     const loginForm = document.getElementById('loginForm');
     const registerForm = document.getElementById('registerForm');
 
-    function toggleForm(form) {
+    function toggleForm(form, prefillEmail) {
       errorEl.style.display = 'none';
       if (form === 'register') {
         loginSection.classList.add('hidden');
@@ -184,6 +184,9 @@
       } else {
         registerSection.classList.add('hidden');
         loginSection.classList.remove('hidden');
+        if (prefillEmail) {
+          document.getElementById('loginEmail').value = prefillEmail;
+        }
       }
     }
 
@@ -193,11 +196,47 @@
       loadingEl.style.display = 'none';
     }
 
+    function showInfo(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+      errorEl.style.background = '#f0faf0';
+      errorEl.style.border = '1px solid rgba(34,197,94,.2)';
+      errorEl.style.color = '#166534';
+    }
+
     function setLoading(isLoading, btn, defaultText) {
       btn.disabled = isLoading;
       btn.textContent = isLoading ? 'Processing...' : defaultText;
       loadingEl.style.display = isLoading ? 'block' : 'none';
     }
+
+    async function linkProfile() {
+      const { data: { session } } = await auth.getSession();
+      if (!session) return;
+      try {
+        await fetch(`https://facurlopyzmmrjnllsnd.supabase.co/functions/v1/link-app-profile`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
+        });
+      } catch (e) {
+        console.warn('Profile linking failed:', e);
+      }
+    }
+
+    // Handle linking from URL params
+    (function initLinking() {
+      const params = new URLSearchParams(window.location.search);
+      const isLinking = params.get('linking') === 'true';
+      const email = params.get('email');
+      if (isLinking && email) {
+        document.getElementById('loginEmail').value = email;
+        showInfo('You already have an account — sign in to link it with Vishwakarma.');
+      }
+    })();
 
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -214,6 +253,10 @@
         showError(error.message);
         setLoading(false, btn, 'Login');
       } else {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('linking') === 'true') {
+          await linkProfile();
+        }
         window.location.href = '/provision';
       }
     });
@@ -238,6 +281,12 @@
       });
 
       if (error) {
+        if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
+          toggleForm('login', email);
+          showInfo('You already have an account — sign in to link it with Vishwakarma.');
+          setLoading(false, btn, 'Create Account');
+          return;
+        }
         showError(error.message);
         setLoading(false, btn, 'Create Account');
       } else if (data.session) {
@@ -245,6 +294,9 @@
       } else {
         errorEl.textContent = 'Account created! Please check your email to confirm.';
         errorEl.style.display = 'block';
+        errorEl.style.background = '';
+        errorEl.style.border = '';
+        errorEl.style.color = '';
         setLoading(false, btn, 'Create Account');
       }
     });

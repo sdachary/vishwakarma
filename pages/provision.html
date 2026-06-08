@@ -1791,6 +1791,22 @@ async function handleLogin(e) {
 
     if (error) throw error;
 
+    if (data?.user) {
+      const { data: { session } } = await window.DB.auth.getSession();
+      if (session) {
+        try {
+          await fetch(`${SUPABASE_URL}/functions/v1/link-app-profile`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
+          });
+        } catch (_) {}
+      }
+    }
+
     closeAuthModal();
     window.location.href = '/provision';
   } catch (err) {

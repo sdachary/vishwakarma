@@ -189,6 +189,10 @@ setLoading(true);
       });
 
       if (error) {
+        if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
+          window.location.href = `/login?email=${encodeURIComponent(email)}&linking=true`;
+          return;
+        }
         showError(error.message);
         return;
       }
