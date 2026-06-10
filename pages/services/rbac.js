@@ -47,7 +47,7 @@ export async function authorizeRequest(request, env, requiredPermission) {
   const jwt = request.headers.get('CF-Access-Jwt-Assertion');
   const authHeader = request.headers.get('Authorization');
   
-  if (env.ENVIRONMENT === 'dev') {
+  if (env.ENVIRONMENT === 'dev' && env.ALLOW_DEV_AUTH === 'true') {
     return { authorized: true, role: 'admin', userId: 'dev' };
   }
   
@@ -147,6 +147,9 @@ export async function setupSSO(env, config) {
     provider: config.provider,
     clientId: config.clientId,
     clientSecret: config.clientSecret,
+    redirectUri: config.redirectUri,
+    oidcTokenEndpoint: config.oidcTokenEndpoint,
+    oidcUserinfoEndpoint: config.oidcUserinfoEndpoint,
     authorizedDomains: config.authorizedDomains || [],
     roleMapping: config.roleMapping || {},
     enabled: true,
@@ -176,8 +179,7 @@ export async function handleSSOLogin(env, provider, code) {
     return { error: 'SSO authentication failed' };
   }
   
-  const role = RBAC_CONFIG.defaultRole;
-  const session = await createSession(env, userInfo.email, role);
+  const session = await createSession(env, userInfo.email, userInfo.role);
   
   return {
     success: true,
@@ -185,25 +187,79 @@ export async function handleSSOLogin(env, provider, code) {
     user: {
       email: userInfo.email,
       name: userInfo.name,
-      role
+      role: userInfo.role
     }
   };
 }
 
 async function handleGoogleSSO(code, env) {
-  // TODO: Implement OAuth 2.0 flow for Google:
-  // 1. Exchange `code` for access token via https://oauth2.googleapis.com/token
-  // 2. Call https://www.googleapis.com/oauth2/v2/userinfo with access token
-  // 3. Optionally verify domain allowlist via config.authorizedDomains
-  // 4. Map role from config.roleMapping based on email domain
-  return { email: 'user@gmail.com', name: 'Google User' };
+  const configJson = await env.RESOURCES.get('sso:config');
+  if (!configJson) return null;
+  const config = JSON.parse(configJson);
+  if (config.provider !== 'google') return null;
+
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      redirect_uri: config.redirectUri,
+      grant_type: 'authorization_code'
+    })
+  });
+  if (!tokenResponse.ok) return null;
+  const tokens = await tokenResponse.json();
+
+  const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+    headers: { Authorization: `Bearer ${tokens.access_token}` }
+  });
+  if (!userResponse.ok) return null;
+  const userData = await userResponse.json();
+
+  const email = userData.email;
+  const emailDomain = email.split('@')[1];
+  if (config.authorizedDomains?.length && !config.authorizedDomains.includes(emailDomain)) {
+    return null;
+  }
+
+  const role = config.roleMapping?.[emailDomain] || RBAC_CONFIG.defaultRole;
+  return { email, name: userData.name || email, role };
 }
 
 async function handleOIDCSSO(code, env) {
-  // TODO: Implement OIDC Authorization Code flow:
-  // 1. Exchange `code` for tokens via config.oidcTokenEndpoint
-  // 2. Use access token to fetch userinfo from config.oidcUserinfoEndpoint
-  // 3. Validate JWT claims if id_token returned
-  // 4. Apply role mapping from config.roleMapping based on claims
-  return { email: 'user@oidc.com', name: 'OIDC User' };
+  const configJson = await env.RESOURCES.get('sso:config');
+  if (!configJson) return null;
+  const config = JSON.parse(configJson);
+  if (config.provider !== 'oidc') return null;
+
+  const tokenResponse = await fetch(config.oidcTokenEndpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      redirect_uri: config.redirectUri,
+      grant_type: 'authorization_code'
+    })
+  });
+  if (!tokenResponse.ok) return null;
+  const tokens = await tokenResponse.json();
+
+  const userResponse = await fetch(config.oidcUserinfoEndpoint, {
+    headers: { Authorization: `Bearer ${tokens.access_token}` }
+  });
+  if (!userResponse.ok) return null;
+  const userData = await userResponse.json();
+
+  const email = userData.email || userData.preferred_username;
+  const emailDomain = email?.split('@')[1];
+  if (config.authorizedDomains?.length && !config.authorizedDomains.includes(emailDomain)) {
+    return null;
+  }
+
+  const role = config.roleMapping?.[emailDomain] || RBAC_CONFIG.defaultRole;
+  return { email, name: userData.name || userData.preferred_username || email, role };
 }

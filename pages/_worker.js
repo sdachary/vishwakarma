@@ -661,7 +661,7 @@ async function sendTelegramMessage(chatId, text, env) {
 
 // ── Cloudflare Access JWT check ───────────────────────────────────────────────
 function checkAccess(request, env) {
-  if (env.ENVIRONMENT === 'dev') return null; // skip in local dev
+  if (env.ENVIRONMENT === 'dev' && env.ALLOW_DEV_AUTH === 'true') return null;
   const jwt = request.headers.get('CF-Access-Jwt-Assertion');
   if (!jwt) return 'Unauthorized — Cloudflare Access required';
   return null; // CF validates the JWT before it reaches here
@@ -1815,6 +1815,14 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         const { setupSSO } = await import('./services/rbac.js');
         const body = await request.json().catch(() => ({}));
         const result = await setupSSO(env, body);
+        return j(result);
+      }
+
+      if (path === '/api/sso/login' && method === 'POST') {
+        const { handleSSOLogin } = await import('./services/rbac.js');
+        const body = await request.json().catch(() => ({}));
+        if (!body.provider || !body.code) return j({ error: 'provider and code required' });
+        const result = await handleSSOLogin(env, body.provider, body.code);
         return j(result);
       }
 
