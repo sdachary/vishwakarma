@@ -3,8 +3,8 @@
  * Uses app_data schema for client accounts + provisions
  */
 
-const SUPABASE_URL = 'https://facurlopyzmmrjnllsnd.supabase.co';
-const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhY3VybG9weXptbXJqbmxsc25kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MDYyNjksImV4cCI6MjA5MDk4MjI2OX0.qA6BSbd-06rIVTx6QaWoLR2Vxofo2k8xBQ9o6rJdrLE';
+const SUPABASE_URL = 'https://president-hits-funky-revised.trycloudflare.com';
+const SUPABASE_ANON = '72c0bfd35c0fd3f6c3c57590dc115e4678c88efe2ef978a5d515d8411873abf1';
 const SCHEMA = 'vishwakarma';
 
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
