@@ -1592,6 +1592,216 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
   }
 }
 
+// ════════════════════════════════════════════════════════════════
+// DPDP COMPLIANCE HELPERS
+// ════════════════════════════════════════════════════════════════
+
+function getClientIP(request) {
+  return request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
+}
+
+async function verifyAuth(request, env) {
+  const auth = request.headers.get('Authorization');
+  if (!auth?.startsWith('Bearer ')) return null;
+  const token = auth.slice(7);
+  try {
+    const resp = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+      headers: { 'Authorization': `Bearer ${token}`, 'apikey': env.SUPABASE_ANON_KEY }
+    });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch { return null; }
+}
+
+async function pgQuery(env, table, options = {}) {
+  const { method = 'GET', body, params, single } = options;
+  let url = `${env.SUPABASE_URL}/rest/v1/vishwakarma.${table}`;
+  if (params) url += '?' + new URLSearchParams(params).toString();
+  const headers = {
+    'Content-Type': 'application/json',
+    'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+    'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    'Accept': 'application/json',
+  };
+  if (single && method === 'GET') headers['Accept'] = 'application/vnd.pgrst.object+json';
+  if (single && (method === 'POST' || method === 'PATCH')) headers['Prefer'] = 'return=representation';
+  const resp = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await resp.text();
+  try { return { data: text ? JSON.parse(text) : null, status: resp.status, ok: resp.ok }; }
+  catch { return { data: text, status: resp.status, ok: resp.ok }; }
+}
+
+async function logPIIAudit(env, userId, action, entityType, entityId, request) {
+  return pgQuery(env, 'pii_audit_log', {
+    method: 'POST',
+    body: {
+      user_id: userId,
+      action,
+      entity_type: entityType,
+      entity_id: entityId,
+      ip_address: getClientIP(request),
+      user_agent: request.headers.get('user-agent') || '',
+      metadata: {}
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// DPDP ROUTE HANDLERS
+// ════════════════════════════════════════════════════════════════
+
+async function handleDPDPErasure(request, env, corsHeaders, j) {
+  const user = await verifyAuth(request, env);
+  if (!user) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+  const userId = user.id || user.sub;
+
+  const existing = await pgQuery(env, 'deletion_requests', {
+    params: { 'user_id': `eq.${userId}`, 'status': 'in.(pending,exporting,exported,deleting)', 'order': 'requested_at.desc', 'limit': '1' }
+  });
+  if (existing.ok && existing.data?.length > 0) {
+    return errorJson('CONFLICT', 'A deletion request is already in progress', { existing: existing.data[0] }, 409, corsHeaders);
+  }
+
+  const now = new Date();
+  const scheduled = new Date(now.getTime() + 48 * 60 * 60 * 1000).toISOString();
+  const result = await pgQuery(env, 'deletion_requests', {
+    method: 'POST',
+    body: {
+      user_id: userId,
+      scheduled_for: scheduled,
+      export_data: true,
+      metadata: { requested_via: 'api', ip: getClientIP(request) }
+    },
+    single: true
+  });
+
+  if (!result.ok) return errorJson('INTERNAL_ERROR', 'Failed to create deletion request', {}, 500, corsHeaders);
+  await logPIIAudit(env, userId, 'deletion_requested', 'deletion_requests', result.data?.id, request);
+
+  return j({
+    success: true,
+    cancel_token: result.data.cancel_token,
+    scheduled_for: result.data.scheduled_for,
+    message: 'Deletion scheduled in 48 hours. Use cancel_token to cancel within that window.'
+  });
+}
+
+async function handleDPDPCancelDeletion(request, env, corsHeaders, j) {
+  const body = await request.json().catch(() => ({}));
+  const { cancel_token } = body;
+  if (!cancel_token) return errorJson('VALIDATION_ERROR', 'cancel_token required', {}, 400, corsHeaders);
+
+  const match = await pgQuery(env, 'deletion_requests', {
+    params: { 'cancel_token': `eq.${cancel_token}`, 'status': 'eq.pending' }
+  });
+  if (!match.ok || !match.data?.length) {
+    return errorJson('NOT_FOUND', 'No pending deletion request found for this token', {}, 404, corsHeaders);
+  }
+
+  const req = match.data[0];
+  const result = await pgQuery(env, 'deletion_requests', {
+    method: 'PATCH',
+    body: { status: 'cancelled', metadata: { ...req.metadata, cancelled_at: new Date().toISOString() } },
+    params: { 'id': `eq.${req.id}` }
+  });
+
+  if (!result.ok) return errorJson('INTERNAL_ERROR', 'Failed to cancel deletion request', {}, 500, corsHeaders);
+  await logPIIAudit(env, req.user_id, 'deletion_cancelled', 'deletion_requests', req.id, request);
+
+  return j({ success: true, message: 'Deletion request cancelled' });
+}
+
+async function handleDPDPGetConsent(request, env, corsHeaders, j) {
+  const user = await verifyAuth(request, env);
+  if (!user) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+  const userId = user.id || user.sub;
+
+  const [versionRes, consentRes] = await Promise.all([
+    pgQuery(env, 'consent_versions', { params: { 'superseded_at': 'is.null', 'order': 'version.desc', 'limit': '1' }, single: true }),
+    pgQuery(env, 'consent_records', {
+      params: { 'user_id': `eq.${userId}`, 'order': 'feature.asc,granted_at.desc' }
+    })
+  ]);
+
+  const latestConsents = {};
+  if (consentRes.ok && consentRes.data) {
+    for (const row of consentRes.data) {
+      if (!latestConsents[row.feature]) latestConsents[row.feature] = row;
+    }
+  }
+
+  return j({
+    version: versionRes.ok ? versionRes.data : null,
+    consents: Object.values(latestConsents)
+  });
+}
+
+async function handleDPDPPostConsent(request, env, corsHeaders, j) {
+  const user = await verifyAuth(request, env);
+  if (!user) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+  const userId = user.id || user.sub;
+
+  const body = await request.json().catch(() => ({}));
+  const { feature, granted } = body;
+  const validFeatures = ['credential_storage', 'provisioning', 'email_updates', 'marketing'];
+  if (!feature || !validFeatures.includes(feature)) {
+    return errorJson('VALIDATION_ERROR', `feature must be one of: ${validFeatures.join(', ')}`, {}, 400, corsHeaders);
+  }
+  if (typeof granted !== 'boolean') {
+    return errorJson('VALIDATION_ERROR', 'granted must be a boolean', {}, 400, corsHeaders);
+  }
+
+  const versionRes = await pgQuery(env, 'consent_versions', {
+    params: { 'superseded_at': 'is.null', 'order': 'version.desc', 'limit': '1' }
+  });
+  const consentVersionId = versionRes.ok && versionRes.data?.length > 0 ? versionRes.data[0].id : null;
+
+  const result = await pgQuery(env, 'consent_records', {
+    method: 'POST',
+    body: {
+      user_id: userId,
+      feature,
+      granted,
+      consent_version_id: consentVersionId,
+      ip_address: getClientIP(request),
+      user_agent: request.headers.get('user-agent') || ''
+    },
+    single: true
+  });
+
+  if (!result.ok) {
+    const detail = result.data?.message || result.data?.details || JSON.stringify(result.data);
+    return errorJson('INTERNAL_ERROR', 'Failed to record consent', { detail }, 500, corsHeaders);
+  }
+  await logPIIAudit(env, userId, granted ? 'consent_granted' : 'consent_revoked', 'consent_records', result.data?.id, request);
+
+  return j({ success: true, consent: result.data });
+}
+
+async function handleDPDPGrievance(request, env, corsHeaders, j) {
+  const body = await request.json().catch(() => ({}));
+  const { name, email, phone, type, description } = body;
+  const validTypes = ['access', 'correction', 'erasure', 'consent', 'breach', 'marketing', 'other'];
+
+  if (!name?.trim()) return errorJson('VALIDATION_ERROR', 'name is required', {}, 400, corsHeaders);
+  if (!email?.trim()) return errorJson('VALIDATION_ERROR', 'email is required', {}, 400, corsHeaders);
+  if (!type || !validTypes.includes(type)) {
+    return errorJson('VALIDATION_ERROR', `type must be one of: ${validTypes.join(', ')}`, {}, 400, corsHeaders);
+  }
+  if (!description?.trim()) return errorJson('VALIDATION_ERROR', 'description is required', {}, 400, corsHeaders);
+
+  const result = await pgQuery(env, 'grievances', {
+    method: 'POST',
+    body: { name: name.trim(), email: email.trim(), phone: phone?.trim() || null, type, description: description.trim() },
+    single: true
+  });
+
+  if (!result.ok) return errorJson('INTERNAL_ERROR', 'Failed to submit grievance', {}, 500, corsHeaders);
+  await logPIIAudit(env, null, 'grievance_submitted', 'grievances', result.data?.id, request);
+
+  return j({ success: true, reference_number: result.data.reference_number, message: 'Grievance submitted. Reference number: ' + result.data.reference_number });
+}
+
 const ALLOWED_ORIGINS = [
   'https://vishwakarma.pages.dev',
   'https://vishwakarma-ops.pages.dev',
@@ -1728,8 +1938,29 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
          });
        }
 
-      // ── Swarm Orchestration API ──────────────────────────────────────────
-      if (path === '/api/swarm/status' && method === 'GET') {
+       // ── DPDP Compliance API ────────────────────────────────────────────
+       if (path === '/api/dpdp/consent' && method === 'GET') {
+         return handleDPDPGetConsent(request, env, corsHeaders, j);
+       }
+
+       if (path === '/api/dpdp/consent' && method === 'POST') {
+         return handleDPDPPostConsent(request, env, corsHeaders, j);
+       }
+
+       if (path === '/api/dpdp/erasure' && method === 'POST') {
+         return handleDPDPErasure(request, env, corsHeaders, j);
+       }
+
+       if (path === '/api/dpdp/cancel-deletion' && method === 'POST') {
+         return handleDPDPCancelDeletion(request, env, corsHeaders, j);
+       }
+
+       if (path === '/api/dpdp/grievance' && method === 'POST') {
+         return handleDPDPGrievance(request, env, corsHeaders, j);
+       }
+
+       // ── Swarm Orchestration API ──────────────────────────────────────────
+       if (path === '/api/swarm/status' && method === 'GET') {
         const { getSwarmStatus } = await import('./services/swarm.js');
         return j(getSwarmStatus());
       }
@@ -2220,13 +2451,51 @@ if (body.status === 'deployed') {
         return j({ success: true });
       }
 
-      // DELETE /api/clients/:id — KV record only (admin only)
+      // DELETE /api/clients/:id — DPDP deletion (?dpdp=true) or admin immediate delete
       if (method === 'DELETE' && path.match(/^\/api\/clients\/[^/]+$/)) {
-        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
+
+        if (url.searchParams.get('dpdp') === 'true') {
+          const user = await verifyAuth(request, env);
+          if (!user) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+          const userId = user.id || user.sub;
+
+          const existing = await pgQuery(env, 'deletion_requests', {
+            params: { 'user_id': `eq.${userId}`, 'status': 'in.(pending,exporting,exported,deleting)', 'order': 'requested_at.desc', 'limit': '1' }
+          });
+          if (existing.ok && existing.data?.length > 0) {
+            return errorJson('CONFLICT', 'A deletion request is already in progress', {}, 409, corsHeaders);
+          }
+
+          const now = new Date();
+          const scheduled = new Date(now.getTime() + 48 * 60 * 60 * 1000).toISOString();
+          const result = await pgQuery(env, 'deletion_requests', {
+            method: 'POST',
+            body: {
+              user_id: userId,
+              scheduled_for: scheduled,
+              export_data: true,
+              metadata: { client_id: clientId, requested_via: 'delete_client_dpdp', ip: getClientIP(request) }
+            },
+            single: true
+          });
+
+          if (!result.ok) return errorJson('INTERNAL_ERROR', 'Failed to create deletion request', {}, 500, corsHeaders);
+          await logPIIAudit(env, userId, 'client_deletion_requested', 'client', clientId, request);
+
+          return j({
+            success: true,
+            cancel_token: result.data.cancel_token,
+            scheduled_for: result.data.scheduled_for,
+            message: 'Deletion scheduled in 48 hours. Use cancel_token to cancel within that window.'
+          });
+        }
+
+        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         await env.RESOURCES.delete(`client:${clientId}`);
         const index = (await env.RESOURCES.get('clients_index', 'json') || []).filter(id => id !== clientId);
         await env.RESOURCES.put('clients_index', JSON.stringify(index));
+        await logPIIAudit(env, null, 'client_deleted', 'client', clientId, request);
         return j({ success: true });
       }
 

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DPO Contact — Vishwakarma</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html.dark body { background: var(--bg); }
+    body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.7; min-height: 100vh; }
+    .container { max-width: 800px; margin: 0 auto; padding: 48px 24px; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+    .brand-mark { width: 40px; height: 40px; background: var(--ink); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--gold); font-family: var(--serif); font-size: 18px; font-weight: 600; }
+    .brand-text { font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--ink); }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink3); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--inner-radius); transition: all 0.2s; }
+    .back-link:hover { color: var(--ink); border-color: var(--gold); background: var(--gold-lt); }
+    .page-header { margin-bottom: 40px; }
+    .page-header h1 { font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .page-header p { font-size: 14px; color: var(--ink3); }
+    .section { margin-bottom: 32px; }
+    .section h2 { font-size: 17px; font-weight: 600; color: var(--gold); margin-bottom: 10px; }
+    .section p { font-size: 14px; color: var(--ink2); margin-bottom: 12px; }
+    .section a { color: var(--gold); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+    .card-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink4); margin-bottom: 4px; }
+    .card-value { font-size: 15px; color: var(--ink); font-weight: 500; }
+    .card-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .card-row:last-child { border-bottom: none; }
+    .step-list { list-style: none; padding: 0; }
+    .step-list li { font-size: 14px; color: var(--ink2); padding: 12px 0 12px 36px; position: relative; border-bottom: 1px solid var(--border); }
+    .step-list li:last-child { border-bottom: none; }
+    .step-list li::before { content: attr(data-step); position: absolute; left: 0; top: 12px; width: 24px; height: 24px; background: var(--gold); color: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+    .step-list li strong { color: var(--ink); }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--ink2); margin-bottom: 6px; }
+    input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--border2); border-radius: var(--inner-radius); font-size: 14px; font-family: var(--sans); transition: border-color 0.2s; background: var(--white); color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+    textarea { resize: vertical; min-height: 120px; }
+    .btn { padding: 12px 24px; border: none; border-radius: var(--inner-radius); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-primary { background: var(--ink); color: var(--white); width: 100%; }
+    .btn-primary:hover { background: var(--ink2); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .success { background: var(--green-lt); border: 1px solid var(--green-b); color: var(--green); padding: 16px; border-radius: var(--inner-radius); font-size: 14px; margin-bottom: 16px; display: none; }
+    .success .ref { font-family: var(--mono); font-weight: 500; }
+    .error { background: #faf0ef; border: 1px solid rgba(154,32,26,.2); color: var(--red); padding: 12px; border-radius: var(--inner-radius); font-size: 13px; margin-bottom: 16px; display: none; }
+    .nav-links { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .nav-links a { font-size: 13px; color: var(--ink3); text-decoration: none; padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--inner-radius); transition: all 0.2s; }
+    .nav-links a:hover { color: var(--ink); border-color: var(--gold); background: var(--gold-lt); }
+    .divider { height: 1px; background: var(--border); margin: 40px 0; }
+    footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
+    .inline-icon { color: var(--gold); margin-right: 6px; }
+    .sla-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--green-lt); color: var(--green); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+    @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } .card-row { flex-direction: column; align-items: flex-start; gap: 4px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="/admin" class="brand">
+        <div class="brand-mark">V</div>
+        <span class="brand-text">Vishwakarma</span>
+      </a>
+      <div style="display:flex;gap:8px;">
+        <a href="/privacy" class="back-link">Privacy Policy</a>
+        <a href="/admin" class="back-link"><span style="font-size:16px;">&larr;</span> Dashboard</a>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <h1>Data Protection Officer</h1>
+      <p>File a grievance, report a breach, or contact our DPO under the DPDP Act 2023</p>
+    </div>
+
+    <div class="section">
+      <h2>DPO Contact</h2>
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="card-label">Name</div>
+            <div class="card-value">Deepak Achary</div>
+          </div>
+        </div>
+        <div class="card-row">
+          <div>
+            <div class="card-label">Email</div>
+            <div class="card-value"><a href="mailto:dpo@kubera.app">dpo@kubera.app</a></div>
+          </div>
+        </div>
+        <div class="card-row">
+          <div>
+            <div class="card-label">Response SLA</div>
+            <div class="card-value"><span class="sla-badge">&lt; 72 hours</span></div>
+          </div>
+        </div>
+        <div class="card-row">
+          <div>
+            <div class="card-label">Jurisdiction</div>
+            <div class="card-value">India (DPDP Act 2023)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Breach Notification Process</h2>
+      <p>In the event of a data breach involving personal data, we follow this process:</p>
+      <div class="card">
+        <ul class="step-list">
+          <li data-step="1"><strong>Detection & Containment</strong> — Identify the breach scope and immediately contain the incident. Isolate affected systems and preserve forensic evidence.</li>
+          <li data-step="2"><strong>Assessment & Classification</strong> — Assess risk to data subjects. Classify severity based on data type, volume, and potential harm. Determine if notification is required.</li>
+          <li data-step="3"><strong>Notification</strong> — Notify affected data subjects and the Data Protection Board of India (DPBI) within 72 hours. Provide breach details, data involved, and remediation steps.</li>
+          <li data-step="4"><strong>Remediation & Review</strong> — Implement corrective measures, patch vulnerabilities, and conduct a post-incident review. Update incident response playbook.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>File a Grievance</h2>
+      <p>If you believe your data protection rights under the DPDP Act 2023 have been violated, or if you have any privacy-related concern, please use the form below.</p>
+      <div class="card">
+        <div class="success" id="success">
+          <strong style="font-size:15px;">Grievance filed successfully.</strong><br>
+          Your reference number: <span class="ref" id="refNumber">—</span><br>
+          <span style="font-size:13px;opacity:0.8;">We will respond within 72 hours.</span>
+        </div>
+        <div class="error" id="error"></div>
+        <form id="grievanceForm">
+          <div class="form-group">
+            <label for="name">Name <span style="color:var(--red);">*</span></label>
+            <input type="text" id="name" required placeholder="Your full name">
+          </div>
+          <div class="form-group">
+            <label for="email">Email <span style="color:var(--red);">*</span></label>
+            <input type="email" id="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone <span style="color:var(--ink4);">(optional)</span></label>
+            <input type="tel" id="phone" placeholder="+91 98765 43210">
+          </div>
+          <div class="form-group">
+            <label for="type">Grievance Type <span style="color:var(--red);">*</span></label>
+            <select id="type" required>
+              <option value="">Select type...</option>
+              <option value="access">Access to personal data</option>
+              <option value="correction">Correction of personal data</option>
+              <option value="erasure">Erasure / deletion of personal data</option>
+              <option value="consent">Consent withdrawal or management</option>
+              <option value="breach">Data breach concern</option>
+              <option value="marketing">Marketing / unsolicited communication</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="description">Description <span style="color:var(--red);">*</span></label>
+            <textarea id="description" required placeholder="Describe your grievance in detail..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Submit Grievance</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="section" style="text-align:center;">
+      <h2>Unresolved Grievances</h2>
+      <p>If you are not satisfied with our response, you may escalate to the Data Protection Board of India (DPBI):</p>
+      <p style="margin-top:8px;">
+        <a href="https://complaints.dpbi.gov.in" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;font-weight:500;">
+          complaints.dpbi.gov.in &nearr;
+        </a>
+      </p>
+    </div>
+
+    <div class="nav-links">
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/admin">Dashboard</a>
+    </div>
+
+    <footer>
+      <p>Vishwakarma &mdash; AI Infrastructure Console</p>
+    </footer>
+  </div>
+  <script src="/shared/theme.js"></script>
+  <script>
+    (function() {
+      try { if (localStorage.getItem('vishwakarma-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}
+    })();
+  </script>
+  <script>
+    const form = document.getElementById('grievanceForm');
+    const successEl = document.getElementById('success');
+    const errorEl = document.getElementById('error');
+    const refNumberEl = document.getElementById('refNumber');
+    const submitBtn = document.getElementById('submitBtn');
+    const nameEl = document.getElementById('name');
+    const emailEl = document.getElementById('email');
+    const phoneEl = document.getElementById('phone');
+    const typeEl = document.getElementById('type');
+    const descriptionEl = document.getElementById('description');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+
+      try {
+        const resp = await fetch('/api/dpdp/grievance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: nameEl.value,
+            email: emailEl.value,
+            phone: phoneEl.value,
+            type: typeEl.value,
+            description: descriptionEl.value
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.message || 'Failed to submit grievance');
+        refNumberEl.textContent = data.reference_number || data.referenceNumber || 'VWK-' + Date.now();
+        successEl.style.display = 'block';
+        form.reset();
+      } catch (e) {
+        errorEl.textContent = e.message || 'Network error. Please try again.';
+        errorEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Grievance';
+      }
+    });
+  </script>
+</body>
+</html>

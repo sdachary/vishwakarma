@@ -108,6 +108,8 @@
       color: var(--ink3);
     }
     .links a { color: var(--gold); text-decoration: none; }
+    .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+    .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -135,6 +137,12 @@
       <div class="form-group">
         <label>Confirm Password</label>
         <input type="password" id="confirmPassword" required placeholder="••••••••">
+      </div>
+      <div class="form-group">
+        <label class="consent-label">
+          <input type="checkbox" id="consent" required>
+          <span style="font-size:13px;font-weight:400;color:var(--ink3);">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--gold);">Privacy Policy</a>.</span>
+        </label>
       </div>
       <button type="submit" class="btn btn-primary">Create Account</button>
     </form>
@@ -181,6 +189,11 @@
         return;
       }
 
+      if (!document.getElementById('consent').checked) {
+        showError('You must consent to the Privacy Policy to create an account.');
+        return;
+      }
+
 setLoading(true);
       const { data, error } = await auth.signUp({ 
         email, 
@@ -206,6 +219,15 @@ setLoading(true);
           name: email.split('@')[0],
           company_name: companyName
         });
+        try {
+          await from('consent_records').insert({
+            user_id: data.user.id,
+            feature: 'credential_storage',
+            granted: true,
+            ip_address: '',
+            user_agent: navigator.userAgent
+          });
+        } catch (_) {}
       }
 
       successEl.style.display = 'block';

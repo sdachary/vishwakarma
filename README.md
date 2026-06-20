@@ -31,7 +31,7 @@ curl -H "X-API-Key: $MCP_API_KEY" localhost:3000/api/health | jq '.services.vish
 
 - **Clients**: Self-register at `/register` or auto-signup during provision
 - **Admin**: Basic Auth with `ADMIN_PASSWORD` (env var)
-- **Supabase**: Auth at `facurlopyzmmrjnllsnd.supabase.co` (single project for all services)
+- **Supabase**: Self-hosted on India VM (`140.245.227.176`) — PostgreSQL 16 + GoTrue (port 9999) + PostgREST behind Nginx
 
 ### Routes
 | Route | Access | Description |

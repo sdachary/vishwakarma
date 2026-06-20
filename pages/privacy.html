@@ -33,6 +33,9 @@
     .section td { padding: 10px 14px; border: 1px solid var(--border); color: var(--ink2); }
     .section strong { color: var(--ink); }
     .section a { color: var(--gold); }
+    .badge { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
+    .badge-gdpr { background: #1a3a5c; color: #fff; }
+    .badge-dpdp { background: var(--gold); color: var(--white); }
     .divider { height: 1px; background: var(--border); margin: 40px 0; }
     footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
     @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } }
@@ -45,14 +48,15 @@
         <div class="brand-mark">V</div>
         <span class="brand-text">Vishwakarma</span>
       </a>
-      <a href="/admin" class="back-link">
-        <span style="font-size:16px;">&larr;</span> Dashboard
-      </a>
+      <div style="display:flex;gap:8px;">
+        <a href="/dpo" class="back-link">DPO Contact</a>
+        <a href="/admin" class="back-link"><span style="font-size:16px;">&larr;</span> Dashboard</a>
+      </div>
     </div>
 
     <div class="page-header">
       <h1>Privacy Policy</h1>
-      <div class="last-updated">Last updated: <span>June 3, 2026</span></div>
+      <div class="last-updated">Last updated: <span>June 19, 2026</span></div>
     </div>
 
     <div class="section">
@@ -65,7 +69,7 @@
       <ul>
         <li>Usage data (pages visited, features used, session duration)</li>
         <li>Device and browser information</li>
-        <li>IP address and approximate location</li>
+        <li>IP address and approximate location — collected for security monitoring, rate limiting, and fraud detection</li>
       </ul>
 
       <h3>1.3 Payment Information</h3>
@@ -98,52 +102,84 @@
     </div>
 
     <div class="section">
-      <h2>4. Data Storage & Security</h2>
+      <h2>4. Data Localization & Storage</h2>
       <ul>
-        <li>Data is stored on Supabase servers (Google Cloud, multi-region)</li>
+        <li><strong>Primary storage:</strong> Oracle Cloud Mumbai, India (self-hosted PostgreSQL 16)</li>
+        <li><strong>Legacy storage (being decommissioned):</strong> Supabase / Google Cloud (US multi-region) — migration in progress</li>
+        <li>All new personal data is stored exclusively on servers located in India, in compliance with the DPDP Act 2023 data localization requirements</li>
         <li>We implement encryption in transit (TLS 1.3) and at rest</li>
-        <li>Access controls and RLS policies restrict data access</li>
-        <li>Backups are performed daily with 7-day retention</li>
+        <li>Access controls, RLS policies, and network segmentation restrict data access</li>
+        <li>Backups are performed daily with 7-day retention; backups remain within India data centres</li>
       </ul>
     </div>
 
     <div class="section">
       <h2>5. Data Retention</h2>
-      <p>We retain your data for as long as your account is active. After account deletion, data is purged within 30 days unless required for legal or compliance purposes.</p>
+      <p>We retain your data for as long as your account is active. After account deletion, data is purged within 30 days unless required for legal or compliance purposes. Data processed under the DPDP Act 2023 will not be retained beyond the period necessary for the purpose for which it was processed.</p>
     </div>
 
     <div class="section">
-      <h2>6. Your Rights (GDPR)</h2>
-      <p>If you are in the EEA, you have the right to:</p>
+      <h2>6. Consent Management</h2>
+      <p>Under the DPDP Act 2023, we process personal data only with your explicit consent. Key principles:</p>
       <ul>
-        <li>Access your personal data</li>
-        <li>Correct inaccurate data</li>
-        <li>Delete your data ("right to be forgotten")</li>
-        <li>Restrict or object to processing</li>
-        <li>Data portability</li>
-        <li>Withdraw consent at any time</li>
+        <li>Consent is obtained before any data collection begins, with clear notice of purpose</li>
+        <li>Consent is specific, informed, and given through a clear affirmative action</li>
+        <li>You may withdraw consent at any time — withdrawal does not affect the lawfulness of processing before withdrawal</li>
+        <li>Separate consent is obtained for each purpose where applicable</li>
+        <li>Consent records are maintained and can be reviewed upon request</li>
+        <li>For sensitive personal data (cloud provider credentials, API tokens), additional explicit consent is obtained</li>
       </ul>
-      <p>To exercise these rights: <a href="mailto:sdachary@gmail.com">sdachary@gmail.com</a></p>
     </div>
 
     <div class="section">
-      <h2>7. Cookies</h2>
-      <p>We use essential cookies for authentication and session management. We do not use tracking cookies or third-party analytics cookies.</p>
+      <h2>7. Breach Notification</h2>
+      <p>In compliance with the DPDP Act 2023, we have established a breach notification process:</p>
+      <ul>
+        <li>Any personal data breach will be reported to the Data Protection Board of India (DPBI) without delay</li>
+        <li>Affected data subjects will be notified of any breach that is likely to cause harm, including the nature of the breach, extent of data involved, and remediation measures</li>
+        <li>Notifications are sent within 72 hours of breach detection</li>
+        <li>Our full breach notification process and incident reporting channel are available on our <a href="/dpo">DPO page</a></li>
+      </ul>
     </div>
 
     <div class="section">
-      <h2>8. Children's Privacy</h2>
-      <p>The Service is not intended for users under 18. We do not knowingly collect data from children.</p>
+      <h2>8. Your Rights</h2>
+      <p><span class="badge badge-dpdp">DPDP Act 2023</span> <span class="badge badge-gdpr">GDPR</span></p>
+      <p>We respect your data protection rights under both the Digital Personal Data Protection Act 2023 (India) and the General Data Protection Regulation (EU). You have the right to:</p>
+      <ul>
+        <li><strong>Access</strong> — Obtain confirmation of whether your personal data is being processed and request a copy</li>
+        <li><strong>Correction</strong> — Correct inaccurate or incomplete personal data</li>
+        <li><strong>Erasure</strong> — Request deletion of your personal data (right to be forgotten)</li>
+        <li><strong>Grievance Redressal</strong> — File a grievance with our DPO regarding any violation of your rights</li>
+        <li><strong>Withdraw Consent</strong> — Withdraw consent at any time where processing is based on consent</li>
+        <li><strong>Restrict or Object</strong> — Restrict or object to processing of your personal data</li>
+        <li><strong>Data Portability</strong> — Receive your data in a structured, commonly used format (GDPR only)</li>
+        <li><strong>Nomination</strong> — (DPDP Act 2023) Nominate a person to exercise your rights in the event of death or incapacity</li>
+      </ul>
+      <p>To exercise your rights: <a href="mailto:dpo@kubera.app">dpo@kubera.app</a> or file a grievance via our <a href="/dpo">DPO page</a>.</p>
+      <p>If you are not satisfied with our response, you may escalate to the <a href="https://complaints.dpbi.gov.in" target="_blank" rel="noopener noreferrer">Data Protection Board of India</a>.</p>
     </div>
 
     <div class="section">
-      <h2>9. Changes to This Policy</h2>
-      <p>We may update this policy. Material changes will be communicated via email or in-app notification.</p>
+      <h2>9. Cookies</h2>
+      <p>We use essential cookies for authentication and session management. We do not use tracking cookies or third-party analytics cookies. Consent for essential cookies is implied by use of the Service; any non-essential cookies will require your explicit consent.</p>
     </div>
 
     <div class="section">
-      <h2>10. Contact</h2>
-      <p>Vishwakarma<br><a href="mailto:sdachary@gmail.com">sdachary@gmail.com</a></p>
+      <h2>10. Children's Privacy</h2>
+      <p>The Service is not intended for users under 18. We do not knowingly collect data from children. Under the DPDP Act 2023, processing of children's data requires verifiable parental consent.</p>
+    </div>
+
+    <div class="section">
+      <h2>11. Changes to This Policy</h2>
+      <p>We may update this policy. Material changes will be communicated via email or in-app notification. Continued use of the Service after such changes constitutes acceptance of the updated policy.</p>
+    </div>
+
+    <div class="section">
+      <h2>12. Contact & Grievance Redressal</h2>
+      <p><strong>Data Protection Officer:</strong> Deepak Achary — <a href="mailto:dpo@kubera.app">dpo@kubera.app</a></p>
+      <p>To file a grievance or report a data breach, visit our <a href="/dpo">DPO Contact & Grievance page</a>.</p>
+      <p>Vishwakarma<br>Oracle Cloud Mumbai, India</p>
     </div>
 
     <footer>

@@ -402,6 +402,8 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .auth-toggle{text-align:center;font-size:12px;color:var(--ink3);margin-top:16px}
 .auth-toggle button{background:none;border:none;color:var(--ink);font-size:12px;cursor:pointer;text-decoration:underline;font-family:var(--sans)}
 .auth-toggle button:hover{color:var(--ink2)}
+.auth-consent-label{display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-bottom:14px}
+.auth-consent-label input[type="checkbox"]{margin-top:2px;width:auto;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1089,11 +1091,34 @@ MIIEowIBAAKCAQEA...
           <label class="auth-label">Password</label>
           <input class="auth-input" type="password" id="auth-reg-password" placeholder="Create a password" required minlength="6">
         </div>
+        <label class="auth-consent-label">
+          <input type="checkbox" id="auth-register-consent" required>
+          <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--gold);">Privacy Policy</a>.</span>
+        </label>
         <button type="submit" class="auth-btn" id="auth-register-btn">Create Account →</button>
       </form>
       <div class="auth-toggle">
         Already have an account? <button onclick="switchAuthMode('login')">Sign in</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Consent Modal for Auto-Signup -->
+<div class="auth-overlay" id="consent-modal" onclick="if(event.target.id==='consent-modal')closeConsentModal()">
+  <div class="auth-modal" style="position:relative;text-align:center">
+    <button class="auth-close" onclick="closeConsentModal()">×</button>
+    <h2 class="auth-title">Data consent required</h2>
+    <p class="auth-sub">To create an account and provision your services, we need to store and process your personal data. Your information is used only to deliver your setup instructions and is never shared with third parties.</p>
+    <div style="text-align:left;margin:16px 0">
+      <label class="auth-consent-label">
+        <input type="checkbox" id="provision-consent" required>
+        <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--gold);">Privacy Policy</a>.</span>
+      </label>
+    </div>
+    <button class="auth-btn" id="consent-continue-btn" onclick="continueWithConsent()" disabled>Continue →</button>
+    <div class="auth-toggle" style="margin-top:12px">
+      <button onclick="closeConsentModal()" style="background:none;border:none;color:var(--ink4);cursor:pointer;font-size:13px;text-decoration:underline;font-family:var(--sans)">Cancel</button>
     </div>
   </div>
 </div>
@@ -1601,13 +1626,30 @@ async function ensureAuthAndProvision(payload) {
       return provisionAfterAuth(payload);
     }
 
+    const consented = await showConsentModal();
+    if (!consented) {
+      throw new Error('Consent is required to create an account and provision services.');
+    }
+
     const email = payload.email;
     const password = 'temp_' + Math.random().toString(36).slice(2) + Date.now();
 
-    const { error: signUpErr } = await window.DB.auth.signUp({ email, password });
+    const { data, error: signUpErr } = await window.DB.auth.signUp({ email, password });
 
     if (signUpErr && !signUpErr.message.includes('already been registered')) {
       throw signUpErr;
+    }
+
+    if (data?.user) {
+      try {
+        await window.DB.from('consent_records').insert({
+          user_id: data.user.id,
+          feature: 'credential_storage',
+          granted: true,
+          ip_address: '',
+          user_agent: navigator.userAgent
+        });
+      } catch (_) {}
     }
 
     return provisionAfterAuth(payload);
@@ -1795,7 +1837,7 @@ async function handleLogin(e) {
       const { data: { session } } = await window.DB.auth.getSession();
       if (session) {
         try {
-          await fetch(`${SUPABASE_URL}/functions/v1/link-app-profile`, {
+          await fetch(`${SUPABASE_URL}/api/link-profile`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1831,6 +1873,10 @@ async function handleRegister(e) {
     return showToast('Password must be at least 6 characters', 'err');
   }
 
+  if (!document.getElementById('auth-register-consent').checked) {
+    return showToast('You must consent to the Privacy Policy to create an account.', 'err');
+  }
+
   btn.disabled = true;
   btn.textContent = 'Creating account...';
 
@@ -1848,6 +1894,17 @@ async function handleRegister(e) {
         throw error;
       }
     } else {
+      if (data?.user) {
+        try {
+          await window.DB.from('consent_records').insert({
+            user_id: data.user.id,
+            feature: 'credential_storage',
+            granted: true,
+            ip_address: '',
+            user_agent: navigator.userAgent
+          });
+        } catch (_) {}
+      }
       alert('Account created! Please check your email to verify, then sign in.');
       switchAuthMode('login');
     }
@@ -1860,6 +1917,45 @@ async function handleRegister(e) {
     btn.textContent = 'Create Account →';
   }
 }
+
+// ════════════════════════════════════════════
+// CONSENT — auto-signup consent modal
+// ════════════════════════════════════════════
+let consentResolver = null;
+
+function showConsentModal() {
+  return new Promise((resolve) => {
+    consentResolver = resolve;
+    document.getElementById('consent-modal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('provision-consent').checked = false;
+    document.getElementById('consent-continue-btn').disabled = true;
+  });
+}
+
+function closeConsentModal() {
+  document.getElementById('consent-modal').classList.remove('open');
+  document.body.style.overflow = '';
+  if (consentResolver) {
+    consentResolver(false);
+    consentResolver = null;
+  }
+}
+
+function continueWithConsent() {
+  if (consentResolver) {
+    consentResolver(true);
+    consentResolver = null;
+  }
+  document.getElementById('consent-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('change', function(e) {
+  if (e.target.id === 'provision-consent') {
+    document.getElementById('consent-continue-btn').disabled = !e.target.checked;
+  }
+});
 </script>
 </body>
 </html>

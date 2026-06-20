@@ -1,7 +1,7 @@
 # Backup Strategy — Vishwakarma
 
 ## Data Storage
-All persistent data is stored in Supabase (PostgreSQL) at `facurlopyzmmrjnllsnd.supabase.co`.
+All persistent data is stored in self-hosted PostgreSQL 16 on the India VM (`140.245.227.176`).
 
 ## Automated Backups
 - Supabase Pro plan: daily automated backups with 7-day retention
