@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vishwakarma — AI Infrastructure Console</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/shared/styles.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <script src="/shared/theme.js"></script>
@@ -417,6 +417,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* ── REDUCED MOTION ── */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* ── HEADINGS ── */
+h1, h2, h3, .table-title, .logo { font-family: 'DM Sans', sans-serif; font-weight: 700; letter-spacing: -0.03em; }
+
+/* ── DROPZONE ── */
+.dropzone { border: 2px dashed var(--border); border-radius: var(--radius-md); padding: 32px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 12px; background: var(--bg); }
+.dropzone:hover, .dropzone.dragover { border-color: var(--cyan); background: var(--cyan-lo); }
+.dropzone-text { font-size: 12px; color: var(--ink4); }
+.dropzone-text strong { color: var(--ink2); }
 </style>
 </head>
 <body>
@@ -519,7 +528,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
         Vishwakarma <span class="breadcrumb-sep">/</span> <span id="currentViewTitle">Dashboard</span>
       </div>
       <div class="topbar-right">
-        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">☾</button>
+        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" aria-label="Toggle theme">☾</button>
         <div id="infra-controls" style="display:flex; gap:8px;">
           <button class="btn btn-ghost" onclick="loadClients()">⟳ Refresh</button>
           <a class="btn btn-primary" href="/" target="_blank">↗ Client Form</a>
@@ -701,7 +710,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
             <div style="padding:24px; background:var(--surface);">
               <div style="margin-bottom:16px;">
                 <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">Upload .tf file or paste content below</label>
-                <input type="file" id="tf-file-input" accept=".tf" style="margin-bottom:12px; display:block; font-size:13px;">
+                <div class="dropzone" id="tf-dropzone">
+                  <div class="dropzone-text"><strong>Drop .tf file here</strong><br>or click to browse</div>
+                  <input type="file" id="tf-file-input" accept=".tf" style="display:none;">
+                </div>
               </div>
               <div style="margin-bottom:16px;">
                 <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">Terraform Configuration</label>
@@ -721,7 +733,7 @@ resource "aws_db_instance" "default" {
                   <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">Claude API Key <span style="color:var(--ink4); font-weight:400;">(optional — enables AI analysis)</span></label>
                   <div style="display:flex; gap:6px;">
                     <input type="password" id="tf-claude-key" class="form-input" style="font-family:var(--mono); font-size:12px;" placeholder="sk-ant-..." value="">
-                    <button class="btn btn-ghost" style="padding:6px 10px; font-size:11px;" onclick="toggleTfKeyVis()" title="Toggle visibility">👁</button>
+                    <button class="btn btn-ghost" style="padding:6px 10px; font-size:11px;" onclick="toggleTfKeyVis()" title="Toggle visibility" aria-label="Toggle API key visibility">👁</button>
                   </div>
                 </div>
                 <div style="font-size:11px; color:var(--ink4); padding-top:18px;">
@@ -748,7 +760,7 @@ resource "aws_db_instance" "default" {
             <div class="table-wrap" style="margin-bottom:24px;">
               <div class="table-header" style="display:flex; justify-content:space-between; align-items:center;">
                 <div class="table-title" id="tf-result-title">Analysis Results</div>
-                <button class="btn btn-ghost" style="padding:6px 12px; font-size:11px;" onclick="clearTfResults()">✕ Clear</button>
+                <button class="btn btn-ghost" style="padding:6px 12px; font-size:11px;" onclick="clearTfResults()" aria-label="Clear results">✕ Clear</button>
               </div>
               <div style="padding:24px; background:var(--surface);">
                 <div id="tf-summary" style="margin-bottom:20px; padding:16px; background:var(--bg2); border-radius:8px; font-size:13px; color:var(--ink2); line-height:1.6;"></div>
@@ -797,7 +809,24 @@ resource "aws_db_instance" "default" {
                   </tr>
                 </thead>
                 <tbody id="tf-reviews-table">
-                  <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--ink4)">No reviews yet. Run your first analysis above.</td></tr>
+                  <tr id="tf-skeleton" style="display:none;">
+                    <td colspan="5" style="padding:0;border:none;">
+                      <div class="skeleton-row" style="grid-template-columns:2fr 0.5fr 0.5fr 0.75fr 1fr;">
+                        <div class="skeleton skeleton-cell" style="width:60%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:30%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:40%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:50%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:45%;"></div>
+                      </div>
+                      <div class="skeleton-row" style="grid-template-columns:2fr 0.5fr 0.5fr 0.75fr 1fr;">
+                        <div class="skeleton skeleton-cell" style="width:45%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:35%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:25%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:55%;"></div>
+                        <div class="skeleton skeleton-cell" style="width:40%;"></div>
+                      </div>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -1122,7 +1151,7 @@ function renderTable() {
       <td style="font-family:var(--mono);font-size:12px;color:var(--ink3)">${c.vmPublicIp || '—'}</td>
       <td style="font-size:12px;color:var(--ink4)">${new Date(c.createdAt).toLocaleDateString()}</td>
       <td style="text-align:right">
-        <button class="cred-btn" onclick="event.stopPropagation(); confirmDestroy('${c.id}')">🗑</button>
+        <button class="cred-btn" onclick="event.stopPropagation(); confirmDestroy('${c.id}')" aria-label="Destroy infrastructure">🗑</button>
       </td>
     </tr>
   `}).join('');
@@ -1598,11 +1627,14 @@ async function loadTerraformUsage() {
 }
 
 async function loadTerraformReviews() {
+  const tbody = document.getElementById('tf-reviews-table');
+  const skel = document.getElementById('tf-skeleton');
+  if (skel) skel.style.display = '';
   try {
     const res = await fetch('/api/terraform/reviews');
+    if (skel) skel.style.display = 'none';
     if (!res.ok) return;
     const data = await res.json();
-    const tbody = document.getElementById('tf-reviews-table');
     const reviews = data.reviews || [];
     if (!reviews.length) {
       tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><p>No reviews yet</p><p>Run your first analysis above</p></div></td></tr>';
@@ -1618,8 +1650,30 @@ async function loadTerraformReviews() {
         <td style="font-size:12px;color:var(--ink4)">${new Date(r.created_at).toLocaleDateString()}</td>
       </tr>`;
     }).join('');
-  } catch (e) { console.warn('Reviews load failed:', e); }
+  } catch (e) { console.warn('Reviews load failed:', e); if (skel) skel.style.display = 'none'; }
 }
+
+// ── DROPZONE ──
+(function() {
+  const dz = document.getElementById('tf-dropzone');
+  const input = document.getElementById('tf-file-input');
+  if (!dz || !input) return;
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      const file = e.dataTransfer.files[0];
+      if (file.name.endsWith('.tf') || file.name.endsWith('.tfvars')) {
+        const reader = new FileReader();
+        reader.onload = () => { document.getElementById('tf-content').value = reader.result; };
+        reader.readAsText(file);
+      }
+    }
+  });
+})();
 
 function toggleTfKeyVis() {
   const el = document.getElementById('tf-claude-key');
