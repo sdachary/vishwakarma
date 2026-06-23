@@ -1,0 +1,80 @@
+# Vishwakarma
+
+> Auto-loaded by OpenCode at session start. Last updated: 2026-06-20
+
+---
+
+## Stack
+
+| Layer | Technology | Version |
+|-------|-----------|---------|
+| Runtime | Cloudflare Pages (static) | — |
+| Framework | Vanilla HTML/CSS/JS | — |
+| Database | Supabase (PostgreSQL) | — |
+| Deploy | Cloudflare Pages via `wrangler pages deploy` | — |
+| Auth | GitHub OAuth | — |
+
+---
+
+## Architecture
+
+Provisioning portal for managing cloud deployment credentials, OCI keys, SSH keys, and project provisioning. Static site served by Cloudflare Pages with Supabase as the backend database. GitHub OAuth handles authentication. OCI private keys are encrypted at rest using AES-256-GCM via Workers Web Crypto API before storage in KV. Supabase managed schemas for DPDP compliance (consent records, deletion requests, encryption key tracking).
+
+---
+
+## Key Decisions
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Architecture | Static site (no build step) | Simplicity, fast deploys via `wrangler pages dev` |
+| Database | Supabase direct client | Shared Supabase instance with bepara/others; `vishwakarma` schema |
+| Auth | GitHub OAuth | Matches GitHub-native workflow for infra engineers |
+| Secrets storage | OCI keys AES-256-GCM encrypted at rest | DPDP Act 2023 S.8(5) compliance — Phase 24A complete |
+
+---
+
+## Data Model
+
+| Entity | Key Fields | PII? | Retention |
+|--------|-----------|------|-----------|
+| clients | id, company_name, contact_email, github_id | Yes | Indefinite (needs deletion workflow) |
+| provisions | id, client_id, cloud, status, config | No | Indefinite |
+| usage | id, client_id, metric, value, timestamp | No | 90 days |
+| dpdp_consent | id, client_id, features, granted_at | Yes | Indefinite (consent lifecycle) |
+| deletion_requests | id, client_id, requested_at, status, completed_at | Yes | Until completed + 30 days |
+| encryption_key_store | id, client_id, key_version, key_hash | No | Indefinite (key rotation tracking) |
+
+---
+
+## External Dependencies
+
+| Service | Purpose | Data Shared | DPDP Status |
+|---------|---------|-------------|-------------|
+| Supabase (US) | Database, auth | OCI keys, SSH keys, PII | 🔴 Migrating to India (Phase 19) |
+| Cloudflare Pages | Hosting | None (static assets) | 🟢 Compliant |
+| GitHub OAuth | Authentication | GitHub profile (email, ID) | 🟡 Verify scope |
+
+---
+
+## Security
+
+| Measure | Status |
+|---------|--------|
+| CSP headers | ✅ (`_headers` file) |
+| Rate limiting | 🟡 KV-based rate limit in `_worker.js` |
+| Audit logging | 🟡 Via Supabase RLS + session tracking |
+| Encryption at rest | ✅ OCI keys AES-256-GCM encrypted (Workers Web Crypto) |
+| Encryption in transit | ✅ (HTTPS via Cloudflare) |
+| RLS/Permissions | ✅ Row-level security on all tables |
+| DPDP compliance phase | Phase 24A (complete) |
+
+---
+
+## Session History
+
+Significant decisions and changes from past sessions:
+
+- 2026-06-23: **Phase 24A complete** — OCI keys now encrypted at rest using AES-256-GCM via Workers Web Crypto API. `ENCRYPTION_KEY` secret added. Encryption applied on provision store, decrypted on restore/destroy. Supabase migration for key rotation tracking. `encryption_key_store` + `encryption_migration_log` tables.
+- 2026-06-10: Phase 24A DPDP designed — 5 migration tables (`dpdp_consent`, `deletion_requests`, `data_audit_log`, `data_export_log`, `encryption_key_store`), 5 API endpoints, consent checkboxes on signup, DPO page, DPDP privacy page (12 sections)
+- 2026-06-10: `DB_AGENT.md` created for database agent specialization (migrations, SQL optimization, schema management)
+- 2026-06-20: All `supabase.co` references removed from codebase; CSP headers, docs, config cleaned

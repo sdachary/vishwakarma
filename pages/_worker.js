@@ -14,6 +14,64 @@
 // SHARED HELPERS
 // ═══════════════════════════════════════════════════════════════
 
+// ═══════════════════════════════════════════════════════════════
+// AES-256-GCM ENCRYPTION for OCI private keys (DPDP Act 2023)
+// ═══════════════════════════════════════════════════════════════
+
+async function getEncryptionKey(env) {
+  const raw = env.ENCRYPTION_KEY;
+  if (!raw) throw new Error('ENCRYPTION_KEY not configured');
+  const keyBytes = Uint8Array.from(atob(raw), c => c.charCodeAt(0));
+  return crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+async function encryptValue(plaintext, env) {
+  if (!plaintext) return null;
+  const key = await getEncryptionKey(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(plaintext);
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+  const combined = new Uint8Array(iv.length + encrypted.byteLength);
+  combined.set(iv);
+  combined.set(new Uint8Array(encrypted), iv.length);
+  const tagStart = combined.length - 16;
+  const tag = combined.slice(tagStart);
+  const ciphertext = combined.slice(0, tagStart);
+  return btoa(String.fromCharCode(...ciphertext)) + ':' + btoa(String.fromCharCode(...tag)) + ':' + btoa(String.fromCharCode(...iv));
+}
+
+async function decryptValue(encoded, env) {
+  if (!encoded) return null;
+  const key = await getEncryptionKey(env);
+  const parts = encoded.split(':');
+  if (parts.length !== 3) return null;
+  const ciphertext = Uint8Array.from(atob(parts[0]), c => c.charCodeAt(0));
+  const tag = Uint8Array.from(atob(parts[1]), c => c.charCodeAt(0));
+  const iv = Uint8Array.from(atob(parts[2]), c => c.charCodeAt(0));
+  const combined = new Uint8Array(ciphertext.length + tag.length);
+  combined.set(ciphertext);
+  combined.set(tag, ciphertext.length);
+  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, combined);
+  return new TextDecoder().decode(decrypted);
+}
+
+async function encryptOciClient(clientData, env) {
+  if (clientData.ociPrivateKeyB64) {
+    clientData.ociPrivateKeyEnc = await encryptValue(clientData.ociPrivateKeyB64, env);
+    delete clientData.ociPrivateKeyB64;
+    delete clientData.ociPrivateKey;
+  }
+  return clientData;
+}
+
+async function decryptOciClient(clientData, env) {
+  if (clientData.ociPrivateKeyEnc) {
+    clientData.ociPrivateKeyB64 = await decryptValue(clientData.ociPrivateKeyEnc, env) || '';
+    delete clientData.ociPrivateKeyEnc;
+  }
+  return clientData;
+}
+
 function cors(allowedOrigin) {
   return {
     'Access-Control-Allow-Origin': allowedOrigin || '*',
@@ -29,7 +87,7 @@ const securityHeaders = {
   'X-XSS-Protection': '1; mode=block',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api.groq.com https://openrouter.ai https://api.resend.com;"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api.groq.com https://openrouter.ai https://api.resend.com https://api.anthropic.com;"
 };
 
 function json(data, status = 200, corsHeaders = {}) {
@@ -137,6 +195,330 @@ vishwakarma_uptime_seconds ${Math.floor(uptime / 1000)}
   });
 }
 
+// ═══════════════════════════════════════════════════════════════
+// TERRAFORM SECURITY REVIEW ENGINE
+// ═══════════════════════════════════════════════════════════════
+
+const TERRAFORM_RULES = [
+  { id: 'hardcoded_secrets', name: 'Hardcoded Secrets', severity: 'critical', pattern: /password\s*=\s*["'][^"'\s]+["']|secret\s*=\s*["'][^"'\s]+["']|api_key\s*=\s*["'][^"'\s]+["']|access_key\s*=\s*["'][^"'\s]+["']/gi, message: 'Hardcoded secret detected. Use a secret manager like AWS Secrets Manager or Vault.', fix: 'Replace hardcoded value with a reference to a secret store (e.g., data.aws_secretsmanager_secret)' },
+  { id: 'public_s3_bucket', name: 'Public S3 Bucket', severity: 'critical', pattern: /acl\s*=\s*["']public-read["']|acl\s*=\s*["']public-read-write["']/gi, message: 'S3 bucket has public read/write ACL.', fix: 'Set acl = "private" and use bucket policies for controlled access' },
+  { id: 'open_security_group', name: 'Open Security Group', severity: 'critical', pattern: /cidr_blocks\s*=\s*\[?["']0\.0\.0\.0\/0["']\]?/gi, message: 'Security group allows traffic from 0.0.0.0/0 (any IP).', fix: 'Restrict CIDR blocks to specific IP ranges (e.g., ["10.0.0.0/8"])' },
+  { id: 'unencrypted_database', name: 'Unencrypted Database', severity: 'high', pattern: /storage_encrypted\s*=\s*false|encrypted\s*=\s*false/i, message: 'Database storage encryption is disabled.', fix: 'Set storage_encrypted = true or enable encryption at rest' },
+  { id: 'missing_encryption', name: 'Missing Volume Encryption', severity: 'high', pattern: /resource\s+"aws_ebs_volume|resource\s+"aws_instance[^}]+(?!encrypted)/gi, message: 'EBS volume or instance storage missing encryption.', fix: 'Add encrypted = true to the volume configuration' },
+  { id: 'oversized_instance', name: 'Oversized Instance (Cost)', severity: 'medium', pattern: /instance_type\s*=\s*["'](m5\.|m5a\.|c5\.|r5\.)([2-9]|[1-9][0-9])xlarge["']/gi, message: 'Large instance type detected — may be overprovisioned.', fix: 'Right-size based on actual usage. Consider starting with a smaller instance type' },
+  { id: 'weak_password_policy', name: 'Weak Password Policy', severity: 'medium', pattern: /minimum_password_length\s*=\s*[0-7]|require_numbers\s*=\s*false|require_symbols\s*=\s*false/i, message: 'Password policy is too weak.', fix: 'Set minimum_password_length >= 8, require_uppercase/lowercase/numbers/symbols = true' },
+  { id: 'public_rds_instance', name: 'Public RDS Instance', severity: 'high', pattern: /publicly_accessible\s*=\s*true/i, message: 'RDS instance is publicly accessible.', fix: 'Set publicly_accessible = false and use a VPN or SSH tunnel for access' },
+  { id: 'missing_audit_logging', name: 'Missing Audit Logging', severity: 'medium', pattern: /resource\s+"aws_s3_bucket[^}]+(?!logging)/gi, message: 'S3 bucket has no audit logging enabled.', fix: 'Enable S3 access logging or CloudTrail for audit trail' },
+  { id: 'missing_backup', name: 'Missing Backup Configuration', severity: 'medium', pattern: /resource\s+"aws_rds_cluster|resource\s+"aws_db_instance[^}]+(?!backup_retention_period)/gi, message: 'Database has no backup retention configured.', fix: 'Set backup_retention_period >= 7 days and preferred_backup_window' }
+];
+
+function terraformParse(content) {
+  const resources = [];
+  const resourceRegex = /resource\s+"([^"]+)"\s+"([^"]+)"\s*{([^}]*)}/gs;
+  let match;
+  while ((match = resourceRegex.exec(content)) !== null) {
+    resources.push({ type: match[1], name: match[2], block: match[3] });
+  }
+  const variables = [];
+  const variableRegex = /variable\s+"([^"]+)"\s*{([^}]*)}/gs;
+  while ((match = variableRegex.exec(content)) !== null) {
+    variables.push({ name: match[1], block: match[2] });
+  }
+  const providers = [];
+  const providerRegex = /provider\s+"([^"]+)"\s*{([^}]*)}/gs;
+  while ((match = providerRegex.exec(content)) !== null) {
+    providers.push({ name: match[1], block: match[2] });
+  }
+  const outputs = [];
+  const outputRegex = /output\s+"([^"]+)"\s*{([^}]*)}/gs;
+  while ((match = outputRegex.exec(content)) !== null) {
+    outputs.push({ name: match[1], block: match[2] });
+  }
+  const terraformBlock = content.match(/terraform\s*{([^}]*)}/s);
+  const terraformVersion = terraformBlock ? (terraformBlock[1].match(/required_version\s*=\s*["']([^"']+)["']/) || [])[1] : null;
+  return { resources, variables, providers, outputs, terraformVersion };
+}
+
+function terraformSecurityRules(content, parsed) {
+  const issues = [];
+  for (const rule of TERRAFORM_RULES) {
+    rule.pattern.lastIndex = 0;
+    const match = rule.pattern.exec(content);
+    if (match) {
+      const resourceName = parsed.resources.find(r => r.block && content.indexOf(r.block) >= match.index - (content.indexOf(r.block) || 0))?.name || 'unknown';
+      issues.push({
+        ruleId: rule.id,
+        resourceType: parsed.resources.find(r => r.block && content.indexOf(r.block) >= match.index - (content.indexOf(r.block) || 0))?.type || 'unknown',
+        resourceName,
+        severity: rule.severity,
+        message: rule.message,
+        fix: rule.fix,
+        line: content.substring(0, match.index).split('\n').length
+      });
+    }
+  }
+  return issues;
+}
+
+async function callClaudeForTerraform(fileContent, fileName, parsed, issues, env) {
+  const apiKey = env.CLAUDE_API_KEY;
+  if (!apiKey) return null;
+
+  const resourcesSummary = parsed.resources.map(r => `  - ${r.type}.${r.name}`).join('\n');
+  const issuesSummary = issues.map(i => `  - [${i.severity}] ${i.message} (${i.resourceType}.${i.resourceName})`).join('\n');
+
+  const prompt = `You are a Terraform security expert. Analyze this Terraform configuration and provide:
+1. Overall security assessment
+2. Cost optimization opportunities
+3. Best practice recommendations
+4. Business impact of each issue
+
+File: ${fileName}
+
+## Resources Detected
+${resourcesSummary || '  (none detected)'}
+
+## Issues Found by Rules Engine
+${issuesSummary || '  (none detected by automated rules)'}
+
+## Full File Content
+\`\`\`hcl
+${fileContent}
+\`\`\`
+
+Return your analysis as JSON with this structure:
+{
+  "summary": "Overall assessment paragraph",
+  "criticalIssues": <number>,
+  "highIssues": <number>,
+  "mediumIssues": <number>,
+  "warnings": <number>,
+  "recommendations": ["rec1", "rec2"],
+  "costOptimization": "Cost savings recommendation text",
+  "estimatedMonthlySavings": <number>,
+  "complianceFlags": ["GDPR", "SOC2", "PCI"] or []
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: env.CLAUDE_MODEL || 'claude-opus-4-6',
+        max_tokens: 1500,
+        temperature: 0.3,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    if (!res.ok) {
+      console.error('Claude API error:', res.status, await res.text());
+      return null;
+    }
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    return jsonMatch ? JSON.parse(jsonMatch[0]) : { summary: text, recommendations: [], costOptimization: '' };
+  } catch (e) {
+    console.error('Claude call failed:', e);
+    return null;
+  }
+}
+
+async function handleTerraformAnalyze(request, env, corsHeaders, j) {
+  try {
+    const body = await request.json();
+    const { fileContent, fileName } = body;
+    if (!fileContent) return errorJson('VALIDATION_ERROR', 'fileContent is required', {}, 400, corsHeaders);
+    if (!fileName) return errorJson('VALIDATION_ERROR', 'fileName is required', {}, 400, corsHeaders);
+
+    const user = await verifyAuth(request, env);
+    const userId = user?.id || user?.sub || 'anonymous';
+
+    const parsed = terraformParse(fileContent);
+    const issues = terraformSecurityRules(fileContent, parsed);
+    const criticalCount = issues.filter(i => i.severity === 'critical').length;
+    const highCount = issues.filter(i => i.severity === 'high').length;
+    const mediumCount = issues.filter(i => i.severity === 'medium').length;
+    const warningCount = issues.filter(i => i.severity === 'warning').length;
+
+    let claudeAnalysis = null;
+    if (env.CLAUDE_API_KEY) {
+      claudeAnalysis = await callClaudeForTerraform(fileContent, fileName, parsed, issues, env);
+    }
+
+    const estimatedSavings = claudeAnalysis?.estimatedMonthlySavings || null;
+    const costImpact = estimatedSavings ? (estimatedSavings > 500 ? 'high' : estimatedSavings > 100 ? 'medium' : 'low') : null;
+
+    const analysisResult = {
+      parsed: { resources: parsed.resources.length, variables: parsed.variables.length, providers: parsed.providers.length, outputs: parsed.outputs.length },
+      issues,
+      claude: claudeAnalysis || null,
+      timestamp: new Date().toISOString()
+    };
+
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && userId !== 'anonymous') {
+      const reviewResult = await pgQuery(env, 'terraform_reviews', {
+        method: 'POST',
+        body: {
+          user_id: userId,
+          file_name: fileName,
+          file_content: fileContent,
+          analysis_result: analysisResult,
+          issues_found: issues.length,
+          critical_count: criticalCount,
+          high_count: highCount,
+          medium_count: mediumCount,
+          warning_count: warningCount,
+          cost_impact: costImpact,
+          estimated_savings: estimatedSavings
+        },
+        single: true
+      });
+      if (reviewResult.ok) {
+        analysisResult.id = reviewResult.data?.id;
+      }
+      await pgQuery(env, 'terraform_usage', {
+        method: 'POST',
+        body: {
+          user_id: userId,
+          tokens_used: claudeAnalysis ? 1500 : 0,
+          cost: claudeAnalysis ? 0.03 : 0
+        }
+      });
+    }
+
+    return j({
+      success: true,
+      id: analysisResult.id,
+      fileName,
+      issues,
+      summary: claudeAnalysis?.summary || 'Automated rule analysis completed (Claude enhancement not available)',
+      criticalIssues: criticalCount,
+      highIssues: highCount,
+      mediumIssues: mediumCount,
+      warnings: warningCount,
+      recommendations: claudeAnalysis?.recommendations || issues.map(i => i.fix).filter(Boolean),
+      costOptimization: claudeAnalysis?.costOptimization || null,
+      estimatedSavings,
+      resourcesFound: parsed.resources.length
+    });
+  } catch (e) {
+    console.error('Terraform analyze error:', e);
+    return errorJson('INTERNAL_ERROR', 'Analysis failed: ' + e.message, {}, 500, corsHeaders);
+  }
+}
+
+async function handleTerraformListReviews(request, env, corsHeaders, j) {
+  try {
+    const user = await verifyAuth(request, env);
+    const userId = user?.id || user?.sub;
+    if (!userId) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+
+    const url = new URL(request.url);
+    const page = parseInt(url.searchParams.get('page')) || 1;
+    const limit = parseInt(url.searchParams.get('limit')) || 20;
+    const offset = (page - 1) * limit;
+
+    const result = await pgQuery(env, 'terraform_reviews', {
+      params: {
+        'user_id': `eq.${userId}`,
+        'order': 'created_at.desc',
+        'limit': String(limit),
+        'offset': String(offset),
+        'select': 'id,file_name,issues_found,critical_count,high_count,medium_count,cost_impact,estimated_savings,created_at'
+      }
+    });
+
+    const countResult = await pgQuery(env, 'terraform_reviews', {
+      params: { 'user_id': `eq.${userId}`, 'select': 'id' }
+    });
+
+    const total = countResult.ok && countResult.data && Array.isArray(countResult.data) ? countResult.data.length : 0;
+
+    return j({
+      reviews: result.ok ? result.data || [] : [],
+      total,
+      page,
+      limit
+    });
+  } catch (e) {
+    return errorJson('INTERNAL_ERROR', e.message, {}, 500, corsHeaders);
+  }
+}
+
+async function handleTerraformGetReview(request, env, corsHeaders, j, reviewId) {
+  try {
+    const user = await verifyAuth(request, env);
+    const userId = user?.id || user?.sub;
+    if (!userId) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+
+    const result = await pgQuery(env, 'terraform_reviews', {
+      params: { 'id': `eq.${reviewId}`, 'user_id': `eq.${userId}` },
+      single: true
+    });
+
+    if (!result.ok || !result.data) {
+      return errorJson('NOT_FOUND', 'Review not found', {}, 404, corsHeaders);
+    }
+    return j({ review: result.data });
+  } catch (e) {
+    return errorJson('INTERNAL_ERROR', e.message, {}, 500, corsHeaders);
+  }
+}
+
+async function handleTerraformDeleteReview(request, env, corsHeaders, j, reviewId) {
+  try {
+    const user = await verifyAuth(request, env);
+    const userId = user?.id || user?.sub;
+    if (!userId) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+
+    const result = await pgQuery(env, 'terraform_reviews', {
+      method: 'DELETE',
+      params: { 'id': `eq.${reviewId}`, 'user_id': `eq.${userId}` }
+    });
+    return j({ success: true, message: 'Review deleted' });
+  } catch (e) {
+    return errorJson('INTERNAL_ERROR', e.message, {}, 500, corsHeaders);
+  }
+}
+
+async function handleTerraformUsage(request, env, corsHeaders, j) {
+  try {
+    const user = await verifyAuth(request, env);
+    const userId = user?.id || user?.sub;
+    if (!userId) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
+
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    const result = await pgQuery(env, 'terraform_reviews', {
+      params: {
+        'user_id': `eq.${userId}`,
+        'created_at': `gte.${thisMonth}-01`,
+        'select': 'id'
+      }
+    });
+
+    const freeLimit = 5;
+    const used = result.ok && Array.isArray(result.data) ? result.data.length : 0;
+    const resetDate = new Date();
+    resetDate.setMonth(resetDate.getMonth() + 1, 1);
+    resetDate.setHours(0, 0, 0, 0);
+
+    return j({
+      used,
+      limit: freeLimit,
+      remaining: Math.max(0, freeLimit - used),
+      resetDate: resetDate.toISOString(),
+      percentage: Math.round((used / freeLimit) * 100)
+    });
+  } catch (e) {
+    return errorJson('INTERNAL_ERROR', e.message, {}, 500, corsHeaders);
+  }
+}
+
 function maskEmail(email) {
   if (!email) return '';
   const [localPart, domain] = email.split('@');
@@ -235,6 +617,7 @@ async function handleRestoreBackup(clientId, backupId, env, ctx, corsHeaders, j)
     ctx.waitUntil((async () => {
       try {
         if (client.vmPublicIp && client.ociTenancyOcid) {
+          await decryptOciClient(client, env);
           await triggerGitHubAction('restore-client', {
             clientId,
             backupKey: backupId,
@@ -1614,14 +1997,16 @@ async function verifyAuth(request, env) {
 }
 
 async function pgQuery(env, table, options = {}) {
-  const { method = 'GET', body, params, single } = options;
-  let url = `${env.SUPABASE_URL}/rest/v1/vishwakarma.${table}`;
+  const { method = 'GET', body, params, single, schema = 'vishwakarma' } = options;
+  let url = `${env.SUPABASE_URL}/rest/v1/${table}`;
   if (params) url += '?' + new URLSearchParams(params).toString();
   const headers = {
     'Content-Type': 'application/json',
     'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
     'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
     'Accept': 'application/json',
+    'Accept-Profile': schema,
+    'Content-Profile': schema,
   };
   if (single && method === 'GET') headers['Accept'] = 'application/vnd.pgrst.object+json';
   if (single && (method === 'POST' || method === 'PATCH')) headers['Prefer'] = 'return=representation';
@@ -1938,8 +2323,31 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
          });
        }
 
-       // ── DPDP Compliance API ────────────────────────────────────────────
-       if (path === '/api/dpdp/consent' && method === 'GET') {
+      // ── Terraform Security Review API ──────────────────────────────────
+      if (path === '/api/terraform/analyze' && method === 'POST') {
+        return handleTerraformAnalyze(request, env, corsHeaders, j);
+      }
+
+      if (path === '/api/terraform/reviews' && method === 'GET') {
+        return handleTerraformListReviews(request, env, corsHeaders, j);
+      }
+
+      if (method === 'GET' && path.match(/^\/api\/terraform\/reviews\/[^/]+$/)) {
+        const reviewId = path.split('/')[4];
+        return handleTerraformGetReview(request, env, corsHeaders, j, reviewId);
+      }
+
+      if (method === 'DELETE' && path.match(/^\/api\/terraform\/reviews\/[^/]+$/)) {
+        const reviewId = path.split('/')[4];
+        return handleTerraformDeleteReview(request, env, corsHeaders, j, reviewId);
+      }
+
+      if (path === '/api/terraform/usage' && method === 'GET') {
+        return handleTerraformUsage(request, env, corsHeaders, j);
+      }
+
+      // ── DPDP Compliance API ────────────────────────────────────────────
+      if (path === '/api/dpdp/consent' && method === 'GET') {
          return handleDPDPGetConsent(request, env, corsHeaders, j);
        }
 
@@ -2133,7 +2541,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         // Security: Remove internal OCI keys before serving to client portal
-        const { ociPrivateKeyB64, ociPrivateKey, ...safeClient } = client;
+        const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = client;
         return j(safeClient);
       }
 
@@ -2151,7 +2559,7 @@ vishwakarma_provisioning_duration_seconds_sum ${metrics.provisioningDurations.re
         if (token) {
           const tokenData = await env.RESOURCES.get(`portal-token:${token}`, 'json');
           if (tokenData && tokenData.clientId === clientId) {
-            const { ociPrivateKeyB64, ociPrivateKey, ...safeClient } = client;
+            const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = client;
             // Add existing portal token to the response so the UI knows it exists
             safeClient.portalToken = token;
             return j(safeClient);
@@ -2307,6 +2715,7 @@ if (path === '/api/provision' && method === 'POST') {
           updatedAt: new Date().toISOString(),
         };
 
+        await encryptOciClient(clientData, env);
         await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
         const index = await env.RESOURCES.get('clients_index', 'json') || [];
         if (!index.includes(clientId)) {
@@ -2427,6 +2836,7 @@ if (body.status === 'deployed') {
            return j({ success: true, status: 'destroyed' });
         }
 
+        await decryptOciClient(client, env);
         await env.RESOURCES.put(`client:${clientId}`, JSON.stringify({ ...client, status: 'destroying', updatedAt: new Date().toISOString() }));
         await triggerGitHubAction('destroy-client', {
           clientId,

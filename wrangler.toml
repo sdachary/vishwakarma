@@ -12,6 +12,12 @@ GITHUB_REPO       = "vishwakarma"
 PRIMARY_MODEL     = "google/gemini-2.0-flash-lite-preview-02-05:free"
 EMBEDDING_MODEL   = "@cf/baai/bge-base-en-v1.5"
 ADMIN_EMAIL       = "sdachary@gmail.com"
+CLAUDE_MODEL      = "claude-opus-4-6"
+# CLAUDE_API_KEY — set via: wrangler secret put CLAUDE_API_KEY
+# SUPABASE variables (needed for terraform review storage):
+# SUPABASE_URL — set via: wrangler secret put SUPABASE_URL
+# SUPABASE_ANON_KEY — set via: wrangler secret put SUPABASE_ANON_KEY
+# SUPABASE_SERVICE_ROLE_KEY — set via: wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 
 # ── KV Namespaces ─────────────────────────────────────────────────────────────
 [[kv_namespaces]]
@@ -30,7 +36,7 @@ binding = "AI"
 # Note: Preview env does NOT inherit from the top level in Wrangler
 [env.preview]
 pages_build_output_dir = "pages"
-vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5" }
+vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5", CLAUDE_MODEL = "claude-opus-4-6" }
 
 [[env.preview.kv_namespaces]]
 binding = "RESOURCES"
