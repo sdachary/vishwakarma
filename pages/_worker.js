@@ -260,8 +260,8 @@ function terraformSecurityRules(content, parsed) {
   return issues;
 }
 
-async function callClaudeForTerraform(fileContent, fileName, parsed, issues, env) {
-  const apiKey = env.CLAUDE_API_KEY;
+async function callClaudeForTerraform(fileContent, fileName, parsed, issues, env, userApiKey) {
+  const apiKey = userApiKey || env.CLAUDE_API_KEY;
   if (!apiKey) return null;
 
   const resourcesSummary = parsed.resources.map(r => `  - ${r.type}.${r.name}`).join('\n');
@@ -331,7 +331,7 @@ Return your analysis as JSON with this structure:
 async function handleTerraformAnalyze(request, env, corsHeaders, j) {
   try {
     const body = await request.json();
-    const { fileContent, fileName } = body;
+    const { fileContent, fileName, claudeApiKey } = body;
     if (!fileContent) return errorJson('VALIDATION_ERROR', 'fileContent is required', {}, 400, corsHeaders);
     if (!fileName) return errorJson('VALIDATION_ERROR', 'fileName is required', {}, 400, corsHeaders);
 
@@ -346,8 +346,8 @@ async function handleTerraformAnalyze(request, env, corsHeaders, j) {
     const warningCount = issues.filter(i => i.severity === 'warning').length;
 
     let claudeAnalysis = null;
-    if (env.CLAUDE_API_KEY) {
-      claudeAnalysis = await callClaudeForTerraform(fileContent, fileName, parsed, issues, env);
+    if (claudeApiKey || env.CLAUDE_API_KEY) {
+      claudeAnalysis = await callClaudeForTerraform(fileContent, fileName, parsed, issues, env, claudeApiKey);
     }
 
     const estimatedSavings = claudeAnalysis?.estimatedMonthlySavings || null;
