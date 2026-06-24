@@ -7,11 +7,29 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/shared/styles.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
 <script src="/shared/theme.js"></script>
 <style>
 
 /* ── DESIGN TOKENS ── */
 :root { --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; }
+
+/* ── COMMAND PALETTE ── */
+.palette-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 1000; display: flex; align-items: flex-start; justify-content: center; padding-top: 15vh; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.palette-overlay.open { opacity: 1; pointer-events: all; }
+.palette { width: 560px; max-width: 90vw; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; transform: translateY(-20px) scale(0.97); transition: transform 0.25s cubic-bezier(0.16,1,0.3,1); }
+.palette-overlay.open .palette { transform: translateY(0) scale(1); }
+.palette-input { width: 100%; padding: 16px 20px; border: none; background: transparent; color: var(--ink); font-size: 16px; font-family: var(--sans); outline: none; border-bottom: 1px solid var(--border); }
+.palette-input::placeholder { color: var(--ink4); }
+.palette-results { max-height: 320px; overflow-y: auto; padding: 8px; }
+.palette-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; cursor: pointer; color: var(--ink2); font-size: 14px; transition: background 0.1s; }
+.palette-item:hover, .palette-item.active { background: var(--surface2); color: var(--ink); }
+.palette-item .icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.palette-item .shortcut { margin-left: auto; font-size: 11px; font-family: var(--mono); color: var(--ink4); background: var(--bg); padding: 2px 8px; border-radius: 4px; }
+.palette-empty { padding: 24px; text-align: center; color: var(--ink4); font-size: 13px; }
+.palette-footer { padding: 8px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--ink4); display: flex; gap: 16px; }
+.palette-footer kbd { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 10px; border: 1px solid var(--border); }
 
 /* ── INFINITE GRID ── */
 body::before {
@@ -390,6 +408,30 @@ tbody td { padding: 16px 24px; font-size: 13.5px; color: var(--ink2); }
   .topbar { padding-left: 56px; }
   .stats-row { grid-template-columns: 1fr; }
   .table-wrap { border-radius: 0; border-left: none; border-right: none; }
+  .page { padding: 16px !important; }
+  .table-header { flex-direction: column; align-items: flex-start !important; gap: 8px; }
+  #clientSearch { width: 100% !important; }
+  table { font-size: 12px; }
+  thead th, tbody td { padding: 10px 12px !important; }
+  .stat-card { padding: 16px !important; }
+  .stat-value { font-size: 22px !important; }
+  .modal { width: 100% !important; max-height: 100vh !important; border-radius: 0 !important; }
+  .modal-overlay { align-items: flex-end !important; }
+  .drawer { width: 100% !important; }
+  .topbar { padding-left: 56px; padding-right: 12px; }
+  .topbar-title { font-size: 12px; }
+}
+
+@media (max-width: 600px) {
+  .stats-row { gap: 12px; }
+  .table-header { padding: 12px 16px !important; }
+  thead th, tbody td { padding: 8px 10px !important; font-size: 11px; }
+  .stat-card .stat-label { font-size: 10px; }
+  .stat-value { font-size: 18px !important; }
+  .form-group { margin-bottom: 12px; }
+  #terraform-view .stat-card { padding: 12px !important; }
+  #terraform-view .stat-value { font-size: 16px !important; }
+  .btn { padding: 8px 14px; font-size: 12px; }
 }
 
 /* ── SKELETON LOADING ── */
@@ -636,8 +678,9 @@ h1, h2, h3, .table-title, .logo { font-family: 'DM Sans', sans-serif; font-weigh
                 <input type="text" id="ssh-user" placeholder="ubuntu" value="ubuntu" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--ink);">
               </div>
               <div style="margin-bottom:16px;">
-                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">SSH Key File</label>
-                <input type="file" id="ssh-keyfile" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px); color:var(--ink);">
+                <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">SSH Private Key</label>
+                <input type="file" id="ssh-keyfile" accept=".pem,.key,.id_rsa,.id_ed25519,id_ecdsa" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:6px); color:var(--ink);" onchange="previewSSHKey(this)">
+                <div id="ssh-key-preview" style="margin-top:8px; display:none;"></div>
               </div>
               <button class="btn btn-primary" onclick="genSSH()" style="width:100%;">⬇️ Generate SSH Script</button>
               <div id="ssh-status" style="margin-top:12px; padding:12px; background:var(--surface2); border-radius:6px; font-size:12px; color:var(--ink3); display:none;"></div>
@@ -717,7 +760,8 @@ h1, h2, h3, .table-title, .logo { font-family: 'DM Sans', sans-serif; font-weigh
               </div>
               <div style="margin-bottom:16px;">
                 <label style="display:block; font-size:12px; color:var(--ink3); margin-bottom:6px;">Terraform Configuration</label>
-                <textarea id="tf-content" class="form-input" style="min-height:200px; font-family:var(--mono); font-size:12px; width:100%; padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--ink); resize:vertical;">resource "aws_s3_bucket" "example" {
+                <div id="tf-editor-wrap" style="border:1px solid var(--border); border-radius:8px; overflow:hidden;"></div>
+                <textarea id="tf-content" style="display:none;">resource "aws_s3_bucket" "example" {
   bucket = "my-app-data"
   acl    = "public-read"
 }
@@ -985,6 +1029,19 @@ resource "aws_db_instance" "default" {
 
 <div class="notif" id="notif"></div>
 
+<!-- COMMAND PALETTE -->
+<div class="palette-overlay" id="paletteOverlay" onclick="closePalette()">
+  <div class="palette" onclick="event.stopPropagation()">
+    <input class="palette-input" id="paletteInput" placeholder="Search views, actions..." oninput="filterPalette(this.value)">
+    <div class="palette-results" id="paletteResults"></div>
+    <div class="palette-footer">
+      <span><kbd>↑↓</kbd> Navigate</span>
+      <span><kbd>↵</kbd> Open</span>
+      <span><kbd>esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
 <script>
 const WORKER = window.location.origin;
 let clients = [];
@@ -1047,11 +1104,65 @@ function closeMobileNav() {
   document.body.style.overflow = '';
 }
 
+// ── COMMAND PALETTE ──
+const paletteItems = [
+  { label: 'Dashboard', view: 'infra', icon: '▦', shortcut: '1' },
+  { label: 'SSH Setup', view: 'ssh', icon: '◎', shortcut: '2' },
+  { label: 'Test Connection', view: 'test', icon: '✓', shortcut: '3' },
+  { label: 'Terraform Review', view: 'terraform', icon: '🛡', shortcut: '4' },
+  { label: 'New Provision', action: 'provision', icon: '+' },
+  { label: 'Guide', action: 'guide', icon: '?' },
+  { label: 'Toggle Theme', action: 'theme', icon: '☾' }
+];
+let paletteIndex = 0;
+
+function openPalette() {
+  document.getElementById('paletteOverlay').classList.add('open');
+  document.getElementById('paletteResults').innerHTML = paletteItems.map((p, i) =>
+    `<div class="palette-item${i === 0 ? ' active' : ''}" data-index="${i}" onclick="execPalette(${i})">
+      <span class="icon">${p.icon}</span>${p.label}
+      ${p.shortcut ? `<span class="shortcut">${p.shortcut}</span>` : ''}
+    </div>`
+  ).join('');
+  paletteIndex = 0;
+  setTimeout(() => document.getElementById('paletteInput').focus(), 100);
+}
+function closePalette() { document.getElementById('paletteOverlay').classList.remove('open'); }
+function execPalette(idx) {
+  const item = paletteItems[idx];
+  if (!item) return;
+  closePalette();
+  if (item.view) switchView(item.view);
+  else if (item.action === 'provision') openProvisionModal();
+  else if (item.action === 'guide') openGuideModal();
+  else if (item.action === 'theme') toggleTheme();
+}
+function filterPalette(q) {
+  const lower = q.toLowerCase();
+  const filtered = paletteItems.filter(p => p.label.toLowerCase().includes(lower));
+  const container = document.getElementById('paletteResults');
+  if (!filtered.length) { container.innerHTML = '<div class="palette-empty">No results</div>'; return; }
+  container.innerHTML = filtered.map((p, i) =>
+    `<div class="palette-item${i === 0 ? ' active' : ''}" data-index="${paletteItems.indexOf(p)}" onclick="execPalette(${paletteItems.indexOf(p)})">
+      <span class="icon">${p.icon}</span>${p.label}
+      ${p.shortcut ? `<span class="shortcut">${p.shortcut}</span>` : ''}
+    </div>`
+  ).join('');
+  paletteIndex = paletteItems.indexOf(filtered[0]);
+}
+// Keyboard nav inside palette
+document.getElementById('paletteInput')?.addEventListener('keydown', (e) => {
+  const items = document.querySelectorAll('.palette-item');
+  if (e.key === 'ArrowDown') { e.preventDefault(); paletteIndex = (paletteIndex + 1) % paletteItems.length; items.forEach((el, i) => el.classList.toggle('active', i === paletteIndex)); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length; items.forEach((el, i) => el.classList.toggle('active', i === paletteIndex)); }
+  if (e.key === 'Enter') { e.preventDefault(); execPalette(paletteIndex); }
+});
+
 // ── KEYBOARD SHORTCUTS ──
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
-  if (k === '?' && !e.shiftKey) return;
+  if ((e.metaKey || e.ctrlKey) && k === 'k') { e.preventDefault(); openPalette(); return; }
   if (k === '?' && e.shiftKey) { e.preventDefault(); openGuideModal(); return; }
   if (k === 'n') { e.preventDefault(); openProvisionModal(); return; }
   if (k === '1') { e.preventDefault(); switchView('infra'); return; }
@@ -1337,6 +1448,39 @@ function clearAllErrors() {
   document.querySelectorAll('.form-input.error').forEach(el => clearFieldError(el));
 }
 
+// ── PROVISION POLLING ──
+let provisionPollTimers = {};
+function pollProvisionStatus(name) {
+  let attempts = 0;
+  const maxAttempts = 60;
+  const clientName = name || 'new client';
+  showNotif(`⏳ Provisioning ${clientName}...`);
+  function poll() {
+    fetch(`${WORKER}/api/clients`).then(r => r.json()).then(d => {
+      clients = d.clients || [];
+      renderStats();
+      renderTable();
+      const match = clients.find(c => c.companyName === name || c.email === name);
+      if (match && (match.status === 'deployed' || match.status === 'failed')) {
+        showNotif(match.status === 'deployed' ? `✅ ${clientName} deployed!` : `❌ ${clientName} failed`, match.status === 'failed');
+        if (provisionPollTimers[name]) { clearInterval(provisionPollTimers[name]); delete provisionPollTimers[name]; }
+        return;
+      }
+      if (++attempts >= maxAttempts) {
+        showNotif('Provision status unknown — check dashboard', true);
+        if (provisionPollTimers[name]) { clearInterval(provisionPollTimers[name]); delete provisionPollTimers[name]; }
+      }
+    }).catch(() => {
+      if (++attempts >= maxAttempts && provisionPollTimers[name]) {
+        clearInterval(provisionPollTimers[name]);
+        delete provisionPollTimers[name];
+      }
+    });
+  }
+  provisionPollTimers[name] = setInterval(poll, 5000);
+  poll();
+}
+
 async function submitProvision() {
   clearAllErrors();
   
@@ -1387,6 +1531,7 @@ async function submitProvision() {
       showNotif('Provisioning started!');
       closeProvisionModal();
       loadClients();
+      pollProvisionStatus(payload.companyName || payload.email);
     } else {
       const d = await res.json();
       showNotif(d.error || 'Failed', true);
@@ -1496,6 +1641,7 @@ function toggleTheme() {
   const btn = document.getElementById('themeBtn');
   btn.textContent = isDark ? '☀' : '☾';
   try { localStorage.setItem('vishwakarma-theme', isDark ? 'dark' : 'light'); } catch (_) {}
+  if (tfEditor) tfEditor.setOption('theme', isDark ? 'dracula' : 'default');
 }
 
 (function() {
@@ -1507,6 +1653,36 @@ function toggleTheme() {
 })();
 
 // ── SSH SETUP ──
+async function previewSSHKey(input) {
+  const preview = document.getElementById('ssh-key-preview');
+  if (!input.files.length) { preview.style.display = 'none'; return; }
+  const file = input.files[0];
+  const text = await file.text();
+  const firstLine = text.trim().split('\n')[0] || '';
+  let type = 'Unknown';
+  if (firstLine.includes('BEGIN RSA PRIVATE KEY')) type = 'RSA';
+  else if (firstLine.includes('BEGIN OPENSSH PRIVATE KEY')) type = 'ED25519/OpenSSH';
+  else if (firstLine.includes('BEGIN EC PRIVATE KEY')) type = 'ECDSA';
+  else if (firstLine.includes('BEGIN PRIVATE KEY')) type = 'PKCS#8';
+
+  let fingerprint = '';
+  try {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(text.trim());
+    const hash = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hash));
+    fingerprint = hashArray.map(b => b.toString(16).padStart(2, '0')).join(':');
+  } catch (_) { fingerprint = 'Could not compute'; }
+
+  preview.innerHTML = `
+    <div style="padding:10px 12px; background:var(--surface2); border-radius:6px; font-size:11px; font-family:var(--mono);">
+      <div><strong style="color:var(--ink);">${file.name}</strong> <span style="color:var(--ink4);">(${(file.size / 1024).toFixed(1)} KB)</span></div>
+      <div style="color:var(--ink3); margin-top:4px;">Type: <strong style="color:var(--cyan);">${type}</strong></div>
+      <div style="color:var(--ink4); margin-top:2px; word-break:break-all;">SHA256: ${fingerprint.slice(0, 59)}…</div>
+    </div>`;
+  preview.style.display = 'block';
+}
+
 function genSSH() {
   const alias = document.getElementById('ssh-alias').value.trim();
   const ip = document.getElementById('ssh-ip').value.trim();
@@ -1653,6 +1829,34 @@ async function loadTerraformReviews() {
   } catch (e) { console.warn('Reviews load failed:', e); if (skel) skel.style.display = 'none'; }
 }
 
+// ── CODE EDITOR (CodeMirror) ──
+let tfEditor = null;
+function initTfEditor() {
+  const wrap = document.getElementById('tf-editor-wrap');
+  const ta = document.getElementById('tf-content');
+  if (!wrap || !ta || tfEditor) return;
+  if (typeof CodeMirror === 'undefined') { setTimeout(initTfEditor, 200); return; }
+  const isDark = document.documentElement.classList.contains('dark');
+  tfEditor = CodeMirror(wrap, {
+    value: ta.value,
+    mode: 'hcl',
+    theme: isDark ? 'dracula' : 'default',
+    lineNumbers: true,
+    indentUnit: 2,
+    tabSize: 2,
+    lineWrapping: true,
+    autoCloseBrackets: true,
+    viewportMargin: Infinity,
+    extraKeys: { 'Ctrl-Space': 'autocomplete' }
+  });
+  tfEditor.setSize(null, 280);
+}
+function getTfContent() { return tfEditor ? tfEditor.getValue() : document.getElementById('tf-content').value; }
+function setTfContent(v) { if (tfEditor) tfEditor.setValue(v); document.getElementById('tf-content').value = v; }
+// Init on first terraform view
+const _origSwitch = switchView;
+switchView = function(view, skip) { _origSwitch(view, skip); if (view === 'terraform' && !tfEditor) setTimeout(initTfEditor, 100); };
+
 // ── DROPZONE ──
 (function() {
   const dz = document.getElementById('tf-dropzone');
@@ -1668,7 +1872,7 @@ async function loadTerraformReviews() {
       const file = e.dataTransfer.files[0];
       if (file.name.endsWith('.tf') || file.name.endsWith('.tfvars')) {
         const reader = new FileReader();
-        reader.onload = () => { document.getElementById('tf-content').value = reader.result; };
+        reader.onload = () => { setTfContent(reader.result); };
         reader.readAsText(file);
       }
     }
@@ -1682,7 +1886,7 @@ function toggleTfKeyVis() {
 
 function clearTfResults() {
   document.getElementById('tf-results').style.display = 'none';
-  document.getElementById('tf-content').value = '';
+  setTfContent('');
   document.getElementById('tf-analyze-btn').disabled = false;
   document.getElementById('tf-analyze-btn').textContent = '🔍 Run Analysis';
   document.getElementById('tf-status').textContent = 'Paste Terraform code and click Analyze';
@@ -1696,16 +1900,15 @@ function restoreTfClaudeKey() {
 }
 
 async function runTerraformReview() {
-  const content = document.getElementById('tf-content').value.trim();
+  let fileContent = getTfContent().trim();
   const fileInput = document.getElementById('tf-file-input');
-  let fileContent = content;
   let fileName = 'main.tf';
 
   if (fileInput.files.length > 0) {
     const file = fileInput.files[0];
     fileName = file.name;
     fileContent = await file.text();
-    document.getElementById('tf-content').value = fileContent;
+    setTfContent(fileContent);
   }
 
   if (!fileContent) {
@@ -1807,9 +2010,9 @@ function displayTfResults(data) {
 }
 
 loadClients();
-setInterval(() => {
-    loadClients();
-}, 15000);
+setInterval(() => { loadClients(); }, 15000);
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/hcl/hcl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
 </body>
-</html>
