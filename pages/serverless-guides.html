@@ -1,162 +1,162 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Cloud Setup Guide — Vishwakarma</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Your Cloud Setup Guide — Vishwakarma</title>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <style>
-    body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.6; padding: 40px 20px; }
-    .container { max-width: 680px; margin: 0 auto; }
-    
-    .header { text-align: center; margin-bottom: 40px; }
-    .logo { width: 48px; height: 48px; background: var(--ink); border-radius: var(--radius); display: inline-flex; align-items: center; justify-content: center; color: var(--gold); font-size: 24px; margin-bottom: 16px; }
-    h1 { font-family: var(--serif); font-size: 28px; font-weight: 500; margin-bottom: 8px; }
-    .subtitle { color: var(--ink3); font-size: 15px; }
-    
-    .actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--inner-radius); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; }
-    .btn-primary { background: var(--ink); color: var(--white); }
-    .btn-outline { background: var(--white); color: var(--ink); border: 1px solid var(--border); }
-    .btn:hover { transform: translateY(-2px); box-shadow: var(--sh1); }
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+ <style>
+ body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.6; padding: 40px 20px; }
+ .container { max-width: 680px; margin: 0 auto; }
+ 
+ .header { text-align: center; margin-bottom: 40px; }
+ .logo { width: 48px; height: 48px; background: var(--ink); border-radius: var(--radius); display: inline-flex; align-items: center; justify-content: center; color: var(--teal); font-size: 24px; margin-bottom: 16px; }
+ h1 { font-family: var(--sans); font-size: 28px; font-weight: 500; margin-bottom: 8px; }
+ .subtitle { color: var(--ink3); font-size: 15px; }
+ 
+ .actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap; }
+ .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--inner-radius); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; }
+ .btn-primary { background: var(--ink); color: var(--white); }
+ .btn-outline { background: var(--white); color: var(--ink); border: 1px solid var(--border); }
+ .btn:hover { transform: translateY(-2px); box-shadow: var(--sh1); }
 
-    .guide-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
-    .guide-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
-    .guide-card ol { margin-left: 20px; color: var(--ink2); font-size: 14px; }
-    .guide-card li { margin-bottom: 10px; }
-    .guide-card code { background: var(--bg); padding: 2px 8px; border-radius: 4px; font-family: var(--mono); font-size: 13px; }
-    
-    .credentials-box { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; text-align: center; }
-    .credentials-box h2 { font-size: 16px; margin-bottom: 16px; }
-    
-    .footer { text-align: center; margin-top: 40px; color: var(--ink3); font-size: 13px; }
-    
-    @media print {
-      .actions, .btn, nav, .footer { display: none !important; }
-      .container { max-width: 100%; padding: 20px; box-shadow: none; }
-      body { background: white; }
-    }
-  </style>
+ .guide-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+ .guide-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+ .guide-card ol { margin-left: 20px; color: var(--ink2); font-size: 14px; }
+ .guide-card li { margin-bottom: 10px; }
+ .guide-card code { background: var(--bg); padding: 2px 8px; border-radius: 4px; font-family: var(--mono); font-size: 13px; }
+ 
+ .credentials-box { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; text-align: center; }
+ .credentials-box h2 { font-size: 16px; margin-bottom: 16px; }
+ 
+ .footer { text-align: center; margin-top: 40px; color: var(--ink3); font-size: 13px; }
+ 
+ @media print {
+ .actions, .btn, nav, .footer { display: none !important; }
+ .container { max-width: 100%; padding: 20px; box-shadow: none; }
+ body { background: white; }
+ }
+ </style>
 </head>
 <body>
-  <div class="container" id="guide-content">
-    <div class="header">
-      <div class="logo">☁</div>
-      <h1>Your Cloud Setup Guide</h1>
-      <p class="subtitle">Vishwakarma — Free Services</p>
-    </div>
+ <div class="container" id="guide-content">
+ <div class="header">
+ <div class="logo">☁</div>
+ <h1>Your Cloud Setup Guide</h1>
+ <p class="subtitle">Vishwakarma — Free Services</p>
+ </div>
 
-    <div class="actions">
-      <button class="btn btn-primary" onclick="downloadPDF()">📥 Download as PDF</button>
-      <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
-    </div>
+ <div class="actions">
+ <button class="btn btn-primary" onclick="downloadPDF()">📥 Download as PDF</button>
+ <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
+ </div>
 
-    <!-- Tailscale -->
-    <div class="guide-card">
-      <h2>🔒 Tailscale — Remote Access VPN</h2>
-      <ol>
-        <li>Download <strong>Tailscale</strong> app on your devices (phone, laptop)</li>
-        <li>Open the app and <strong>Sign in</strong> with your email</li>
-        <li>That's it! Your devices will appear in the app</li>
-        <li>To access a device: Open Tailscale → Tap the device → Connect</li>
-      </ol>
-      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📱 Get app: <a href="https://tailscale.com/download" target="_blank">tailscale.com/download</a></p>
-    </div>
+ <!-- Tailscale -->
+ <div class="guide-card">
+ <h2>🔒 Tailscale — Remote Access VPN</h2>
+ <ol>
+ <li>Download <strong>Tailscale</strong> app on your devices (phone, laptop)</li>
+ <li>Open the app and <strong>Sign in</strong> with your email</li>
+ <li>That's it! Your devices will appear in the app</li>
+ <li>To access a device: Open Tailscale → Tap the device → Connect</li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📱 Get app: <a href="https://tailscale.com/download" target="_blank">tailscale.com/download</a></p>
+ </div>
 
-    <!-- Bitwarden -->
-    <div class="guide-card">
-      <h2>🔐 Bitwarden — Password Manager</h2>
-      <ol>
-        <li>Go to <a href="https://bitwarden.com" target="_blank">bitwarden.com</a> → Click <strong>Create Account</strong></li>
-        <li>Enter your email and create a master password</li>
-        <li>Download <strong>Bitwarden app</strong> on your phone/browser</li>
-        <li>Sign in — your passwords sync automatically!</li>
-      </ol>
-      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">💻 Free for unlimited devices</p>
-    </div>
+ <!-- Bitwarden -->
+ <div class="guide-card">
+ <h2>🔐 Bitwarden — Password Manager</h2>
+ <ol>
+ <li>Go to <a href="https://bitwarden.com" target="_blank">bitwarden.com</a> → Click <strong>Create Account</strong></li>
+ <li>Enter your email and create a master password</li>
+ <li>Download <strong>Bitwarden app</strong> on your phone/browser</li>
+ <li>Sign in — your passwords sync automatically!</li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">💻 Free for unlimited devices</p>
+ </div>
 
-    <!-- NextDNS -->
-    <div class="guide-card">
-      <h2>🛡️ NextDNS — Ad Blocking</h2>
-      <ol>
-        <li>Log in to your <strong>router admin panel</strong> (usually <code>192.168.1.1</code>)</li>
-        <li>Find <strong>DNS settings</strong> (under Internet or Network)</li>
-        <li>Select <strong>Use custom DNS servers</strong></li>
-        <li>Enter these IPs: <code>45.90.112.27</code> and <code>176.58.119.104</code></li>
-        <li><strong>Save</strong> and restart router if needed</li>
-      </ol>
-      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">✅ All devices on your network now block ads!</p>
-    </div>
+ <!-- NextDNS -->
+ <div class="guide-card">
+ <h2>🛡️ NextDNS — Ad Blocking</h2>
+ <ol>
+ <li>Log in to your <strong>router admin panel</strong> (usually <code>192.168.1.1</code>)</li>
+ <li>Find <strong>DNS settings</strong> (under Internet or Network)</li>
+ <li>Select <strong>Use custom DNS servers</strong></li>
+ <li>Enter these IPs: <code>45.90.112.27</code> and <code>176.58.119.104</code></li>
+ <li><strong>Save</strong> and restart router if needed</li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">✅ All devices on your network now block ads!</p>
+ </div>
 
-    <!-- Cloudflare DNS -->
-    <div class="guide-card">
-      <h2>🛡️ Cloudflare DNS — Ad & Malware Blocking</h2>
-      <ol>
-        <li>Log in to your <strong>router admin panel</strong></li>
-        <li>Find <strong>DNS settings</strong></li>
-        <li>Select <strong>Use custom DNS servers</strong></li>
-        <li>Enter: <code>172.64.36.1</code> and <code>172.64.36.2</code></li>
-        <li><strong>Save</strong></li>
-      </ol>
-      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">✅ No account needed, unlimited queries!</p>
-    </div>
+ <!-- Cloudflare DNS -->
+ <div class="guide-card">
+ <h2>🛡️ Cloudflare DNS — Ad & Malware Blocking</h2>
+ <ol>
+ <li>Log in to your <strong>router admin panel</strong></li>
+ <li>Find <strong>DNS settings</strong></li>
+ <li>Select <strong>Use custom DNS servers</strong></li>
+ <li>Enter: <code>172.64.36.1</code> and <code>172.64.36.2</code></li>
+ <li><strong>Save</strong></li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">✅ No account needed, unlimited queries!</p>
+ </div>
 
-    <!-- UptimeRobot -->
-    <div class="guide-card">
-      <h2>📡 UptimeRobot — Website Monitoring</h2>
-      <ol>
-        <li>Go to <a href="https://uptimerobot.com" target="_blank">uptimerobot.com</a> → <strong>Sign Up</strong> (free)</li>
-        <li>Click <strong>Add New Monitor</strong></li>
-        <li>Enter your website URL</li>
-        <li>Select <strong>HTTP(s)</strong> as monitor type</li>
-        <li><strong>Create Monitor</strong></li>
-      </ol>
-      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📧 You'll get email alerts if your site goes down!</p>
-    </div>
+ <!-- UptimeRobot -->
+ <div class="guide-card">
+ <h2>📡 UptimeRobot — Website Monitoring</h2>
+ <ol>
+ <li>Go to <a href="https://uptimerobot.com" target="_blank">uptimerobot.com</a> → <strong>Sign Up</strong> (free)</li>
+ <li>Click <strong>Add New Monitor</strong></li>
+ <li>Enter your website URL</li>
+ <li>Select <strong>HTTP(s)</strong> as monitor type</li>
+ <li><strong>Create Monitor</strong></li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📧 You'll get email alerts if your site goes down!</p>
+ </div>
 
-    <!-- SyncThing -->
-    <div class="guide-card">
-      <h2>🔄 SyncThing — File Sync</h2>
-      <ol>
-        <li>Install <strong>SyncThing</strong> on your devices</li>
-        <li>Open app on <strong>Device A</strong></li>
-        <li>Click <strong>Add Device</strong> → Scan QR code from Device B</li>
-        <li>On Device A: Click <strong>Add Folder</strong> → Select folder → Choose Device B</li>
-      </ol>
-      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📁 Files sync directly between your devices!</p>
-    </div>
+ <!-- SyncThing -->
+ <div class="guide-card">
+ <h2>🔄 SyncThing — File Sync</h2>
+ <ol>
+ <li>Install <strong>SyncThing</strong> on your devices</li>
+ <li>Open app on <strong>Device A</strong></li>
+ <li>Click <strong>Add Device</strong> → Scan QR code from Device B</li>
+ <li>On Device A: Click <strong>Add Folder</strong> → Select folder → Choose Device B</li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📁 Files sync directly between your devices!</p>
+ </div>
 
-    <div class="credentials-box" id="creds-section">
-      <h2>🔑 Your Credentials</h2>
-      <p>Your login details were sent to your email.</p>
-      <p style="margin-top:8px;font-size:13px;color:var(--ink3)">Or access them here:</p>
-      <a href="/credential-portal.html" class="btn btn-primary" style="margin-top:16px">🔐 View Credentials</a>
-    </div>
+ <div class="credentials-box" id="creds-section">
+ <h2>🔑 Your Credentials</h2>
+ <p>Your login details were sent to your email.</p>
+ <p style="margin-top:8px;font-size:13px;color:var(--ink3)">Or access them here:</p>
+ <a href="/credential-portal.html" class="btn btn-primary" style="margin-top:16px">🔐 View Credentials</a>
+ </div>
 
-    <div class="footer">
-      <p>© 2026 Vishwakarma — Need help? Reply to your welcome email.</p>
-    </div>
-  </div>
+ <div class="footer">
+ <p>© 2026 Vishwakarma — Need help? Reply to your welcome email.</p>
+ </div>
+ </div>
 
-  <script>
-    const params = new URLSearchParams(window.location.search);
-    const services = params.get('services')?.split(',') || [];
+ <script>
+ const params = new URLSearchParams(window.location.search);
+ const services = params.get('services')?.split(',') || [];
 
-    document.addEventListener('DOMContentLoaded', () => {
-      if (services.length > 0) {
-        document.querySelectorAll('.guide-card').forEach(card => {
-          const title = card.querySelector('h2').textContent.toLowerCase();
-          const match = services.some(s => title.includes(s.toLowerCase()));
-          card.style.display = match ? '' : 'none';
-        });
-      }
-    });
+ document.addEventListener('DOMContentLoaded', () => {
+ if (services.length > 0) {
+ document.querySelectorAll('.guide-card').forEach(card => {
+ const title = card.querySelector('h2').textContent.toLowerCase();
+ const match = services.some(s => title.includes(s.toLowerCase()));
+ card.style.display = match ? '' : 'none';
+ });
+ }
+ });
 
-    function downloadPDF() {
-      html2pdf().from(document.getElementById('guide-content')).save('vishwakarma-guide.pdf');
-    }
-  </script>
+ function downloadPDF() {
+ html2pdf().from(document.getElementById('guide-content')).save('vishwakarma-guide.pdf');
+ }
+ </script>
 </body>
 </html>

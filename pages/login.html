@@ -1,331 +1,331 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login — Vishwakarma</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/styles.css">
-  <style>
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .container {
-      background: var(--white);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--sh2);
-      max-width: 400px;
-      width: 100%;
-      padding: 40px;
-    }
-    .logo {
-      text-align: center;
-      margin-bottom: 32px;
-    }
-    .logo h1 {
-      font-family: var(--serif);
-      font-size: 28px;
-      font-weight: 500;
-      color: var(--ink);
-    }
-    .logo span { color: var(--gold); }
-    .form-group { margin-bottom: 20px; }
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink2);
-      margin-bottom: 6px;
-    }
-    input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid var(--border2);
-      border-radius: var(--inner-radius);
-      font-size: 14px;
-      transition: border-color 0.2s;
-      background: var(--white);
-      color: var(--ink);
-    }
-    input:focus {
-      outline: none;
-      border-color: var(--gold);
-    }
-    .btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: var(--inner-radius);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .btn-primary {
-      background: var(--ink);
-      color: var(--white);
-    }
-    .btn-primary:hover { background: var(--ink2); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-secondary {
-      background: transparent;
-      color: var(--ink3);
-      margin-top: 12px;
-    }
-    .loading {
-      text-align: center;
-      margin-top: 12px;
-      color: var(--ink3);
-      font-size: 13px;
-    }
-    .subtitle {
-      text-align: center;
-      color: var(--ink3);
-      font-size: 14px;
-      margin-top: 8px;
-    }
-    .error {
-      background: #faf0ef;
-      border: 1px solid rgba(154,32,26,.2);
-      color: var(--red);
-      padding: 12px;
-      border-radius: var(--inner-radius);
-      font-size: 13px;
-      margin-bottom: 16px;
-      display: none;
-    }
-    .links {
-      text-align: center;
-      margin-top: 20px;
-      font-size: 13px;
-      color: var(--ink3);
-    }
-    .links a { color: var(--gold); text-decoration: none; cursor: pointer; }
-    .toggle-link { color: var(--gold); text-decoration: none; cursor: pointer; font-weight: 600; }
-    .toggle-link:hover { text-decoration: underline; }
-    .hidden { display: none; }
-    .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
-    .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
-  </style>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Login — Vishwakarma</title>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="/shared/styles.css">
+ <style>
+ body {
+ font-family: var(--sans);
+ background: var(--bg);
+ color: var(--ink);
+ min-height: 100vh;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ padding: 20px;
+ }
+ .container {
+ background: var(--white);
+ border: 1px solid var(--border);
+ border-radius: var(--radius);
+ box-shadow: var(--sh2);
+ max-width: 400px;
+ width: 100%;
+ padding: 40px;
+ }
+ .logo {
+ text-align: center;
+ margin-bottom: 32px;
+ }
+ .logo h1 {
+ font-family: var(--sans);
+ font-size: 28px;
+ font-weight: 500;
+ color: var(--ink);
+ }
+ .logo span { color: var(--teal); }
+ .form-group { margin-bottom: 20px; }
+ label {
+ display: block;
+ font-size: 13px;
+ font-weight: 600;
+ color: var(--ink2);
+ margin-bottom: 6px;
+ }
+ input {
+ width: 100%;
+ padding: 12px;
+ border: 1px solid var(--border2);
+ border-radius: var(--inner-radius);
+ font-size: 14px;
+ transition: border-color 0.2s;
+ background: var(--white);
+ color: var(--ink);
+ }
+ input:focus {
+ outline: none;
+ border-color: var(--teal);
+ }
+ .btn {
+ width: 100%;
+ padding: 12px;
+ border: none;
+ border-radius: var(--inner-radius);
+ font-size: 14px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: all 0.2s;
+ }
+ .btn-primary {
+ background: var(--ink);
+ color: var(--white);
+ }
+ .btn-primary:hover { background: var(--ink2); }
+ .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+ .btn-secondary {
+ background: transparent;
+ color: var(--ink3);
+ margin-top: 12px;
+ }
+ .loading {
+ text-align: center;
+ margin-top: 12px;
+ color: var(--ink3);
+ font-size: 13px;
+ }
+ .subtitle {
+ text-align: center;
+ color: var(--ink3);
+ font-size: 14px;
+ margin-top: 8px;
+ }
+ .error {
+ background: #faf0ef;
+ border: 1px solid rgba(154,32,26,.2);
+ color: var(--red);
+ padding: 12px;
+ border-radius: var(--inner-radius);
+ font-size: 13px;
+ margin-bottom: 16px;
+ display: none;
+ }
+ .links {
+ text-align: center;
+ margin-top: 20px;
+ font-size: 13px;
+ color: var(--ink3);
+ }
+ .links a { color: var(--teal); text-decoration: none; cursor: pointer; }
+ .toggle-link { color: var(--teal); text-decoration: none; cursor: pointer; font-weight: 600; }
+ .toggle-link:hover { text-decoration: underline; }
+ .hidden { display: none; }
+ .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+ .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
+ </style>
 </head>
 <body>
-  <div class="container">
-    <div class="logo">
-      <h1>Vishwakarma</h1>
-      <p class="subtitle">Client Portal</p>
-    </div>
-    <div class="error" id="error"></div>
-    <div class="loading" id="loading" style="display:none;">Processing...</div>
+ <div class="container">
+ <div class="logo">
+ <h1>Vishwakarma</h1>
+ <p class="subtitle">Client Portal</p>
+ </div>
+ <div class="error" id="error"></div>
+ <div class="loading" id="loading" style="display:none;">Processing...</div>
 
-    <div id="loginSection">
-      <form id="loginForm">
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="loginEmail" required placeholder="you@company.com">
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••">
-        </div>
-        <button type="submit" class="btn btn-primary">Login</button>
-      </form>
-      <div class="links">
-        <span class="toggle-link" onclick="toggleForm('register')">New? Create account</span>
-      </div>
-    </div>
+ <div id="loginSection">
+ <form id="loginForm">
+ <div class="form-group">
+ <label>Email</label>
+ <input type="email" id="loginEmail" required placeholder="you@company.com">
+ </div>
+ <div class="form-group">
+ <label>Password</label>
+ <input type="password" id="loginPassword" required placeholder="••••••••">
+ </div>
+ <button type="submit" class="btn btn-primary">Login</button>
+ </form>
+ <div class="links">
+ <span class="toggle-link" onclick="toggleForm('register')">New? Create account</span>
+ </div>
+ </div>
 
-    <div id="registerSection" class="hidden">
-      <form id="registerForm">
-        <div class="form-group">
-          <label>Name</label>
-          <input type="text" id="registerName" required placeholder="Your name">
-        </div>
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="registerEmail" required placeholder="you@company.com">
-        </div>
-        <div class="form-group">
-          <label>Company</label>
-          <input type="text" id="registerCompany" required placeholder="Company name">
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="registerPassword" required placeholder="••••••••" minlength="6">
-        </div>
-        <div class="form-group">
-          <label class="consent-label">
-            <input type="checkbox" id="registerConsent" required>
-            <span style="font-size:13px;font-weight:400;color:var(--ink3);">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--gold);">Privacy Policy</a>.</span>
-          </label>
-        </div>
-        <button type="submit" class="btn btn-primary">Create Account</button>
-      </form>
-      <div class="links">
-        <span class="toggle-link" onclick="toggleForm('login')">Already have? Login</span>
-      </div>
-    </div>
-  </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
-  <script src="/supabase-config.js"></script>
-  <script>
-    const { auth, from } = window.DB;
-    const errorEl = document.getElementById('error');
-    const loadingEl = document.getElementById('loading');
-    const loginSection = document.getElementById('loginSection');
-    const registerSection = document.getElementById('registerSection');
-    const loginForm = document.getElementById('loginForm');
-    const registerForm = document.getElementById('registerForm');
+ <div id="registerSection" class="hidden">
+ <form id="registerForm">
+ <div class="form-group">
+ <label>Name</label>
+ <input type="text" id="registerName" required placeholder="Your name">
+ </div>
+ <div class="form-group">
+ <label>Email</label>
+ <input type="email" id="registerEmail" required placeholder="you@company.com">
+ </div>
+ <div class="form-group">
+ <label>Company</label>
+ <input type="text" id="registerCompany" required placeholder="Company name">
+ </div>
+ <div class="form-group">
+ <label>Password</label>
+ <input type="password" id="registerPassword" required placeholder="••••••••" minlength="6">
+ </div>
+ <div class="form-group">
+ <label class="consent-label">
+ <input type="checkbox" id="registerConsent" required>
+ <span style="font-size:13px;font-weight:400;color:var(--ink3);">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--teal);">Privacy Policy</a>.</span>
+ </label>
+ </div>
+ <button type="submit" class="btn btn-primary">Create Account</button>
+ </form>
+ <div class="links">
+ <span class="toggle-link" onclick="toggleForm('login')">Already have? Login</span>
+ </div>
+ </div>
+ </div>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
+ <script src="/supabase-config.js"></script>
+ <script>
+ const { auth, from } = window.DB;
+ const errorEl = document.getElementById('error');
+ const loadingEl = document.getElementById('loading');
+ const loginSection = document.getElementById('loginSection');
+ const registerSection = document.getElementById('registerSection');
+ const loginForm = document.getElementById('loginForm');
+ const registerForm = document.getElementById('registerForm');
 
-    function toggleForm(form, prefillEmail) {
-      errorEl.style.display = 'none';
-      if (form === 'register') {
-        loginSection.classList.add('hidden');
-        registerSection.classList.remove('hidden');
-      } else {
-        registerSection.classList.add('hidden');
-        loginSection.classList.remove('hidden');
-        if (prefillEmail) {
-          document.getElementById('loginEmail').value = prefillEmail;
-        }
-      }
-    }
+ function toggleForm(form, prefillEmail) {
+ errorEl.style.display = 'none';
+ if (form === 'register') {
+ loginSection.classList.add('hidden');
+ registerSection.classList.remove('hidden');
+ } else {
+ registerSection.classList.add('hidden');
+ loginSection.classList.remove('hidden');
+ if (prefillEmail) {
+ document.getElementById('loginEmail').value = prefillEmail;
+ }
+ }
+ }
 
-    function showError(msg) {
-      errorEl.textContent = msg;
-      errorEl.style.display = 'block';
-      loadingEl.style.display = 'none';
-    }
+ function showError(msg) {
+ errorEl.textContent = msg;
+ errorEl.style.display = 'block';
+ loadingEl.style.display = 'none';
+ }
 
-    function showInfo(msg) {
-      errorEl.textContent = msg;
-      errorEl.style.display = 'block';
-      errorEl.style.background = '#f0faf0';
-      errorEl.style.border = '1px solid rgba(34,197,94,.2)';
-      errorEl.style.color = '#166534';
-    }
+ function showInfo(msg) {
+ errorEl.textContent = msg;
+ errorEl.style.display = 'block';
+ errorEl.style.background = '#f0faf0';
+ errorEl.style.border = '1px solid rgba(34,197,94,.2)';
+ errorEl.style.color = '#166534';
+ }
 
-    function setLoading(isLoading, btn, defaultText) {
-      btn.disabled = isLoading;
-      btn.textContent = isLoading ? 'Processing...' : defaultText;
-      loadingEl.style.display = isLoading ? 'block' : 'none';
-    }
+ function setLoading(isLoading, btn, defaultText) {
+ btn.disabled = isLoading;
+ btn.textContent = isLoading ? 'Processing...' : defaultText;
+ loadingEl.style.display = isLoading ? 'block' : 'none';
+ }
 
-    async function linkProfile() {
-      const { data: { session } } = await auth.getSession();
-      if (!session) return;
-      try {
-        await fetch(`${SUPABASE_URL}/api/link-profile`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
-        });
-      } catch (e) {
-        console.warn('Profile linking failed:', e);
-      }
-    }
+ async function linkProfile() {
+ const { data: { session } } = await auth.getSession();
+ if (!session) return;
+ try {
+ await fetch(`${SUPABASE_URL}/api/link-profile`, {
+ method: 'POST',
+ headers: {
+ 'Content-Type': 'application/json',
+ 'Authorization': `Bearer ${session.access_token}`,
+ },
+ body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
+ });
+ } catch (e) {
+ console.warn('Profile linking failed:', e);
+ }
+ }
 
-    // Handle linking from URL params
-    (function initLinking() {
-      const params = new URLSearchParams(window.location.search);
-      const isLinking = params.get('linking') === 'true';
-      const email = params.get('email');
-      if (isLinking && email) {
-        document.getElementById('loginEmail').value = email;
-        showInfo('You already have an account — sign in to link it with Vishwakarma.');
-      }
-    })();
+ // Handle linking from URL params
+ (function initLinking() {
+ const params = new URLSearchParams(window.location.search);
+ const isLinking = params.get('linking') === 'true';
+ const email = params.get('email');
+ if (isLinking && email) {
+ document.getElementById('loginEmail').value = email;
+ showInfo('You already have an account — sign in to link it with Vishwakarma.');
+ }
+ })();
 
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value;
-      const password = document.getElementById('loginPassword').value;
-      const btn = loginForm.querySelector('button');
+ loginForm.addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const email = document.getElementById('loginEmail').value;
+ const password = document.getElementById('loginPassword').value;
+ const btn = loginForm.querySelector('button');
 
-      setLoading(true, btn, 'Login');
-      errorEl.style.display = 'none';
+ setLoading(true, btn, 'Login');
+ errorEl.style.display = 'none';
 
-      const { data, error } = await auth.signInWithPassword({ email, password });
+ const { data, error } = await auth.signInWithPassword({ email, password });
 
-      if (error) {
-        showError(error.message);
-        setLoading(false, btn, 'Login');
-      } else {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('linking') === 'true') {
-          await linkProfile();
-        }
-        window.location.href = '/provision';
-      }
-    });
+ if (error) {
+ showError(error.message);
+ setLoading(false, btn, 'Login');
+ } else {
+ const params = new URLSearchParams(window.location.search);
+ if (params.get('linking') === 'true') {
+ await linkProfile();
+ }
+ window.location.href = '/provision';
+ }
+ });
 
-    registerForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('registerName').value;
-      const email = document.getElementById('registerEmail').value;
-      const company = document.getElementById('registerCompany').value;
-      const password = document.getElementById('registerPassword').value;
-      const btn = registerForm.querySelector('button');
+ registerForm.addEventListener('submit', async (e) => {
+ e.preventDefault();
+ const name = document.getElementById('registerName').value;
+ const email = document.getElementById('registerEmail').value;
+ const company = document.getElementById('registerCompany').value;
+ const password = document.getElementById('registerPassword').value;
+ const btn = registerForm.querySelector('button');
 
-      if (!document.getElementById('registerConsent').checked) {
-        showError('You must consent to the Privacy Policy to create an account.');
-        setLoading(false, btn, 'Create Account');
-        return;
-      }
+ if (!document.getElementById('registerConsent').checked) {
+ showError('You must consent to the Privacy Policy to create an account.');
+ setLoading(false, btn, 'Create Account');
+ return;
+ }
 
-      setLoading(true, btn, 'Create Account');
-      errorEl.style.display = 'none';
+ setLoading(true, btn, 'Create Account');
+ errorEl.style.display = 'none';
 
-      const { data, error } = await auth.signUp({
-        email,
-        password,
-        options: {
-          data: { name, company }
-        }
-      });
+ const { data, error } = await auth.signUp({
+ email,
+ password,
+ options: {
+ data: { name, company }
+ }
+ });
 
-      if (data?.user) {
-        try {
-          await from('consent_records').insert({
-            user_id: data.user.id,
-            feature: 'credential_storage',
-            granted: true,
-            ip_address: '',
-            user_agent: navigator.userAgent
-          });
-        } catch (_) {}
-      }
+ if (data?.user) {
+ try {
+ await from('consent_records').insert({
+ user_id: data.user.id,
+ feature: 'credential_storage',
+ granted: true,
+ ip_address: '',
+ user_agent: navigator.userAgent
+ });
+ } catch (_) {}
+ }
 
-      if (error) {
-        if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
-          toggleForm('login', email);
-          showInfo('You already have an account — sign in to link it with Vishwakarma.');
-          setLoading(false, btn, 'Create Account');
-          return;
-        }
-        showError(error.message);
-        setLoading(false, btn, 'Create Account');
-      } else if (data.session) {
-        window.location.href = '/provision';
-      } else {
-        errorEl.textContent = 'Account created! Please check your email to confirm.';
-        errorEl.style.display = 'block';
-        errorEl.style.background = '';
-        errorEl.style.border = '';
-        errorEl.style.color = '';
-        setLoading(false, btn, 'Create Account');
-      }
-    });
-  </script>
+ if (error) {
+ if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
+ toggleForm('login', email);
+ showInfo('You already have an account — sign in to link it with Vishwakarma.');
+ setLoading(false, btn, 'Create Account');
+ return;
+ }
+ showError(error.message);
+ setLoading(false, btn, 'Create Account');
+ } else if (data.session) {
+ window.location.href = '/provision';
+ } else {
+ errorEl.textContent = 'Account created! Please check your email to confirm.';
+ errorEl.style.display = 'block';
+ errorEl.style.background = '';
+ errorEl.style.border = '';
+ errorEl.style.color = '';
+ setLoading(false, btn, 'Create Account');
+ }
+ });
+ </script>
 </body>
 </html>

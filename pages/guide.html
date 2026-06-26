@@ -1,197 +1,197 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>User Guide — Vishwakarma</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/styles.css">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html.dark body { background: var(--bg); }
-    body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.7; min-height: 100vh; }
-    .container { max-width: 800px; margin: 0 auto; padding: 48px 24px; }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
-    .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
-    .brand-mark { width: 40px; height: 40px; background: var(--ink); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--gold); font-family: var(--serif); font-size: 18px; font-weight: 600; }
-    .brand-text { font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--ink); }
-    .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink3); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--inner-radius); transition: all 0.2s; }
-    .back-link:hover { color: var(--ink); border-color: var(--gold); background: var(--gold-lt); }
-    .page-header { margin-bottom: 40px; }
-    .page-header h1 { font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; }
-    .page-header p { font-size: 14px; color: var(--ink3); }
-    .section { margin-bottom: 32px; }
-    .section h2 { font-size: 17px; font-weight: 600; color: var(--gold); margin-bottom: 10px; }
-    .section h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; margin-top: 20px; }
-    .section p { font-size: 14px; color: var(--ink2); margin-bottom: 12px; }
-    .section ol { padding-left: 20px; margin-bottom: 12px; }
-    .section ol li { font-size: 14px; color: var(--ink2); padding: 4px 0; }
-    .section ul { list-style: none; padding: 0; margin-bottom: 12px; }
-    .section ul li { font-size: 14px; color: var(--ink2); padding: 5px 0 5px 22px; position: relative; }
-    .section ul li::before { content: "–"; position: absolute; left: 2px; color: var(--gold); }
-    .section strong { color: var(--ink); }
-    .section code { font-family: var(--mono); background: var(--surface2); padding: 2px 8px; border-radius: 4px; font-size: 13px; color: var(--cyan); }
-    .section table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
-    .section th { text-align: left; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); font-weight: 600; }
-    .section td { padding: 10px 14px; border: 1px solid var(--border); color: var(--ink2); }
-    .divider { height: 1px; background: var(--border); margin: 40px 0; }
-    .tip { background: var(--cyan-lo); border-left: 3px solid var(--cyan); padding: 14px; border-radius: 6px; margin: 16px 0; font-size: 13px; color: var(--ink2); }
-    .tip strong { color: var(--cyan); }
-    footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
-    @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } }
-  </style>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>User Guide — Vishwakarma</title>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="/shared/styles.css">
+ <style>
+ * { margin: 0; padding: 0; box-sizing: border-box; }
+ html.dark body { background: var(--bg); }
+ body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.7; min-height: 100vh; }
+ .container { max-width: 800px; margin: 0 auto; padding: 48px 24px; }
+ .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
+ .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+ .brand-mark { width: 40px; height: 40px; background: var(--ink); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--teal); font-family: var(--sans); font-size: 18px; font-weight: 600; }
+ .brand-text { font-family: var(--sans); font-size: 20px; font-weight: 500; color: var(--ink); }
+ .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink3); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--inner-radius); transition: all 0.2s; }
+ .back-link:hover { color: var(--ink); border-color: var(--teal); background: var(--teal-lt); }
+ .page-header { margin-bottom: 40px; }
+ .page-header h1 { font-family: var(--sans); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; }
+ .page-header p { font-size: 14px; color: var(--ink3); }
+ .section { margin-bottom: 32px; }
+ .section h2 { font-size: 17px; font-weight: 600; color: var(--teal); margin-bottom: 10px; }
+ .section h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; margin-top: 20px; }
+ .section p { font-size: 14px; color: var(--ink2); margin-bottom: 12px; }
+ .section ol { padding-left: 20px; margin-bottom: 12px; }
+ .section ol li { font-size: 14px; color: var(--ink2); padding: 4px 0; }
+ .section ul { list-style: none; padding: 0; margin-bottom: 12px; }
+ .section ul li { font-size: 14px; color: var(--ink2); padding: 5px 0 5px 22px; position: relative; }
+ .section ul li::before { content: "–"; position: absolute; left: 2px; color: var(--teal); }
+ .section strong { color: var(--ink); }
+ .section code { font-family: var(--mono); background: var(--surface2); padding: 2px 8px; border-radius: 4px; font-size: 13px; color: var(--cyan); }
+ .section table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+ .section th { text-align: left; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); font-weight: 600; }
+ .section td { padding: 10px 14px; border: 1px solid var(--border); color: var(--ink2); }
+ .divider { height: 1px; background: var(--border); margin: 40px 0; }
+ .tip { background: var(--cyan-lo); border-left: 3px solid var(--cyan); padding: 14px; border-radius: 6px; margin: 16px 0; font-size: 13px; color: var(--ink2); }
+ .tip strong { color: var(--cyan); }
+ footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
+ @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } }
+ </style>
 </head>
 <body>
-  <div class="container">
-    <div class="top-bar">
-      <a href="/admin" class="brand">
-        <div class="brand-mark">V</div>
-        <span class="brand-text">Vishwakarma</span>
-      </a>
-      <a href="/admin" class="back-link">
-        <span style="font-size:16px;">&larr;</span> Dashboard
-      </a>
-    </div>
+ <div class="container">
+ <div class="top-bar">
+ <a href="/admin" class="brand">
+ <div class="brand-mark">V</div>
+ <span class="brand-text">Vishwakarma</span>
+ </a>
+ <a href="/admin" class="back-link">
+ Dashboard
+ </a>
+ </div>
 
-    <div class="page-header">
-      <h1>User Guide</h1>
-      <p>Cloud infrastructure provisioning portal for deploying serverless applications. One-click provisioning, auto SSL, monitoring, and secure delivery for your clients.</p>
-    </div>
+ <div class="page-header">
+ <h1>User Guide</h1>
+ <p>Cloud infrastructure provisioning portal for deploying serverless applications. One-click provisioning, auto SSL, monitoring, and secure delivery for your clients.</p>
+ </div>
 
-    <!-- Getting Started -->
-    <div class="section">
-      <h2>Getting Started</h2>
+ <!-- Getting Started -->
+ <div class="section">
+ <h2>Getting Started</h2>
 
-      <h3>Login via GitHub</h3>
-      <ol>
-        <li>Navigate to the Vishwakarma dashboard URL</li>
-        <li>Click <strong>Sign in with GitHub</strong></li>
-        <li>Authorize the application — your GitHub identity grants you admin access to the console</li>
-        <li>You'll land on the <strong>Dashboard</strong> showing active environments and security status</li>
-      </ol>
+ <h3>Login via GitHub</h3>
+ <ol>
+ <li>Navigate to the Vishwakarma dashboard URL</li>
+ <li>Click <strong>Sign in with GitHub</strong></li>
+ <li>Authorize the application — your GitHub identity grants you admin access to the console</li>
+ <li>You'll land on the <strong>Dashboard</strong> showing active environments and security status</li>
+ </ol>
 
-      <h3>Register OCI Credentials</h3>
-      <p>Before provisioning, register your cloud provider credentials:</p>
-      <ol>
-        <li>Click <strong>Provision New Client</strong> on the Dashboard</li>
-        <li>Under <strong>OCI Configuration</strong>, enter your Tenancy OCID, User OCID, and Fingerprint</li>
-        <li>Paste your <strong>OCI Private Key (PEM)</strong> in the security section</li>
-        <li>Select the deployment <strong>Region</strong> (e.g., ap-hyderabad-1)</li>
-        <li>Click <strong>Finish &amp; Provision Core</strong> to start infrastructure setup</li>
-      </ol>
-    </div>
+ <h3>Register OCI Credentials</h3>
+ <p>Before provisioning, register your cloud provider credentials:</p>
+ <ol>
+ <li>Click <strong>Provision New Client</strong> on the Dashboard</li>
+ <li>Under <strong>OCI Configuration</strong>, enter your Tenancy OCID, User OCID, and Fingerprint</li>
+ <li>Paste your <strong>OCI Private Key (PEM)</strong> in the security section</li>
+ <li>Select the deployment <strong>Region</strong> (e.g., ap-hyderabad-1)</li>
+ <li>Click <strong>Finish &amp; Provision Core</strong> to start infrastructure setup</li>
+ </ol>
+ </div>
 
-    <!-- Key Features -->
-    <div class="section">
-      <h2>Key Features</h2>
+ <!-- Key Features -->
+ <div class="section">
+ <h2>Key Features</h2>
 
-      <h3>One-Click Deploy</h3>
-      <ul>
-        <li>Provision a full cloud stack (VM, DNS, storage) with a single form submission</li>
-        <li>Terraform-powered — consistent, repeatable infrastructure</li>
-        <li>Pipeline status visible in real-time during provisioning</li>
-      </ul>
+ <h3>One-Click Deploy</h3>
+ <ul>
+ <li>Provision a full cloud stack (VM, DNS, storage) with a single form submission</li>
+ <li>Terraform-powered — consistent, repeatable infrastructure</li>
+ <li>Pipeline status visible in real-time during provisioning</li>
+ </ul>
 
-      <h3>Auto SSL &amp; Security</h3>
-      <ul>
-        <li>Let's Encrypt SSL certificates auto-provisioned for all services</li>
-        <li>Security health monitoring with active/expiring/rotation-due indicators</li>
-        <li>Pi-hole DNS-level ad blocking included in every deployment</li>
-      </ul>
+ <h3>Auto SSL &amp; Security</h3>
+ <ul>
+ <li>Let's Encrypt SSL certificates auto-provisioned for all services</li>
+ <li>Security health monitoring with active/expiring/rotation-due indicators</li>
+ <li>Pi-hole DNS-level ad blocking included in every deployment</li>
+ </ul>
 
-      <h3>Monitoring &amp; Management</h3>
-      <ul>
-        <li><strong>Dashboard</strong>: Real-time view of all client environments with status badges</li>
-        <li><strong>SSH Setup</strong>: Generate connection scripts for secure VM access</li>
-        <li><strong>Test Connection</strong>: Verify VM connectivity before deployment</li>
-        <li><strong>Activity Logs</strong>: Per-environment deployment history with timestamps</li>
-      </ul>
-    </div>
+ <h3>Monitoring &amp; Management</h3>
+ <ul>
+ <li><strong>Dashboard</strong>: Real-time view of all client environments with status badges</li>
+ <li><strong>SSH Setup</strong>: Generate connection scripts for secure VM access</li>
+ <li><strong>Test Connection</strong>: Verify VM connectivity before deployment</li>
+ <li><strong>Activity Logs</strong>: Per-environment deployment history with timestamps</li>
+ </ul>
+ </div>
 
-    <!-- Common Tasks -->
-    <div class="section">
-      <h2>Common Tasks</h2>
+ <!-- Common Tasks -->
+ <div class="section">
+ <h2>Common Tasks</h2>
 
-      <h3>Provision a New Client Environment</h3>
-      <ol>
-        <li>Click <strong>Provision New Client</strong> button on the Dashboard</li>
-        <li>Fill in <strong>Client Identity</strong>: Company name, email, and OCI region</li>
-        <li>Fill in <strong>OCI Configuration</strong>: Tenancy OCID, User OCID, Fingerprint</li>
-        <li>Paste the <strong>OCI Private Key</strong> PEM content</li>
-        <li>Click <strong>Finish &amp; Provision Core</strong></li>
-        <li>Monitor the pipeline status — from API &rarr; Git &rarr; Terraform &rarr; OCI &rarr; Apps</li>
-        <li>Once status shows <strong>Active</strong>, generate a secure portal link for the client</li>
-      </ol>
+ <h3>Provision a New Client Environment</h3>
+ <ol>
+ <li>Click <strong>Provision New Client</strong> button on the Dashboard</li>
+ <li>Fill in <strong>Client Identity</strong>: Company name, email, and OCI region</li>
+ <li>Fill in <strong>OCI Configuration</strong>: Tenancy OCID, User OCID, Fingerprint</li>
+ <li>Paste the <strong>OCI Private Key</strong> PEM content</li>
+ <li>Click <strong>Finish &amp; Provision Core</strong></li>
+ <li>Monitor the pipeline status — from API Git Terraform OCI Apps</li>
+ <li>Once status shows <strong>Active</strong>, generate a secure portal link for the client</li>
+ </ol>
 
-      <h3>Connect via SSH</h3>
-      <ol>
-        <li>Navigate to <strong>SSH Setup</strong> in the sidebar</li>
-        <li>Enter an alias for the connection (e.g., &quot;oravm&quot;)</li>
-        <li>Enter the VM's public IP address</li>
-        <li>Set the SSH user (default: ubuntu)</li>
-        <li>Upload your SSH private key file</li>
-        <li>Click <strong>Generate SSH Script</strong></li>
-        <li>Run the downloaded script on your machine</li>
-        <li>Connect anytime with: <code>ssh &lt;alias&gt;</code></li>
-      </ol>
+ <h3>Connect via SSH</h3>
+ <ol>
+ <li>Navigate to <strong>SSH Setup</strong> in the sidebar</li>
+ <li>Enter an alias for the connection (e.g., &quot;oravm&quot;)</li>
+ <li>Enter the VM's public IP address</li>
+ <li>Set the SSH user (default: ubuntu)</li>
+ <li>Upload your SSH private key file</li>
+ <li>Click <strong>Generate SSH Script</strong></li>
+ <li>Run the downloaded script on your machine</li>
+ <li>Connect anytime with: <code>ssh &lt;alias&gt;</code></li>
+ </ol>
 
-      <h3>Test a VM Connection</h3>
-      <ol>
-        <li>Go to <strong>Test Connection</strong> in the sidebar</li>
-        <li>Enter the VM's IP address and SSH user</li>
-        <li>Click <strong>Run Test</strong> — the system verifies reachability and access</li>
-        <li>Review the connectivity report</li>
-      </ol>
+ <h3>Test a VM Connection</h3>
+ <ol>
+ <li>Go to <strong>Test Connection</strong> in the sidebar</li>
+ <li>Enter the VM's IP address and SSH user</li>
+ <li>Click <strong>Run Test</strong> — the system verifies reachability and access</li>
+ <li>Review the connectivity report</li>
+ </ol>
 
-      <h3>Generate a Secure Client Portal Link</h3>
-      <ol>
-        <li>Open a client's detail drawer by clicking their row in the table</li>
-        <li>Click <strong>Generate</strong> under the Secure Delivery section</li>
-        <li>Copy the generated link — the client uses this to view their credentials</li>
-        <li>Share the link securely with the client</li>
-      </ol>
+ <h3>Generate a Secure Client Portal Link</h3>
+ <ol>
+ <li>Open a client's detail drawer by clicking their row in the table</li>
+ <li>Click <strong>Generate</strong> under the Secure Delivery section</li>
+ <li>Copy the generated link — the client uses this to view their credentials</li>
+ <li>Share the link securely with the client</li>
+ </ol>
 
-      <h3>Destroy Infrastructure</h3>
-      <ol>
-        <li>Open the client detail drawer</li>
-        <li>Click <strong>Destroy Infrastructure</strong> at the bottom</li>
-        <li>Confirm the action — all cloud resources for that client will be torn down</li>
-        <li>Optionally click <strong>Remove Record</strong> to delete the database entry separately</li>
-      </ol>
-    </div>
+ <h3>Destroy Infrastructure</h3>
+ <ol>
+ <li>Open the client detail drawer</li>
+ <li>Click <strong>Destroy Infrastructure</strong> at the bottom</li>
+ <li>Confirm the action — all cloud resources for that client will be torn down</li>
+ <li>Optionally click <strong>Remove Record</strong> to delete the database entry separately</li>
+ </ol>
+ </div>
 
-    <!-- Troubleshooting -->
-    <div class="section">
-      <h2>Troubleshooting</h2>
-      <table>
-        <tr><th>Issue</th><th>Solution</th></tr>
-        <tr><td>Provisioning stuck on &quot;OCI&quot; step</td><td>Check your OCI credentials (Tenancy OCID, User OCID, Fingerprint, Private Key). Verify the key has not expired.</td></tr>
-        <tr><td>SSH connection refused</td><td>Ensure the VM is running and the security list allows ingress on port 22. Use <strong>Test Connection</strong> to verify.</td></tr>
-        <tr><td>Portal link shows no data</td><td>Re-generate the link from the client drawer. The previous link expires after use.</td></tr>
-        <tr><td>Dashboard shows no clients</td><td>Ensure the worker API is healthy. Check browser console for network errors.</td></tr>
-        <tr><td>Deployment logs empty</td><td>Logs populate during provisioning. Active clients may not have logs until the next event.</td></tr>
-      </table>
-    </div>
+ <!-- Troubleshooting -->
+ <div class="section">
+ <h2>Troubleshooting</h2>
+ <table>
+ <tr><th>Issue</th><th>Solution</th></tr>
+ <tr><td>Provisioning stuck on &quot;OCI&quot; step</td><td>Check your OCI credentials (Tenancy OCID, User OCID, Fingerprint, Private Key). Verify the key has not expired.</td></tr>
+ <tr><td>SSH connection refused</td><td>Ensure the VM is running and the security list allows ingress on port 22. Use <strong>Test Connection</strong> to verify.</td></tr>
+ <tr><td>Portal link shows no data</td><td>Re-generate the link from the client drawer. The previous link expires after use.</td></tr>
+ <tr><td>Dashboard shows no clients</td><td>Ensure the worker API is healthy. Check browser console for network errors.</td></tr>
+ <tr><td>Deployment logs empty</td><td>Logs populate during provisioning. Active clients may not have logs until the next event.</td></tr>
+ </table>
+ </div>
 
-    <!-- Support -->
-    <div class="section">
-      <h2>Support</h2>
-      <ul>
-        <li><strong>Email:</strong> <a href="mailto:sdachary@gmail.com" style="color:var(--gold);">sdachary@gmail.com</a></li>
-        <li><strong>Response time:</strong> Within 24 hours on business days</li>
-        <li><strong>Emergency:</strong> Reply to your provisioning confirmation email with &quot;URGENT&quot; in the subject line</li>
-      </ul>
-    </div>
+ <!-- Support -->
+ <div class="section">
+ <h2>Support</h2>
+ <ul>
+ <li><strong>Email:</strong> <a href="mailto:sdachary@gmail.com" style="color:var(--teal);">sdachary@gmail.com</a></li>
+ <li><strong>Response time:</strong> Within 24 hours on business days</li>
+ <li><strong>Emergency:</strong> Reply to your provisioning confirmation email with &quot;URGENT&quot; in the subject line</li>
+ </ul>
+ </div>
 
-    <footer>
-      <p>Vishwakarma &mdash; AI Infrastructure Console</p>
-    </footer>
-  </div>
-  <script src="/shared/theme.js"></script>
-  <script>
-    (function() {
-      try { if (localStorage.getItem('vishwakarma-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}
-    })();
-  </script>
+ <footer>
+ <p>Vishwakarma &mdash; AI Infrastructure Console</p>
+ </footer>
+ </div>
+ <script src="/shared/theme.js"></script>
+ <script>
+ (function() {
+ try { if (localStorage.getItem('vishwakarma-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}
+ })();
+ </script>
 </body>
 </html>

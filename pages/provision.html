@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vishwakarma — Build Your Private Cloud</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
 <script src="/supabase-config.js"></script>
@@ -17,72 +17,72 @@ body{font-size:15px;line-height:1.65}
 
 /* ── Nav ── */
 .nav-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  background: var(--white);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 100;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ padding: 16px 24px;
+ background: var(--white);
+ border-bottom: 1px solid var(--border);
+ position: sticky;
+ top: 0;
+ z-index: 100;
 }
 .nav-logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+ display: flex;
+ align-items: center;
+ gap: 8px;
 }
 .nav-logo .logo-mark {
-  width: 28px;
-  height: 28px;
-  background: var(--ink);
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--bg);
-  font-size: 14px;
+ width: 28px;
+ height: 28px;
+ background: var(--ink);
+ border-radius: 6px;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ color: var(--bg);
+ font-size: 14px;
 }
 .nav-logo .logo-name {
-  font-family: var(--serif);
-  font-size: 16px;
-  color: var(--ink);
-  font-weight: 400;
+ font-family: var(--sans);
+ font-size: 16px;
+ color: var(--ink);
+ font-weight: 400;
 }
 .nav-links {
-  display: flex;
-  gap: 12px;
+ display: flex;
+ gap: 12px;
 }
 .nav-btn {
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: all 0.2s;
+ padding: 8px 16px;
+ border-radius: 6px;
+ font-size: 14px;
+ font-weight: 500;
+ text-decoration: none;
+ transition: all 0.2s;
 }
 .nav-btn-outline {
-  color: var(--ink);
-  border: 1px solid var(--border);
-  background: transparent;
+ color: var(--ink);
+ border: 1px solid var(--border);
+ background: transparent;
 }
 .nav-btn-outline:hover {
-  border-color: var(--ink2);
+ border-color: var(--ink2);
 }
 .nav-btn-primary {
-  background: var(--ink);
-  color: var(--white);
+ background: var(--ink);
+ color: var(--white);
 }
 .nav-btn-primary:hover {
-  opacity: 0.9;
+ opacity: 0.9;
 }
 
 /* ── Hero ── */
 .hero{padding:44px 0 48px;text-align:center;border-bottom:1px solid var(--border)}
 .logo{display:inline-flex;align-items:center;gap:9px;margin-bottom:36px}
 .logo-mark{width:34px;height:34px;background:var(--ink);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--bg);font-size:17px}
-.logo-name{font-family:var(--serif);font-size:18px;color:var(--ink);font-weight:400}
-.hero-title{font-family:var(--serif);font-size:34px;font-weight:400;color:var(--ink);line-height:1.15;margin-bottom:12px;letter-spacing:-.5px}
+.logo-name{font-family:var(--sans);font-size:18px;color:var(--ink);font-weight:400}
+.hero-title{font-family:var(--sans);font-size:34px;font-weight:400;color:var(--ink);line-height:1.15;margin-bottom:12px;letter-spacing:-.5px}
 .hero-title em{font-style:italic;color:var(--ink3)}
 .hero-sub{font-size:15px;color:var(--ink3);max-width:500px;margin:0 auto 20px;line-height:1.65}
 .hero-pills{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -92,30 +92,30 @@ body{font-size:15px;line-height:1.65}
 /* ── Section ── */
 .section{padding:40px 0;border-bottom:1px solid var(--border)}
 .sec-eyebrow{font-size:10px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink4);margin-bottom:5px;font-family:var(--mono)}
-.sec-title{font-family:var(--serif);font-size:22px;font-weight:400;color:var(--ink);margin-bottom:5px;letter-spacing:-.3px}
+.sec-title{font-family:var(--sans);font-size:22px;font-weight:400;color:var(--ink);margin-bottom:5px;letter-spacing:-.3px}
 .sec-title em{font-style:italic;color:var(--ink3)}
 .sec-sub{font-size:13.5px;color:var(--ink3);margin-bottom:24px;line-height:1.6}
 
 /* ── Track labels ── */
 .track-label{
-  display:flex;align-items:center;gap:8px;
-  font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
-  color:var(--ink4);font-family:var(--mono);
-  margin-bottom:10px;margin-top:20px;
+ display:flex;align-items:center;gap:8px;
+ font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+ color:var(--ink4);font-family:var(--mono);
+ margin-bottom:10px;margin-top:20px;
 }
 .track-label::after{content:'';flex:1;height:1px;background:var(--border)}
 .track-label:first-of-type{margin-top:0}
 .track-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .track-dot.no-server{background:var(--green)}
-.track-dot.needs-server{background:var(--gold)}
+.track-dot.needs-server{background:var(--teal)}
 
 /* ── Service cards ── */
 .svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:8px}
 
 .svc-card{
-  background:var(--white);border:1.5px solid var(--border);border-radius:var(--radius);
-  padding:15px;cursor:pointer;transition:border-color .15s,box-shadow .15s;
-  position:relative;user-select:none;
+ background:var(--white);border:1.5px solid var(--border);border-radius:var(--radius);
+ padding:15px;cursor:pointer;transition:border-color .15s,box-shadow .15s;
+ position:relative;user-select:none;
 }
 .svc-card:hover:not(.locked){border-color:var(--border2);box-shadow:var(--sh1)}
 .svc-card.selected{border-color:var(--ink);box-shadow:var(--sh1)}
@@ -125,24 +125,24 @@ body{font-size:15px;line-height:1.65}
 /* Card top row */
 .card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:9px}
 .card-icon{width:36px;height:36px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;transition:background .15s}
-.svc-card.selected .card-icon{background:var(--gold-lt)}
+.svc-card.selected .card-icon{background:var(--teal-lt)}
 .svc-card.locked .card-icon{background:rgba(11,107,94,.1)}
 
 .card-right{display:flex;align-items:center;gap:6px}
 .info-btn{
-  width:18px;height:18px;border-radius:50%;
-  background:var(--bg2);border:1px solid var(--border);
-  color:var(--ink4);font-size:10px;font-weight:600;
-  display:flex;align-items:center;justify-content:center;
-  cursor:pointer;transition:all .12s;line-height:1;font-family:var(--mono);
-  flex-shrink:0;
+ width:18px;height:18px;border-radius:50%;
+ background:var(--bg2);border:1px solid var(--border);
+ color:var(--ink4);font-size:10px;font-weight:600;
+ display:flex;align-items:center;justify-content:center;
+ cursor:pointer;transition:all .12s;line-height:1;font-family:var(--mono);
+ flex-shrink:0;
 }
 .info-btn:hover{background:var(--bg3);color:var(--ink);border-color:var(--border2)}
 .svc-card.open .info-btn{background:var(--ink);color:var(--white);border-color:var(--ink)}
 .check{
-  width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border2);
-  display:flex;align-items:center;justify-content:center;
-  font-size:10px;color:transparent;transition:all .15s;flex-shrink:0;
+ width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border2);
+ display:flex;align-items:center;justify-content:center;
+ font-size:10px;color:transparent;transition:all .15s;flex-shrink:0;
 }
 .svc-card.selected .check{background:var(--ink);border-color:var(--ink);color:var(--white)}
 .svc-card.locked .check{background:var(--teal);border-color:var(--teal);color:var(--white)}
@@ -152,33 +152,33 @@ body{font-size:15px;line-height:1.65}
 
 /* Alternative badge */
 .alt-badge{
-  display:inline-flex;align-items:center;gap:4px;
-  font-size:9px;padding:2px 8px;border-radius:20px;margin-top:7px;
-  font-weight:600;letter-spacing:.5px;font-family:var(--mono);text-transform:uppercase;
+ display:inline-flex;align-items:center;gap:4px;
+ font-size:9px;padding:2px 8px;border-radius:20px;margin-top:7px;
+ font-weight:600;letter-spacing:.5px;font-family:var(--mono);text-transform:uppercase;
 }
 .alt-badge.serverless{background:var(--green-lt);color:var(--green);border:1px solid var(--green-b)}
 .alt-badge.required{background:var(--teal-lt);color:var(--teal);border:1px solid var(--teal-b)}
-.alt-badge.vm-needed{background:var(--gold-lt);color:var(--gold);border:1px solid var(--gold-b)}
+.alt-badge.vm-needed{background:var(--teal-lt);color:var(--teal);border:1px solid var(--teal-b)}
 
 /* Expandable detail */
 .card-detail{
-  max-height:0;overflow:hidden;opacity:0;
-  transition:max-height .25s ease,opacity .2s ease;
-  border-top:0 solid var(--border);
+ max-height:0;overflow:hidden;opacity:0;
+ transition:max-height .25s ease,opacity .2s ease;
+ border-top:0 solid var(--border);
 }
 .svc-card.open .card-detail{
-  max-height:280px;opacity:1;
-  padding-top:11px;margin-top:10px;
-  border-top-width:1px;
+ max-height:280px;opacity:1;
+ padding-top:11px;margin-top:10px;
+ border-top-width:1px;
 }
 .detail-body{font-size:12px;color:var(--ink2);line-height:1.65}
 .detail-body strong{color:var(--ink);font-weight:600}
 .detail-alt{
-  margin-top:10px;padding:8px 10px;border-radius:var(--inner-radius);
-  font-size:11.5px;line-height:1.55;
+ margin-top:10px;padding:8px 10px;border-radius:var(--inner-radius);
+ font-size:11.5px;line-height:1.55;
 }
 .detail-alt.serverless{background:var(--green-lt);border:1px solid var(--green-b);color:var(--green)}
-.detail-alt.vm{background:var(--gold-lt);border:1px solid var(--gold-b);color:var(--gold)}
+.detail-alt.vm{background:var(--teal-lt);border:1px solid var(--teal-b);color:var(--teal)}
 .detail-alt.cloud{background:var(--green-lt);border:1px solid var(--green-b);color:var(--green)}
 .detail-alt a{color:var(--green);text-decoration:underline;font-weight:700}
 .detail-alt strong{font-weight:700;color:inherit}
@@ -186,21 +186,21 @@ body{font-size:15px;line-height:1.65}
 
 /* ── Storage ── */
 .storage-row{
-  display:none;background:var(--gold-lt);border:1px solid var(--gold-b);
-  border-radius:var(--radius);padding:14px 18px;margin-top:10px;
-  align-items:center;gap:16px;flex-wrap:wrap;
+ display:none;background:var(--teal-lt);border:1px solid var(--teal-b);
+ border-radius:var(--radius);padding:14px 18px;margin-top:10px;
+ align-items:center;gap:16px;flex-wrap:wrap;
 }
 .storage-row.show{display:flex}
-.storage-label{font-size:11px;font-weight:600;color:var(--gold);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;flex-shrink:0}
+.storage-label{font-size:11px;font-weight:600;color:var(--teal);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;flex-shrink:0}
 .storage-opts{display:flex;gap:7px}
-.st-btn{padding:6px 16px;border-radius:6px;border:1px solid var(--gold-b);background:var(--white);color:var(--ink3);font-size:13px;font-weight:500;cursor:pointer;transition:all .12s;font-family:var(--sans)}
-.st-btn:hover{border-color:var(--gold);color:var(--gold)}
-.st-btn.active{background:var(--gold);border-color:var(--gold);color:var(--white);font-weight:600}
+.st-btn{padding:6px 16px;border-radius:6px;border:1px solid var(--teal-b);background:var(--white);color:var(--ink3);font-size:13px;font-weight:500;cursor:pointer;transition:all .12s;font-family:var(--sans)}
+.st-btn:hover{border-color:var(--teal);color:var(--teal)}
+.st-btn.active{background:var(--teal);border-color:var(--teal);color:var(--white);font-weight:600}
 
 /* ── OCI section — conditional ── */
 .oci-section{
-  max-height:0;overflow:hidden;opacity:0;
-  transition:max-height .4s ease,opacity .3s ease;
+ max-height:0;overflow:hidden;opacity:0;
+ transition:max-height .4s ease,opacity .3s ease;
 }
 .oci-section.required{max-height:1200px;opacity:1}
 
@@ -230,11 +230,11 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 
 /* ── Sticky bar ── */
 .sticky{
-  position:fixed;bottom:0;left:0;right:0;z-index:100;
-  background:var(--white);border-top:1px solid var(--border);
-  box-shadow:0 -4px 20px rgba(28,25,22,.09);
-  padding:12px 20px;
-  display:flex;align-items:center;justify-content:space-between;gap:14px;
+ position:fixed;bottom:0;left:0;right:0;z-index:100;
+ background:var(--white);border-top:1px solid var(--border);
+ box-shadow:0 -4px 20px rgba(28,25,22,.09);
+ padding:12px 20px;
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
 }
 .sticky-left{display:flex;flex-wrap:wrap;gap:5px;flex:1;overflow:hidden;max-height:28px}
 .sp{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--bg2);color:var(--ink2);border:1px solid var(--border);font-family:var(--mono);white-space:nowrap}
@@ -242,29 +242,29 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .sp.serverless{background:var(--green-lt);color:var(--green);border-color:var(--green-b)}
 .sticky-right{display:flex;align-items:center;gap:14px;flex-shrink:0}
 .sticky-price{font-size:13px;color:var(--ink3);white-space:nowrap}
-.sticky-price strong{color:var(--ink);font-family:var(--serif);font-size:17px;font-weight:500}
+.sticky-price strong{color:var(--ink);font-family:font-size:17px;font-weight:600}
 .btn-review{background:var(--ink);color:var(--bg);border:none;border-radius:var(--inner-radius);padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:background .15s;white-space:nowrap}
 .btn-review:hover{background:var(--ink2)}
 .btn-review:disabled{opacity:.35;cursor:not-allowed}
 
 /* ── Summary sheet ── */
 .overlay{
-  position:fixed;inset:0;background:rgba(28,25,22,.5);
-  backdrop-filter:blur(4px);z-index:200;
-  display:flex;align-items:flex-end;justify-content:center;
-  opacity:0;pointer-events:none;transition:opacity .25s;
+ position:fixed;inset:0;background:rgba(28,25,22,.5);
+ backdrop-filter:blur(4px);z-index:200;
+ display:flex;align-items:flex-end;justify-content:center;
+ opacity:0;pointer-events:none;transition:opacity .25s;
 }
 .overlay.open{opacity:1;pointer-events:all}
 .sheet{
-  background:var(--white);border-radius:20px 20px 0 0;
-  width:100%;max-width:760px;max-height:92vh;overflow-y:auto;
-  transform:translateY(40px);
-  transition:transform .3s cubic-bezier(.4,0,.2,1);
-  padding:26px 26px 40px;
+ background:var(--white);border-radius:20px 20px 0 0;
+ width:100%;max-width:760px;max-height:92vh;overflow-y:auto;
+ transform:translateY(40px);
+ transition:transform .3s cubic-bezier(.4,0,.2,1);
+ padding:26px 26px 40px;
 }
 .overlay.open .sheet{transform:translateY(0)}
 .sheet-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 22px}
-.sheet-title{font-family:var(--serif);font-size:25px;font-weight:400;color:var(--ink);margin-bottom:5px;letter-spacing:-.3px}
+.sheet-title{font-family:var(--sans);font-size:25px;font-weight:400;color:var(--ink);margin-bottom:5px;letter-spacing:-.3px}
 .sheet-sub{font-size:14px;color:var(--ink3);margin-bottom:24px}
 
 /* Summary cards */
@@ -282,7 +282,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 /* Track indicators in summary */
 .sum-track{display:inline-flex;align-items:center;gap:4px;font-size:9px;padding:1px 6px;border-radius:3px;font-family:var(--mono);font-weight:600;margin-left:6px;text-transform:uppercase;letter-spacing:.5px}
 .sum-track.cloud{background:var(--green-lt);color:var(--green);border:1px solid var(--green-b)}
-.sum-track.server{background:var(--gold-lt);color:var(--gold);border:1px solid var(--gold-b)}
+.sum-track.server{background:var(--teal-lt);color:var(--teal);border:1px solid var(--teal-b)}
 
 /* T&C */
 .tnc-wrap{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin:18px 0 14px}
@@ -305,7 +305,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .success{display:none;text-align:center;padding:80px 20px}
 .success.show{display:block}
 .suc-icon{width:66px;height:66px;background:var(--teal-lt);border:1px solid var(--teal-b);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:29px;margin:0 auto 20px}
-.suc-title{font-family:var(--serif);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:10px;letter-spacing:-.4px}
+.suc-title{font-family:var(--sans);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:10px;letter-spacing:-.4px}
 .suc-sub{color:var(--ink3);max-width:420px;margin:0 auto 28px;line-height:1.7}
 .log-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;max-width:480px;margin:0 auto;text-align:left;box-shadow:var(--sh1)}
 .log-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--ink4);margin-bottom:11px;font-family:var(--mono)}
@@ -313,9 +313,9 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .log-item:last-child{border-bottom:none}
 .log-item::before{flex-shrink:0;margin-top:1px;font-size:10px}
 .log-item.info::before{content:'○';color:var(--blue)}
-.log-item.success::before{content:'✓';color:var(--teal)}
-.log-item.warn::before{content:'◎';color:var(--gold)}
-.log-item.error::before{content:'✗';color:var(--red)}
+.log-item.success::before{content:'';color:var(--teal)}
+.log-item.warn::before{content:'◎';color:var(--teal)}
+.log-item.error::before{content:'';color:var(--red)}
 
 /* ── Toast ── */
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--bg);border:1px solid var(--border2);color:var(--ink);padding:9px 18px;border-radius:var(--inner-radius);font-size:13px;z-index:999;opacity:0;transition:all .2s;white-space:nowrap;box-shadow:var(--sh2);pointer-events:none}
@@ -342,7 +342,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .ch-st{font-size:10px;color:var(--teal)}
 .ch-cls{background:none;border:none;cursor:pointer;color:var(--ink4);font-size:15px;padding:0 2px;line-height:1}
 .ch-cls:hover{color:var(--ink)}
-.ch-tip{padding:10px 13px;font-size:12px;color:var(--ink2);line-height:1.55;background:var(--gold-lt);border-bottom:1px solid var(--gold-b);min-height:46px}
+.ch-tip{padding:10px 13px;font-size:12px;color:var(--ink2);line-height:1.55;background:var(--teal-lt);border-bottom:1px solid var(--teal-b);min-height:46px}
 .ch-tip strong{color:var(--ink)}
 .ch-msgs{flex:1;overflow-y:auto;padding:9px 11px;display:flex;flex-direction:column;gap:7px;min-height:36px;max-height:165px}
 .ch-msgs::-webkit-scrollbar{width:3px}
@@ -368,12 +368,12 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 
 /* Responsive */
 @media(max-width:580px){
-  .svc-grid{grid-template-columns:1fr 1fr}
-  .form-grid{grid-template-columns:1fr}
-  .hero-title{font-size:26px}
-  .sticky-left{display:none}
-  #ch{right:12px;bottom:74px}
-  #ch-win{width:calc(100vw - 24px)}
+ .svc-grid{grid-template-columns:1fr 1fr}
+ .form-grid{grid-template-columns:1fr}
+ .hero-title{font-size:26px}
+ .sticky-left{display:none}
+ #ch{right:12px;bottom:74px}
+ #ch-win{width:calc(100vw - 24px)}
 }
 @media(max-width:380px){.svc-grid{grid-template-columns:1fr}}
 
@@ -381,7 +381,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .auth-overlay{position:fixed;inset:0;background:rgba(28,25,22,.5);backdrop-filter:blur(4px);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
 .auth-overlay.open{display:flex}
 .auth-modal{background:var(--white);border-radius:var(--radius);width:100%;max-width:380px;padding:28px 26px;box-shadow:var(--sh3)}
-.auth-title{font-family:var(--serif);font-size:22px;font-weight:400;color:var(--ink);margin-bottom:6px;letter-spacing:-.3px;text-align:center}
+.auth-title{font-family:var(--sans);font-size:22px;font-weight:400;color:var(--ink);margin-bottom:6px;letter-spacing:-.3px;text-align:center}
 .auth-sub{font-size:13px;color:var(--ink3);margin-bottom:22px;text-align:center;line-height:1.5}
 .auth-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px}
 .auth-tab{flex:1;padding:10px;border:none;background:none;border-radius:var(--inner-radius);font-size:14px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:all .15s;color:var(--ink3)}
@@ -412,715 +412,715 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 
 <!-- Navigation -->
 <nav class="nav-bar">
-  <div class="nav-logo">
-    <span class="logo-mark">☁</span>
-    <span class="logo-name">Vishwakarma</span>
-  </div>
-  <div class="nav-links">
-    <button class="nav-btn nav-btn-outline" onclick="openAuthModal('login')">Login</button>
-    <button class="nav-btn nav-btn-primary" onclick="openAuthModal('register')">Sign Up</button>
-  </div>
+ <div class="nav-logo">
+ <span class="logo-mark"></span>
+ <span class="logo-name">Vishwakarma</span>
+ </div>
+ <div class="nav-links">
+ <button class="nav-btn nav-btn-outline" onclick="openAuthModal('login')">Login</button>
+ <button class="nav-btn nav-btn-primary" onclick="openAuthModal('register')">Sign Up</button>
+ </div>
 </nav>
 
 <!-- ══════════════════════════════════
-     MAIN PAGE
+ MAIN PAGE
 ═════════════════════════════════ -->
 <div id="main">
 <div class="wrap">
 
-  <!-- Hero -->
-  <header class="hero">
-    <div class="logo" style="margin-top: 24px;">
-      <div class="logo-mark">☁</div>
-      <span class="logo-name">Vishwakarma</span>
-    </div>
-    <h1 class="hero-title">Your private cloud,<br><em>zero cost. Forever.</em></h1>
-    <p class="hero-sub">Choose the tools you need. Most services don't require any server — just pick, and we configure them for you.</p>
-    <div class="hero-pills">
-      <span class="hero-pill green">✓ Always free</span>
-      <span class="hero-pill">No credit card</span>
-      <span class="hero-pill">8–12 min setup</span>
-      <span class="hero-pill">Your data, your account</span>
-    </div>
-  </header>
+ <!-- Hero -->
+ <header class="hero">
+ <div class="logo" style="margin-top: 24px;">
+ <div class="logo-mark"></div>
+ <span class="logo-name">Vishwakarma</span>
+ </div>
+ <h1 class="hero-title">Your private cloud,<br><em>zero cost. Forever.</em></h1>
+ <p class="hero-sub">Choose the tools you need. Most services don't require any server — just pick, and we configure them for you.</p>
+ <div class="hero-pills">
+ <span class="hero-pill green"> Always free</span>
+ <span class="hero-pill">No credit card</span>
+ <span class="hero-pill">8–12 min setup</span>
+ <span class="hero-pill">Your data, your account</span>
+ </div>
+ </header>
 
-  <!-- ════════════ SECTION 1: SERVICES ════════════ -->
-  <div class="section" id="section-services">
-    <div class="sec-eyebrow">Step 1</div>
-    <h2 class="sec-title">Choose your <em>services</em></h2>
-    <p class="sec-sub">Tap any service to select it. Tap <strong>ⓘ</strong> to learn what it does and whether it needs your own server.</p>
+ <!-- ════════════ SECTION 1: SERVICES ════════════ -->
+ <div class="section" id="section-services">
+ <div class="sec-eyebrow">Step 1</div>
+ <h2 class="sec-title">Choose your <em>services</em></h2>
+ <p class="sec-sub">Tap any service to select it. Tap <strong>i</strong> to learn what it does and whether it needs your own server.</p>
 
-    <!-- No-server track -->
-    <div class="track-label"><span class="track-dot no-server"></span>No server needed — we configure these for you</div>
-    <div class="svc-grid">
+ <!-- No-server track -->
+ <div class="track-label"><span class="track-dot no-server"></span>No server needed — we configure these for you</div>
+ <div class="svc-grid">
 
-      <div class="svc-card" id="card-adblock" data-id="adblock" data-track="serverless">
-        <div class="card-top">
-          <div class="card-icon">🛡️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'adblock')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Ad Blocking</div>
-        <div class="card-tagline">Block ads on every device in your network.</div>
-        <span class="alt-badge serverless">☁ No server needed</span>
-        <div class="card-detail" id="detail-adblock">
-          <div class="detail-body">
-            Blocks ads, trackers, and malicious websites for <strong>every device on your home or office WiFi</strong> — phones, tablets, computers, smart TVs. You change one DNS setting on your router and it works everywhere automatically.
-            <br><br>
-            We set this up using <strong>NextDNS</strong> (free, 300k queries/month) or <strong>Cloudflare Zero Trust Gateway</strong> (free, no query limit). You receive a setup guide in your email.
-            <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed. Choose between NextDNS or Cloudflare Zero Trust — we send you the DNS settings to apply on your router.</div>
-            <span class="detail-perfect">🎯 Perfect for: families, offices — anyone tired of ads everywhere.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-adblock" data-id="adblock" data-track="serverless">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'adblock')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Ad Blocking</div>
+ <div class="card-tagline">Block ads on every device in your network.</div>
+ <span class="alt-badge serverless"> No server needed</span>
+ <div class="card-detail" id="detail-adblock">
+ <div class="detail-body">
+ Blocks ads, trackers, and malicious websites for <strong>every device on your home or office WiFi</strong> — phones, tablets, computers, smart TVs. You change one DNS setting on your router and it works everywhere automatically.
+ <br><br>
+ We set this up using <strong>NextDNS</strong> (free, 300k queries/month) or <strong>Cloudflare Zero Trust Gateway</strong> (free, no query limit). You receive a setup guide in your email.
+ <div class="detail-alt serverless"><strong> Serverless:</strong> No Oracle account needed. Choose between NextDNS or Cloudflare Zero Trust — we send you the DNS settings to apply on your router.</div>
+ <span class="detail-perfect"> Perfect for: families, offices — anyone tired of ads everywhere.</span>
+ </div>
+ </div>
+ </div>
 
-      <div class="svc-card" id="card-vpn" data-id="vpn" data-track="serverless">
-        <div class="card-top">
-          <div class="card-icon">🔒</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'vpn')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Remote Access</div>
-        <div class="card-tagline">Access your cloud from anywhere in the world.</div>
-        <span class="alt-badge serverless">☁ No server needed</span>
-        <div class="card-detail" id="detail-vpn">
-          <div class="detail-body">
-            <strong>Tailscale</strong> creates a secure, encrypted tunnel between your devices. Even when you're travelling, on mobile data, or in another city — you can access your files and services as if you're at home.
-            <br><br>
-            Free plan: up to 3 users, 100 devices — more than enough for a family or small team.
-            <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed for Tailscale alone. We send you a step-by-step guide to set it up (5 minutes, free app download).</div>
-            <span class="detail-perfect">🎯 Perfect for: people who travel, families sharing access to files.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-vpn" data-id="vpn" data-track="serverless">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'vpn')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Remote Access</div>
+ <div class="card-tagline">Access your cloud from anywhere in the world.</div>
+ <span class="alt-badge serverless"> No server needed</span>
+ <div class="card-detail" id="detail-vpn">
+ <div class="detail-body">
+ <strong>Tailscale</strong> creates a secure, encrypted tunnel between your devices. Even when you're travelling, on mobile data, or in another city — you can access your files and services as if you're at home.
+ <br><br>
+ Free plan: up to 3 users, 100 devices — more than enough for a family or small team.
+ <div class="detail-alt serverless"><strong> Serverless:</strong> No Oracle account needed for Tailscale alone. We send you a step-by-step guide to set it up (5 minutes, free app download).</div>
+ <span class="detail-perfect"> Perfect for: people who travel, families sharing access to files.</span>
+ </div>
+ </div>
+ </div>
 
-      <!-- SyncThing -->
-      <div class="svc-card" id="card-syncthing" data-id="syncthing" data-track="serverless">
-        <div class="card-top">
-          <div class="card-icon">🔄</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'syncthing')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">P2P File Sync</div>
-        <div class="card-tagline">Sync files directly between your devices.</div>
-        <span class="alt-badge serverless">☁ No server needed</span>
-        <div class="card-detail" id="detail-syncthing">
-          <div class="detail-body">
-            <strong>Syncthing</strong> replaces cloud drives by securely syncing files directly between your laptops, phones, and tablets over the internet without using a central server.
-            <br><br>
-            Files stay strictly on your devices. No storage limits (other than your hard drive).
-            <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed. We provide step-by-step setup instructions.</div>
-            <span class="detail-perfect">🎯 Perfect for: keeping photos or documents synced securely for free.</span>
-          </div>
-        </div>
-      </div>
+ <!-- SyncThing -->
+ <div class="svc-card" id="card-syncthing" data-id="syncthing" data-track="serverless">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'syncthing')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">P2P File Sync</div>
+ <div class="card-tagline">Sync files directly between your devices.</div>
+ <span class="alt-badge serverless"> No server needed</span>
+ <div class="card-detail" id="detail-syncthing">
+ <div class="detail-body">
+ <strong>Syncthing</strong> replaces cloud drives by securely syncing files directly between your laptops, phones, and tablets over the internet without using a central server.
+ <br><br>
+ Files stay strictly on your devices. No storage limits (other than your hard drive).
+ <div class="detail-alt serverless"><strong> Serverless:</strong> No Oracle account needed. We provide step-by-step setup instructions.</div>
+ <span class="detail-perfect"> Perfect for: keeping photos or documents synced securely for free.</span>
+ </div>
+ </div>
+ </div>
 
-      <!-- Bitwarden -->
-      <div class="svc-card" id="card-bitwarden" data-id="bitwarden" data-track="serverless">
-        <div class="card-top">
-          <div class="card-icon">🗝️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'bitwarden')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Password Manager</div>
-        <div class="card-tagline">Free, secure cloud password vault.</div>
-        <span class="alt-badge serverless">☁ No server needed</span>
-        <div class="card-detail" id="detail-bitwarden">
-          <div class="detail-body">
-            <strong>Bitwarden</strong> is the world's best open-source password manager. Instead of hosting Vaultwarden yourself on a server, use Bitwarden's incredibly generous free tier.
-            <br><br>
-            It gives you unlimited passwords across unlimited devices with zero server maintenance.
-            <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed. Setup instructions are instantly generated.</div>
-          </div>
-        </div>
-      </div>
+ <!-- Bitwarden -->
+ <div class="svc-card" id="card-bitwarden" data-id="bitwarden" data-track="serverless">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'bitwarden')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Password Manager</div>
+ <div class="card-tagline">Free, secure cloud password vault.</div>
+ <span class="alt-badge serverless"> No server needed</span>
+ <div class="card-detail" id="detail-bitwarden">
+ <div class="detail-body">
+ <strong>Bitwarden</strong> is the world's best open-source password manager. Instead of hosting Vaultwarden yourself on a server, use Bitwarden's incredibly generous free tier.
+ <br><br>
+ It gives you unlimited passwords across unlimited devices with zero server maintenance.
+ <div class="detail-alt serverless"><strong> Serverless:</strong> No Oracle account needed. Setup instructions are instantly generated.</div>
+ </div>
+ </div>
+ </div>
 
-      <!-- UptimeRobot -->
-      <div class="svc-card" id="card-uptimerobot" data-id="uptimerobot" data-track="serverless">
-        <div class="card-top">
-          <div class="card-icon">📡</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'uptimerobot')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Uptime Monitor</div>
-        <div class="card-tagline">Get alerts if your websites go down.</div>
-        <span class="alt-badge serverless">☁ No server needed</span>
-        <div class="card-detail" id="detail-uptimerobot">
-          <div class="detail-body">
-            <strong>UptimeRobot</strong> provides free monitoring for up to 50 websites or network endpoints. 
-            <br><br>
-            Instead of self-hosting an Uptime Kuma monitoring server, this free SaaS checks your URLs every 5 minutes and emails you if they break.
-            <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed.</div>
-          </div>
-        </div>
-      </div>
+ <!-- UptimeRobot -->
+ <div class="svc-card" id="card-uptimerobot" data-id="uptimerobot" data-track="serverless">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'uptimerobot')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Uptime Monitor</div>
+ <div class="card-tagline">Get alerts if your websites go down.</div>
+ <span class="alt-badge serverless"> No server needed</span>
+ <div class="card-detail" id="detail-uptimerobot">
+ <div class="detail-body">
+ <strong>UptimeRobot</strong> provides free monitoring for up to 50 websites or network endpoints. 
+ <br><br>
+ Instead of self-hosting an Uptime Kuma monitoring server, this free SaaS checks your URLs every 5 minutes and emails you if they break.
+ <div class="detail-alt serverless"><strong> Serverless:</strong> No Oracle account needed.</div>
+ </div>
+ </div>
+ </div>
 
-      <!-- Claude Code -->
-      <div class="svc-card" id="card-claude_code" data-id="claude_code" data-track="download">
-        <div class="card-top">
-          <div class="card-icon">🧠</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'claude_code')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Claude Code Agent</div>
-        <div class="card-tagline">AI CLI with plugins. Download & run.</div>
-        <span class="alt-badge serverless">📥 Download script</span>
-        <div class="card-detail" id="detail-claude_code">
-          <div class="detail-body">
-            <strong>Interactive AI coding assistant.</strong> Select plugins below, generate a script, run locally on your machine. Works on any computer with Node.js.
-            <br><br>
-            <div class="detail-alt serverless"><strong>📥 Download & run:</strong> No server needed. Select plugins, generate script, run on your machine.</div>
-          </div>
-        </div>
-      </div>
+ <!-- Claude Code -->
+ <div class="svc-card" id="card-claude_code" data-id="claude_code" data-track="download">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'claude_code')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Claude Code Agent</div>
+ <div class="card-tagline">AI CLI with plugins. Download & run.</div>
+ <span class="alt-badge serverless"> Download script</span>
+ <div class="card-detail" id="detail-claude_code">
+ <div class="detail-body">
+ <strong>Interactive AI coding assistant.</strong> Select plugins below, generate a script, run locally on your machine. Works on any computer with Node.js.
+ <br><br>
+ <div class="detail-alt serverless"><strong> Download & run:</strong> No server needed. Select plugins, generate script, run on your machine.</div>
+ </div>
+ </div>
+ </div>
 
-      <!-- opencode -->
-      <div class="svc-card" id="card-opencode" data-id="opencode" data-track="download">
-        <div class="card-top">
-          <div class="card-icon">⌘</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'opencode')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">opencode</div>
-        <div class="card-tagline">Interactive CLI coding assistant.</div>
-        <span class="alt-badge serverless">📥 Download script</span>
-        <div class="card-detail" id="detail-opencode">
-          <div class="detail-body">
-            <strong>opencode</strong> — AI-powered CLI for coding. Select plugins below, generate a script, run locally on your machine.
-            <br><br>
-            <div class="detail-alt serverless"><strong>📥 Download & run:</strong> No server needed. Select plugins, generate script, run on your machine.</div>
-          </div>
-        </div>
-      </div>
+ <!-- opencode -->
+ <div class="svc-card" id="card-opencode" data-id="opencode" data-track="download">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'opencode')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">opencode</div>
+ <div class="card-tagline">Interactive CLI coding assistant.</div>
+ <span class="alt-badge serverless"> Download script</span>
+ <div class="card-detail" id="detail-opencode">
+ <div class="detail-body">
+ <strong>opencode</strong> — AI-powered CLI for coding. Select plugins below, generate a script, run locally on your machine.
+ <br><br>
+ <div class="detail-alt serverless"><strong> Download & run:</strong> No server needed. Select plugins, generate script, run on your machine.</div>
+ </div>
+ </div>
+ </div>
 
-      <!-- Cloudflare Zero Trust -->
-      <div class="svc-card" id="card-cloudflare_zt" data-id="cloudflare_zt" data-track="serverless">
-        <div class="card-top">
-          <div class="card-icon">🛡️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'cloudflare_zt')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Cloudflare Zero Trust</div>
-        <div class="card-tagline">Free ad & malware blocking via DNS.</div>
-        <span class="alt-badge serverless">☁ No server needed</span>
-        <div class="card-detail" id="detail-cloudflare_zt">
-          <div class="detail-body">
-            <strong>Cloudflare Zero Trust Gateway</strong> provides free DNS-based ad and malware blocking with <strong>no query limits</strong> — unlike NextDNS's 300k/month.
-            <br><br>
-            Just sign up for a free Cloudflare account, configure DNS settings, and point your router to Cloudflare's DNS servers.
-            <div class="detail-alt serverless"><strong>✓ Serverless:</strong> No Oracle account needed. We send you a step-by-step setup guide with router configuration instructions.</div>
-            <span class="detail-perfect">🎯 Perfect for: heavy internet users who need unlimited queries.</span>
-          </div>
-        </div>
-      </div>
+ <!-- Cloudflare Zero Trust -->
+ <div class="svc-card" id="card-cloudflare_zt" data-id="cloudflare_zt" data-track="serverless">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'cloudflare_zt')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Cloudflare Zero Trust</div>
+ <div class="card-tagline">Free ad & malware blocking via DNS.</div>
+ <span class="alt-badge serverless"> No server needed</span>
+ <div class="card-detail" id="detail-cloudflare_zt">
+ <div class="detail-body">
+ <strong>Cloudflare Zero Trust Gateway</strong> provides free DNS-based ad and malware blocking with <strong>no query limits</strong> — unlike NextDNS's 300k/month.
+ <br><br>
+ Just sign up for a free Cloudflare account, configure DNS settings, and point your router to Cloudflare's DNS servers.
+ <div class="detail-alt serverless"><strong> Serverless:</strong> No Oracle account needed. We send you a step-by-step setup guide with router configuration instructions.</div>
+ <span class="detail-perfect"> Perfect for: heavy internet users who need unlimited queries.</span>
+ </div>
+ </div>
+ </div>
 
-    </div>
+ </div>
 
-    <!-- Needs-server track -->
-    <div class="track-label"><span class="track-dot needs-server"></span>Needs your own server — requires Oracle Cloud account (free)</div>
-    <div class="svc-grid">
+ <!-- Needs-server track -->
+ <div class="track-label"><span class="track-dot needs-server"></span>Needs your own server — requires Oracle Cloud account (free)</div>
+ <div class="svc-grid">
 
-      <!-- VM — auto-included when server services selected -->
-      <div class="svc-card" id="card-vm" data-id="vm" data-track="server">
-        <div class="card-top">
-          <div class="card-icon">🖥️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'vm')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Private Server</div>
-        <div class="card-tagline">Your own Oracle Cloud VM — free forever.</div>
-        <span class="alt-badge required">Auto-included</span>
-        <div class="card-detail" id="detail-vm">
-          <div class="detail-body">
-            This is the computer that runs everything in your private cloud. Oracle gives you a real server at <strong>zero cost, forever</strong> as part of their Always Free tier — 1 CPU, 1GB RAM, 24/7 uptime.
-            <br><br>
-            It's automatically included whenever you select any server-based service. To use it, you need a free Oracle Cloud account — we walk you through creating one below.
-            <div class="detail-alt vm"><strong>⚡ Requires:</strong> Free Oracle Cloud account + API credentials. Takes about 5 minutes to set up. We guide you step by step.</div>
-          </div>
-        </div>
-      </div>
+ <!-- VM — auto-included when server services selected -->
+ <div class="svc-card" id="card-vm" data-id="vm" data-track="server">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'vm')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Private Server</div>
+ <div class="card-tagline">Your own Oracle Cloud VM — free forever.</div>
+ <span class="alt-badge required">Auto-included</span>
+ <div class="card-detail" id="detail-vm">
+ <div class="detail-body">
+ This is the computer that runs everything in your private cloud. Oracle gives you a real server at <strong>zero cost, forever</strong> as part of their Always Free tier — 1 CPU, 1GB RAM, 24/7 uptime.
+ <br><br>
+ It's automatically included whenever you select any server-based service. To use it, you need a free Oracle Cloud account — we walk you through creating one below.
+ <div class="detail-alt vm"><strong> Requires:</strong> Free Oracle Cloud account + API credentials. Takes about 5 minutes to set up. We guide you step by step.</div>
+ </div>
+ </div>
+ </div>
 
-      <div class="svc-card" id="card-docker" data-id="docker" data-track="server">
-        <div class="card-top">
-          <div class="card-icon">🐳</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'docker')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Docker Host</div>
-        <div class="card-tagline">Run containers — base for self-hosted apps.</div>
-        <span class="alt-badge vm-needed">Needs server</span>
-        <div class="card-detail" id="detail-docker">
-          <div class="detail-body">
-            <strong>Docker engine</strong> on your Oracle VM — the foundation for running self-hosted services.
-            <br><br>
-            Provides a Docker API endpoint you can connect to from your local machine using Docker CLI or tools like Portainer.
-            <div class="detail-alt vm"><strong>⚡ Requires Oracle server</strong> — you'll need a free Oracle account (guide below).</div>
-            <span class="detail-perfect">🎯 Perfect for: developers wanting containerized self-hosted services.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-docker" data-id="docker" data-track="server">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'docker')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Docker Host</div>
+ <div class="card-tagline">Run containers — base for self-hosted apps.</div>
+ <span class="alt-badge vm-needed">Needs server</span>
+ <div class="card-detail" id="detail-docker">
+ <div class="detail-body">
+ <strong>Docker engine</strong> on your Oracle VM — the foundation for running self-hosted services.
+ <br><br>
+ Provides a Docker API endpoint you can connect to from your local machine using Docker CLI or tools like Portainer.
+ <div class="detail-alt vm"><strong> Requires Oracle server</strong> — you'll need a free Oracle account (guide below).</div>
+ <span class="detail-perfect"> Perfect for: developers wanting containerized self-hosted services.</span>
+ </div>
+ </div>
+ </div>
 
-      <div class="svc-card" id="card-nextcloud" data-id="nextcloud" data-track="server">
-        <div class="card-top">
-          <div class="card-icon">☁️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'nextcloud')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Cloud Storage</div>
-        <div class="card-tagline">Your own Google Drive — private, unlimited.</div>
-        <span class="alt-badge vm-needed">Needs server</span>
-        <div class="card-detail" id="detail-nextcloud">
-          <div class="detail-body">
-            <strong>Your own Google Drive</strong> — stored on your server, not Google's. Upload files, photos, documents. Share with family or staff. Access from any phone or computer anywhere.
-            <br><br>
-            Install the Nextcloud app on your phone to auto-backup photos — like Google Photos, but completely private.
-            <div class="detail-alt vm"><strong>⚡ Requires Oracle server</strong> — you'll need a free Oracle account (guide below).</div>
-            <span class="detail-perfect">🎯 Perfect for: families, businesses wanting private file storage.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-nextcloud" data-id="nextcloud" data-track="server">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'nextcloud')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Cloud Storage</div>
+ <div class="card-tagline">Your own Google Drive — private, unlimited.</div>
+ <span class="alt-badge vm-needed">Needs server</span>
+ <div class="card-detail" id="detail-nextcloud">
+ <div class="detail-body">
+ <strong>Your own Google Drive</strong> — stored on your server, not Google's. Upload files, photos, documents. Share with family or staff. Access from any phone or computer anywhere.
+ <br><br>
+ Install the Nextcloud app on your phone to auto-backup photos — like Google Photos, but completely private.
+ <div class="detail-alt vm"><strong> Requires Oracle server</strong> — you'll need a free Oracle account (guide below).</div>
+ <span class="detail-perfect"> Perfect for: families, businesses wanting private file storage.</span>
+ </div>
+ </div>
+ </div>
 
-      <div class="svc-card" id="card-vaultwarden" data-id="vaultwarden" data-track="server">
-        <div class="card-top">
-          <div class="card-icon">🗝️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'vaultwarden')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Password Manager</div>
-        <div class="card-tagline">Your own 1Password — private, unlimited, free.</div>
-        <span class="alt-badge vm-needed">Needs server</span>
-        <div class="card-detail" id="detail-vaultwarden">
-          <div class="detail-body">
-            <strong>Like 1Password — but on your server.</strong> All passwords stored privately. Works with the free Bitwarden app on any browser or phone.
-            <br><br>
-            No monthly fee. No company holding your passwords.
-            <div class="detail-alt vm"><strong>⚡ Requires Oracle server.</strong> Oracle account needed.</div>
-            <div class="detail-alt cloud"><strong>✓ Free alternative:</strong> Use <a href="#" onclick="selectAlt('bitwarden')">Bitwarden</a> — official hosted version, free.</div>
-            <span class="detail-perfect">🎯 Perfect for: anyone with many passwords to manage.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-vaultwarden" data-id="vaultwarden" data-track="server">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'vaultwarden')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Password Manager</div>
+ <div class="card-tagline">Your own 1Password — private, unlimited, free.</div>
+ <span class="alt-badge vm-needed">Needs server</span>
+ <div class="card-detail" id="detail-vaultwarden">
+ <div class="detail-body">
+ <strong>Like 1Password — but on your server.</strong> All passwords stored privately. Works with the free Bitwarden app on any browser or phone.
+ <br><br>
+ No monthly fee. No company holding your passwords.
+ <div class="detail-alt vm"><strong> Requires Oracle server.</strong> Oracle account needed.</div>
+ <div class="detail-alt cloud"><strong> Free alternative:</strong> Use <a href="#" onclick="selectAlt('bitwarden')">Bitwarden</a> — official hosted version, free.</div>
+ <span class="detail-perfect"> Perfect for: anyone with many passwords to manage.</span>
+ </div>
+ </div>
+ </div>
 
-      <div class="svc-card" id="card-n8n" data-id="n8n" data-track="server">
-        <div class="card-top">
-          <div class="card-icon">⚙️</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'n8n')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Automation</div>
-        <div class="card-tagline">Connect apps, automate tasks. Like Zapier, free.</div>
-        <span class="alt-badge vm-needed">Needs server</span>
-        <div class="card-detail" id="detail-n8n">
-          <div class="detail-body">
-            <strong>Like Zapier — free and private.</strong> Create automations without coding: auto-backup emails to Nextcloud, send Telegram alerts when files are uploaded, generate daily reports automatically.
-            <div class="detail-alt vm"><strong>⚡ Requires Oracle server.</strong> Oracle account needed.</div>
-            <span class="detail-perfect">🎯 Perfect for: small business owners wanting to automate repetitive tasks.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-n8n" data-id="n8n" data-track="server">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'n8n')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Automation</div>
+ <div class="card-tagline">Connect apps, automate tasks. Like Zapier, free.</div>
+ <span class="alt-badge vm-needed">Needs server</span>
+ <div class="card-detail" id="detail-n8n">
+ <div class="detail-body">
+ <strong>Like Zapier — free and private.</strong> Create automations without coding: auto-backup emails to Nextcloud, send Telegram alerts when files are uploaded, generate daily reports automatically.
+ <div class="detail-alt vm"><strong> Requires Oracle server.</strong> Oracle account needed.</div>
+ <span class="detail-perfect"> Perfect for: small business owners wanting to automate repetitive tasks.</span>
+ </div>
+ </div>
+ </div>
 
-      <div class="svc-card" id="card-uptime" data-id="uptime" data-track="server">
-        <div class="card-top">
-          <div class="card-icon">📊</div>
-          <div class="card-right">
-            <div class="info-btn" onclick="toggleInfo(event,'uptime')">ⓘ</div>
-            <div class="check"></div>
-          </div>
-        </div>
-        <div class="card-name">Uptime Monitor</div>
-        <div class="card-tagline">Watch your websites 24/7. Alerts on Telegram.</div>
-        <span class="alt-badge vm-needed">Needs server</span>
-        <div class="card-detail" id="detail-uptime">
-          <div class="detail-body">
-            Monitors your websites around the clock. Sends instant Telegram or email alerts when anything goes down. Includes a public status page you can share with customers.
-            <div class="detail-alt vm"><strong>⚡ Requires Oracle server.</strong> Oracle account needed.</div>
-            <div class="detail-alt cloud"><strong>✓ Free alternative:</strong> Use <a href="#" onclick="selectAlt('uptimerobot')">UptimeRobot</a> — no server needed, 50 monitors free.</div>
-            <span class="detail-perfect">🎯 Perfect for: anyone with a website or online business.</span>
-          </div>
-        </div>
-      </div>
+ <div class="svc-card" id="card-uptime" data-id="uptime" data-track="server">
+ <div class="card-top">
+ <div class="card-icon"></div>
+ <div class="card-right">
+ <div class="info-btn" onclick="toggleInfo(event,'uptime')">i</div>
+ <div class="check"></div>
+ </div>
+ </div>
+ <div class="card-name">Uptime Monitor</div>
+ <div class="card-tagline">Watch your websites 24/7. Alerts on Telegram.</div>
+ <span class="alt-badge vm-needed">Needs server</span>
+ <div class="card-detail" id="detail-uptime">
+ <div class="detail-body">
+ Monitors your websites around the clock. Sends instant Telegram or email alerts when anything goes down. Includes a public status page you can share with customers.
+ <div class="detail-alt vm"><strong> Requires Oracle server.</strong> Oracle account needed.</div>
+ <div class="detail-alt cloud"><strong> Free alternative:</strong> Use <a href="#" onclick="selectAlt('uptimerobot')">UptimeRobot</a> — no server needed, 50 monitors free.</div>
+ <span class="detail-perfect"> Perfect for: anyone with a website or online business.</span>
+ </div>
+ </div>
+ </div>
 
-    </div><!-- /server grid -->
+ </div><!-- /server grid -->
 
-    <!-- Storage selector — shown when Nextcloud selected -->
-    <div class="storage-row" id="storage-row">
-      <div class="storage-label">Storage size</div>
-      <div class="storage-opts">
-        <button class="st-btn" onclick="setStorage(50)" id="st50">50 GB</button>
-        <button class="st-btn active" onclick="setStorage(100)" id="st100">100 GB</button>
-        <button class="st-btn" onclick="setStorage(150)" id="st150">150 GB</button>
-      </div>
-    </div>
+ <!-- Storage selector — shown when Nextcloud selected -->
+ <div class="storage-row" id="storage-row">
+ <div class="storage-label">Storage size</div>
+ <div class="storage-opts">
+ <button class="st-btn" onclick="setStorage(50)" id="st50">50 GB</button>
+ <button class="st-btn active" onclick="setStorage(100)" id="st100">100 GB</button>
+ <button class="st-btn" onclick="setStorage(150)" id="st150">150 GB</button>
+ </div>
+ </div>
 
-    <!-- Server requirement notice -->
-    <div class="notice warn" id="server-notice" style="display:none;margin-top:16px">
-      <strong>Your selection includes server-based services.</strong> You'll need a free Oracle Cloud account — the guide below walks you through it in about 5 minutes.
-    </div>
+ <!-- Server requirement notice -->
+ <div class="notice warn" id="server-notice" style="display:none;margin-top:16px">
+ <strong>Your selection includes server-based services.</strong> You'll need a free Oracle Cloud account — the guide below walks you through it in about 5 minutes.
+ </div>
 
-  </div><!-- /section 1 -->
+ </div><!-- /section 1 -->
 
-  <!-- ════════════ SECTION 2: YOUR INFO ════════════ -->
-  <div class="section" id="section-info">
-    <div class="sec-eyebrow">Step 2</div>
-    <h2 class="sec-title">About <em>you</em></h2>
-    <p class="sec-sub">We'll send your setup details and instructions to your email once everything is configured.</p>
-    <div class="form-grid">
-      <div class="field">
-        <label class="fl">Your name</label>
-        <input class="fi" id="f-name" type="text" placeholder="Anil Kumar" autocomplete="name">
-      </div>
-      <div class="field">
-        <label class="fl">Company / shop name <span style="color:var(--ink4);font-weight:400">(optional)</span></label>
-        <input class="fi" id="f-company" type="text" placeholder="Anil Jewellers" autocomplete="organization">
-      </div>
-      <div class="field full">
-        <label class="fl">Email address</label>
-        <input class="fi" id="f-email" type="email" placeholder="anil@example.com" autocomplete="email">
-        <span class="fh">Your server credentials and setup instructions will be sent here.</span>
-      </div>
-      <div class="field full">
-        <label class="fl">Region — where are you located?</label>
-        <select class="fi" id="f-region">
-          <option value="ap-hyderabad-1">🇮🇳 India — Hyderabad (Recommended for most Indian users)</option>
-          <option value="ap-mumbai-1">🇮🇳 India — Mumbai</option>
-          <option value="ap-singapore-1">🇸🇬 Singapore (South-East Asia)</option>
-          <option value="ap-tokyo-1">🇯🇵 Japan — Tokyo</option>
-          <option value="us-ashburn-1">🇺🇸 USA — Ashburn</option>
-          <option value="eu-frankfurt-1">🇩🇪 Europe — Frankfurt</option>
-        </select>
-        <span class="fh">Choose the region closest to you — your data stays there and speeds are better.</span>
-      </div>
-    </div>
-  </div>
+ <!-- ════════════ SECTION 2: YOUR INFO ════════════ -->
+ <div class="section" id="section-info">
+ <div class="sec-eyebrow">Step 2</div>
+ <h2 class="sec-title">About <em>you</em></h2>
+ <p class="sec-sub">We'll send your setup details and instructions to your email once everything is configured.</p>
+ <div class="form-grid">
+ <div class="field">
+ <label class="fl">Your name</label>
+ <input class="fi" id="f-name" type="text" placeholder="Anil Kumar" autocomplete="name">
+ </div>
+ <div class="field">
+ <label class="fl">Company / shop name <span style="color:var(--ink4);font-weight:400">(optional)</span></label>
+ <input class="fi" id="f-company" type="text" placeholder="Anil Jewellers" autocomplete="organization">
+ </div>
+ <div class="field full">
+ <label class="fl">Email address</label>
+ <input class="fi" id="f-email" type="email" placeholder="anil@example.com" autocomplete="email">
+ <span class="fh">Your server credentials and setup instructions will be sent here.</span>
+ </div>
+ <div class="field full">
+ <label class="fl">Region — where are you located?</label>
+ <select class="fi" id="f-region">
+ <option value="ap-hyderabad-1">IN India — Hyderabad (Recommended for most Indian users)</option>
+ <option value="ap-mumbai-1">IN India — Mumbai</option>
+ <option value="ap-singapore-1">SG Singapore (South-East Asia)</option>
+ <option value="ap-tokyo-1">JP Japan — Tokyo</option>
+ <option value="us-ashburn-1">US USA — Ashburn</option>
+ <option value="eu-frankfurt-1">DE Europe — Frankfurt</option>
+ </select>
+ <span class="fh">Choose the region closest to you — your data stays there and speeds are better.</span>
+ </div>
+ </div>
+ </div>
 
-  <!-- ════════════ SECTION 3: ORACLE (conditional) ════════════ -->
-  <div class="oci-section" id="oci-section">
-    <div class="section" style="border-bottom:none;padding-bottom:20px">
-      <div class="sec-eyebrow">Step 3 — Required for server-based services</div>
-      <h2 class="sec-title">Connect <em>Oracle Cloud</em></h2>
-      <p class="sec-sub">Your server runs on your own free Oracle Cloud account. We need these keys once to set it up — used only during setup and never stored after.</p>
+ <!-- ════════════ SECTION 3: ORACLE (conditional) ════════════ -->
+ <div class="oci-section" id="oci-section">
+ <div class="section" style="border-bottom:none;padding-bottom:20px">
+ <div class="sec-eyebrow">Step 3 — Required for server-based services</div>
+ <h2 class="sec-title">Connect <em>Oracle Cloud</em></h2>
+ <p class="sec-sub">Your server runs on your own free Oracle Cloud account. We need these keys once to set it up — used only during setup and never stored after.</p>
 
-      <div class="notice info">
-        <strong>No Oracle account yet?</strong> It's completely free — no credit card needed.
-        <br>
-        <button class="guide-btn" onclick="toggleGuide()">Show me how to create one and get these keys ↓</button>
-        <div class="guide-wrap" id="guide-wrap">
-          <div class="guide-step"><div class="g-num">1</div><span>Go to <a href="https://cloud.oracle.com/free" target="_blank">cloud.oracle.com/free</a> and sign up with your email. No card needed.</span></div>
-          <div class="guide-step"><div class="g-num">2</div><span>Once logged in, click your profile icon (top right) → <strong>My Profile</strong>. Your <strong>Tenancy OCID</strong> starts with <code>ocid1.tenancy...</code> — copy it.</span></div>
-          <div class="guide-step"><div class="g-num">3</div><span>Go to <strong>Identity → Users → your username</strong>. Your <strong>User OCID</strong> starts with <code>ocid1.user...</code> — copy it.</span></div>
-          <div class="guide-step"><div class="g-num">4</div><span>Scroll to <strong>API Keys</strong> → <strong>Add API Key</strong> → <strong>Generate API Key Pair</strong> → download the private key file → copy the fingerprint shown.</span></div>
-          <div class="guide-step"><div class="g-num">5</div><span>Open the <code>.pem</code> file in Notepad. Select all (Ctrl+A), copy, and paste everything — including <code>-----BEGIN-----</code> and <code>-----END-----</code> lines — into the Private Key field below.</span></div>
-        </div>
-      </div>
+ <div class="notice info">
+ <strong>No Oracle account yet?</strong> It's completely free — no credit card needed.
+ <br>
+ <button class="guide-btn" onclick="toggleGuide()">Show me how to create one and get these keys ↓</button>
+ <div class="guide-wrap" id="guide-wrap">
+ <div class="guide-step"><div class="g-num">1</div><span>Go to <a href="https://cloud.oracle.com/free" target="_blank">cloud.oracle.com/free</a> and sign up with your email. No card needed.</span></div>
+ <div class="guide-step"><div class="g-num">2</div><span>Once logged in, click your profile icon (top right) → <strong>My Profile</strong>. Your <strong>Tenancy OCID</strong> starts with <code>ocid1.tenancy...</code> — copy it.</span></div>
+ <div class="guide-step"><div class="g-num">3</div><span>Go to <strong>Identity → Users → your username</strong>. Your <strong>User OCID</strong> starts with <code>ocid1.user...</code> — copy it.</span></div>
+ <div class="guide-step"><div class="g-num">4</div><span>Scroll to <strong>API Keys</strong> → <strong>Add API Key</strong> → <strong>Generate API Key Pair</strong> → download the private key file → copy the fingerprint shown.</span></div>
+ <div class="guide-step"><div class="g-num">5</div><span>Open the <code>.pem</code> file in Notepad. Select all (Ctrl+A), copy, and paste everything — including <code>-----BEGIN-----</code> and <code>-----END-----</code> lines — into the Private Key field below.</span></div>
+ </div>
+ </div>
 
-      <div class="form-grid">
-        <div class="field full">
-          <label class="fl">Tenancy OCID</label>
-          <input class="fi" id="f-tenancy" type="text" placeholder="ocid1.tenancy.oc1..aaaaaaaa...">
-        </div>
-        <div class="field">
-          <label class="fl">User OCID</label>
-          <input class="fi" id="f-user" type="text" placeholder="ocid1.user.oc1..aaaaaaaa...">
-        </div>
-        <div class="field">
-          <label class="fl">Fingerprint</label>
-          <input class="fi" id="f-fingerprint" type="text" placeholder="xx:xx:xx:xx:xx:xx:xx:xx">
-        </div>
-        <div class="field full">
-          <label class="fl">Private Key — full PEM content</label>
-          <textarea class="fi" id="f-privatekey" placeholder="-----BEGIN RSA PRIVATE KEY-----
+ <div class="form-grid">
+ <div class="field full">
+ <label class="fl">Tenancy OCID</label>
+ <input class="fi" id="f-tenancy" type="text" placeholder="ocid1.tenancy.oc1..aaaaaaaa...">
+ </div>
+ <div class="field">
+ <label class="fl">User OCID</label>
+ <input class="fi" id="f-user" type="text" placeholder="ocid1.user.oc1..aaaaaaaa...">
+ </div>
+ <div class="field">
+ <label class="fl">Fingerprint</label>
+ <input class="fi" id="f-fingerprint" type="text" placeholder="xx:xx:xx:xx:xx:xx:xx:xx">
+ </div>
+ <div class="field full">
+ <label class="fl">Private Key — full PEM content</label>
+ <textarea class="fi" id="f-privatekey" placeholder="-----BEGIN RSA PRIVATE KEY-----
 MIIEowIBAAKCAQEA...
 -----END RSA PRIVATE KEY-----"></textarea>
-          <span class="fh">Open the .pem file in Notepad, select all text (Ctrl+A), and paste everything here including the BEGIN and END lines.</span>
-        </div>
-      </div>
-    </div>
-  </div>
-  <!-- spacer for sticky bar -->
-  <div style="height:20px"></div>
+ <span class="fh">Open the .pem file in Notepad, select all text (Ctrl+A), and paste everything here including the BEGIN and END lines.</span>
+ </div>
+ </div>
+ </div>
+ </div>
+ <!-- spacer for sticky bar -->
+ <div style="height:20px"></div>
 
 </div><!-- /wrap -->
 </div><!-- /main -->
 
 <!-- Success -->
 <div class="success" id="success">
-  <div class="suc-icon">☁️</div>
-  <div class="suc-title">Your cloud is being configured</div>
-  <div class="suc-sub">Setup takes about 8–12 minutes for server services. We'll send everything to <strong id="suc-email"></strong> when it's ready.</div>
-  <div class="log-wrap">
-    <div class="log-title">Live progress</div>
-    <div id="log-items"><div class="log-item info">Request received...</div></div>
-  </div>
+ <div class="suc-icon"></div>
+ <div class="suc-title">Your cloud is being configured</div>
+ <div class="suc-sub">Setup takes about 8–12 minutes for server services. We'll send everything to <strong id="suc-email"></strong> when it's ready.</div>
+ <div class="log-wrap">
+ <div class="log-title">Live progress</div>
+ <div id="log-items"><div class="log-item info">Request received...</div></div>
+ </div>
 </div>
 
 <!-- Sticky bar -->
 <div class="sticky" id="sticky">
-  <div class="sticky-left" id="sticky-pills"></div>
-  <div class="sticky-right">
-    <div class="sticky-price">₹<strong>0</strong> /mo</div>
-    <button class="btn-review" id="btn-review" onclick="openSummary()">Review & Confirm →</button>
-  </div>
+ <div class="sticky-left" id="sticky-pills"></div>
+ <div class="sticky-right">
+ <div class="sticky-price">₹<strong>0</strong> /mo</div>
+ <button class="btn-review" id="btn-review" onclick="openSummary()">Review & Confirm →</button>
+ </div>
 </div>
 
 <!-- Summary overlay -->
 <div class="overlay" id="overlay" onclick="overlayClick(event)">
-  <div class="sheet" id="sheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-title">Review your selection</div>
-    <div class="sheet-sub">Check everything below before confirming. You can go back and edit.</div>
+ <div class="sheet" id="sheet">
+ <div class="sheet-handle"></div>
+ <div class="sheet-title">Review your selection</div>
+ <div class="sheet-sub">Check everything below before confirming. You can go back and edit.</div>
 
-    <div class="sum-card">
-      <div class="sum-head">
-        Services selected
-        <button class="sum-edit" onclick="closeOverlay()">← Edit</button>
-      </div>
-      <div id="sum-svcs"></div>
-      <div class="sum-row">
-        <span class="sum-label">Monthly cost</span>
-        <span class="sum-free">₹0 / month — always free</span>
-      </div>
-    </div>
+ <div class="sum-card">
+ <div class="sum-head">
+ Services selected
+ <button class="sum-edit" onclick="closeOverlay()">← Edit</button>
+ </div>
+ <div id="sum-svcs"></div>
+ <div class="sum-row">
+ <span class="sum-label">Monthly cost</span>
+ <span class="sum-free">₹0 / month — always free</span>
+ </div>
+ </div>
 
-    <div class="sum-card">
-      <div class="sum-head">
-        Your details
-        <button class="sum-edit" onclick="closeOverlay()">← Edit</button>
-      </div>
-      <div class="sum-row"><span class="sum-label">Name</span><span class="sum-val" id="sv-name"></span></div>
-      <div class="sum-row"><span class="sum-label">Email</span><span class="sum-val" id="sv-email"></span></div>
-      <div class="sum-row"><span class="sum-label">Region</span><span class="sum-val" id="sv-region"></span></div>
-      <div class="sum-row" id="sv-storage-row" style="display:none"><span class="sum-label">Storage</span><span class="sum-val" id="sv-storage"></span></div>
-    </div>
+ <div class="sum-card">
+ <div class="sum-head">
+ Your details
+ <button class="sum-edit" onclick="closeOverlay()">← Edit</button>
+ </div>
+ <div class="sum-row"><span class="sum-label">Name</span><span class="sum-val" id="sv-name"></span></div>
+ <div class="sum-row"><span class="sum-label">Email</span><span class="sum-val" id="sv-email"></span></div>
+ <div class="sum-row"><span class="sum-label">Region</span><span class="sum-val" id="sv-region"></span></div>
+ <div class="sum-row" id="sv-storage-row" style="display:none"><span class="sum-label">Storage</span><span class="sum-val" id="sv-storage"></span></div>
+ </div>
 
-    <div class="sum-card" id="sv-oci-card" style="display:none">
-      <div class="sum-head">Oracle Cloud access</div>
-      <div class="sum-row"><span class="sum-label">Tenancy OCID</span><span class="sum-val" style="font-family:var(--mono);font-size:11px;color:var(--ink3)" id="sv-tenancy"></span></div>
-      <div class="sum-row"><span class="sum-label">Credentials</span><span class="sum-val" style="color:var(--teal)">✓ Provided</span></div>
-      <div class="sum-row">
-        <span class="sum-label">Usage</span>
-        <span class="sum-val" style="font-size:12px;color:var(--ink3)">Used once during setup, not stored after</span>
-      </div>
-    </div>
+ <div class="sum-card" id="sv-oci-card" style="display:none">
+ <div class="sum-head">Oracle Cloud access</div>
+ <div class="sum-row"><span class="sum-label">Tenancy OCID</span><span class="sum-val" style="font-family:var(--mono);font-size:11px;color:var(--ink3)" id="sv-tenancy"></span></div>
+ <div class="sum-row"><span class="sum-label">Credentials</span><span class="sum-val" style="color:var(--teal)"> Provided</span></div>
+ <div class="sum-row">
+ <span class="sum-label">Usage</span>
+ <span class="sum-val" style="font-size:12px;color:var(--ink3)">Used once during setup, not stored after</span>
+ </div>
+ </div>
 
-    <!-- T&C -->
-    <div class="tnc-wrap">
-      <div class="tnc-scroll">
-        <h4>Service Agreement</h4>
-        By confirming, you agree to the following:
+ <!-- T&C -->
+ <div class="tnc-wrap">
+ <div class="tnc-scroll">
+ <h4>Service Agreement</h4>
+ By confirming, you agree to the following:
 
-        <h4>Ownership &amp; Data</h4>
-        Server-based services are provisioned in your own Oracle Cloud account. Vishwakarma has no ongoing access to your server or data after setup completes. You own and control everything. Serverless services (NextDNS, Tailscale) are set up under accounts in your name — we send you credentials by email.
+ <h4>Ownership &amp; Data</h4>
+ Server-based services are provisioned in your own Oracle Cloud account. Vishwakarma has no ongoing access to your server or data after setup completes. You own and control everything. Serverless services (NextDNS, Tailscale) are set up under accounts in your name — we send you credentials by email.
 
-        <h4>Credential usage</h4>
-        Oracle API credentials are transmitted securely via HTTPS, used only to provision your server via Terraform, and are not stored after provisioning completes.
+ <h4>Credential usage</h4>
+ Oracle API credentials are transmitted securely via HTTPS, used only to provision your server via Terraform, and are not stored after provisioning completes.
 
-        <h4>Free tier dependency</h4>
-        Server-based services rely on Oracle Cloud's Always Free tier. Serverless services rely on NextDNS's free tier (300k queries/month) and Tailscale's Personal free plan (3 users, 100 devices). Vishwakarma is not responsible for changes to these providers' free tier policies.
+ <h4>Free tier dependency</h4>
+ Server-based services rely on Oracle Cloud's Always Free tier. Serverless services rely on NextDNS's free tier (300k queries/month) and Tailscale's Personal free plan (3 users, 100 devices). Vishwakarma is not responsible for changes to these providers' free tier policies.
 
-        <h4>Support</h4>
-        Technical support is available by replying to your welcome email. Response within 24 business hours.
+ <h4>Support</h4>
+ Technical support is available by replying to your welcome email. Response within 24 business hours.
 
-        <h4>Privacy</h4>
-        Your name and email are used only to deliver your setup instructions. Never shared with third parties or used for marketing.
-      </div>
-      <div class="tnc-check-row" onclick="toggleTnc()">
-        <div class="tnc-box" id="tnc-box"></div>
-        <span class="tnc-txt">I have read and agree to the terms above.</span>
-      </div>
-    </div>
+ <h4>Privacy</h4>
+ Your name and email are used only to deliver your setup instructions. Never shared with third parties or used for marketing.
+ </div>
+ <div class="tnc-check-row" onclick="toggleTnc()">
+ <div class="tnc-box" id="tnc-box"></div>
+ <span class="tnc-txt">I have read and agree to the terms above.</span>
+ </div>
+ </div>
 
-    <button class="btn-launch" id="btn-launch" onclick="launch()" disabled>Confirm and launch →</button>
-    <button class="btn-back" onclick="closeOverlay()">← Go back and edit</button>
-  </div>
+ <button class="btn-launch" id="btn-launch" onclick="launch()" disabled>Confirm and launch →</button>
+ <button class="btn-back" onclick="closeOverlay()">← Go back and edit</button>
+ </div>
 </div>
 
 <!-- Cloud Helper -->
 <div id="ch">
-  <div id="ch-win">
-    <div class="ch-hd">
-      <div class="ch-av">☸️</div>
-      <div><div class="ch-nm">Brahma</div><div class="ch-st">● Online</div></div>
-      <button class="ch-cls" onclick="chClose()">×</button>
-    </div>
-    <div class="ch-tip" id="ch-tip">👋 Hi! I am **Brahma**. I'm here to guide your creation. Ask me anything about the services, setup, or the **Golden Path**.</div>
-    <div class="ch-msgs" id="ch-msgs"></div>
-    <div class="ch-chips" id="ch-chips"></div>
-    <div class="ch-ir">
-      <textarea class="ch-inp" id="ch-inp" rows="1" placeholder="Ask anything…"></textarea>
-      <button class="ch-snd" id="ch-snd" onclick="chSend()">
-        <svg width="11" height="11" fill="none" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-    <div class="ch-ft">Vishwakarma Platform · Brahma Intelligence</div>
-  </div>
-  <button id="ch-btn" onclick="chToggle()" title="Brahma Wisdom">☸️</button>
+ <div id="ch-win">
+ <div class="ch-hd">
+ <div class="ch-av">☸️</div>
+ <div><div class="ch-nm">Brahma</div><div class="ch-st">● Online</div></div>
+ <button class="ch-cls" onclick="chClose()">×</button>
+ </div>
+ <div class="ch-tip" id="ch-tip">👋 Hi! I am **Brahma**. I'm here to guide your creation. Ask me anything about the services, setup, or the **Golden Path**.</div>
+ <div class="ch-msgs" id="ch-msgs"></div>
+ <div class="ch-chips" id="ch-chips"></div>
+ <div class="ch-ir">
+ <textarea class="ch-inp" id="ch-inp" rows="1" placeholder="Ask anything…"></textarea>
+ <button class="ch-snd" id="ch-snd" onclick="chSend()">
+ <svg width="11" height="11" fill="none" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ </button>
+ </div>
+ <div class="ch-ft">Vishwakarma Platform · Brahma Intelligence</div>
+ </div>
+ <button id="ch-btn" onclick="chToggle()" title="Brahma Wisdom">☸️</button>
 </div>
 
 <!-- Claude Code / opencode Modal -->
 <div class="overlay" id="overlay-claude-code">
-  <div class="sheet" id="sheet-ultimate">
-    <div class="sheet-handle"></div>
-    <h2 class="sheet-title" id="cc-title">Claude Code</h2>
-    <p class="sheet-sub">Select plugins to install. Generate script, run locally.</p>
+ <div class="sheet" id="sheet-ultimate">
+ <div class="sheet-handle"></div>
+ <h2 class="sheet-title" id="cc-title">Claude Code</h2>
+ <p class="sheet-sub">Select plugins to install. Generate script, run locally.</p>
 
-    <div style="margin-top:20px; max-height:400px; overflow-y:auto;">
-      <div class="plugin-group">
-        <div class="plugin-cat">Editor</div>
-        <label class="plugin-opt"><input type="checkbox" value="cursor"> Cursor — AI-first code editor</label>
-        <label class="plugin-opt"><input type="checkbox" value="zed"> Zed — High-performance editor</label>
-        <label class="plugin-opt"><input type="checkbox" value="neovim"> Neovim — Pre-configured Neovim</label>
-      </div>
-      <div class="plugin-group">
-        <div class="plugin-cat">Shell</div>
-        <label class="plugin-opt"><input type="checkbox" value="zsh"> Zsh + Starship — Enhanced prompt</label>
-        <label class="plugin-opt"><input type="checkbox" value="nushell"> Nushell — Modern shell</label>
-      </div>
-      <div class="plugin-group">
-        <div class="plugin-cat">Local LLM</div>
-        <label class="plugin-opt"><input type="checkbox" value="ollama"> Ollama — Local LLM (Llama, Qwen)</label>
-        <label class="plugin-opt"><input type="checkbox" value="lmstudio"> LM Studio — GUI for local LLMs</label>
-      </div>
-      <div class="plugin-group">
-        <div class="plugin-cat">Cloud LLM</div>
-        <label class="plugin-opt"><input type="checkbox" value="openrouter"> OpenRouter — Claude, GPT, Llama +more</label>
-        <label class="plugin-opt"><input type="checkbox" value="anthropic"> Anthropic API — Claude direct</label>
-        <label class="plugin-opt"><input type="checkbox" value="openai"> OpenAI API — GPT-4</label>
-        <label class="plugin-opt"><input type="checkbox" value="groq"> Groq API — Fast inference</label>
-      </div>
-      <div class="plugin-group">
-        <div class="plugin-cat">Tools</div>
-        <label class="plugin-opt"><input type="checkbox" value="docker"> Docker — Container runtime</label>
-        <label class="plugin-opt"><input type="checkbox" value="gh"> GitHub CLI — gh CLI</label>
-      </div>
-      <div class="plugin-group">
-        <div class="plugin-cat">Features</div>
-        <label class="plugin-opt"><input type="checkbox" value="code-index"> Code Index — Local RAG</label>
-        <label class="plugin-opt"><input type="checkbox" value="tabby"> Tabby — Code completion</label>
-        <label class="plugin-opt"><input type="checkbox" value="claude-mem"> claude-mem — Session memory</label>
-        <label class="plugin-opt"><input type="checkbox" value="graphify"> graphify — Knowledge graph</label>
-      </div>
-    </div>
+ <div style="margin-top:20px; max-height:400px; overflow-y:auto;">
+ <div class="plugin-group">
+ <div class="plugin-cat">Editor</div>
+ <label class="plugin-opt"><input type="checkbox" value="cursor"> Cursor — AI-first code editor</label>
+ <label class="plugin-opt"><input type="checkbox" value="zed"> Zed — High-performance editor</label>
+ <label class="plugin-opt"><input type="checkbox" value="neovim"> Neovim — Pre-configured Neovim</label>
+ </div>
+ <div class="plugin-group">
+ <div class="plugin-cat">Shell</div>
+ <label class="plugin-opt"><input type="checkbox" value="zsh"> Zsh + Starship — Enhanced prompt</label>
+ <label class="plugin-opt"><input type="checkbox" value="nushell"> Nushell — Modern shell</label>
+ </div>
+ <div class="plugin-group">
+ <div class="plugin-cat">Local LLM</div>
+ <label class="plugin-opt"><input type="checkbox" value="ollama"> Ollama — Local LLM (Llama, Qwen)</label>
+ <label class="plugin-opt"><input type="checkbox" value="lmstudio"> LM Studio — GUI for local LLMs</label>
+ </div>
+ <div class="plugin-group">
+ <div class="plugin-cat">Cloud LLM</div>
+ <label class="plugin-opt"><input type="checkbox" value="openrouter"> OpenRouter — Claude, GPT, Llama +more</label>
+ <label class="plugin-opt"><input type="checkbox" value="anthropic"> Anthropic API — Claude direct</label>
+ <label class="plugin-opt"><input type="checkbox" value="openai"> OpenAI API — GPT-4</label>
+ <label class="plugin-opt"><input type="checkbox" value="groq"> Groq API — Fast inference</label>
+ </div>
+ <div class="plugin-group">
+ <div class="plugin-cat">Tools</div>
+ <label class="plugin-opt"><input type="checkbox" value="docker"> Docker — Container runtime</label>
+ <label class="plugin-opt"><input type="checkbox" value="gh"> GitHub CLI — gh CLI</label>
+ </div>
+ <div class="plugin-group">
+ <div class="plugin-cat">Features</div>
+ <label class="plugin-opt"><input type="checkbox" value="code-index"> Code Index — Local RAG</label>
+ <label class="plugin-opt"><input type="checkbox" value="tabby"> Tabby — Code completion</label>
+ <label class="plugin-opt"><input type="checkbox" value="claude-mem"> claude-mem — Session memory</label>
+ <label class="plugin-opt"><input type="checkbox" value="graphify"> graphify — Knowledge graph</label>
+ </div>
+ </div>
 
-    <!-- API Keys (shown if cloud LLM selected) -->
-    <div id="cc-api-keys" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
-      <div class="field full" id="f-openrouter" style="display:none;">
-        <label class="fl">OpenRouter API Key <span style="color:var(--ink4);font-weight:400">(for Claude, GPT, Llama +more)</span></label>
-        <input class="fi" id="cc-openrouter" type="password" placeholder="sk-or-...">
-        <span class="fh">Get free key at <a href="https://openrouter.ai/keys" target="_blank" style="color:var(--blue)">openrouter.ai/keys</a></span>
-      </div>
-      <div class="field full" id="f-anthropic" style="display:none;">
-        <label class="fl">Anthropic API Key</label>
-        <input class="fi" id="cc-anthropic" type="password" placeholder="sk-ant-...">
-      </div>
-      <div class="field full" id="f-openai" style="display:none;">
-        <label class="fl">OpenAI API Key</label>
-        <input class="fi" id="cc-openai" type="password" placeholder="sk-...">
-      </div>
-      <div class="field full" id="f-groq" style="display:none;">
-        <label class="fl">Groq API Key</label>
-        <input class="fi" id="cc-groq" type="password" placeholder="gsk_...">
-      </div>
-    </div>
+ <!-- API Keys (shown if cloud LLM selected) -->
+ <div id="cc-api-keys" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+ <div class="field full" id="f-openrouter" style="display:none;">
+ <label class="fl">OpenRouter API Key <span style="color:var(--ink4);font-weight:400">(for Claude, GPT, Llama +more)</span></label>
+ <input class="fi" id="cc-openrouter" type="password" placeholder="sk-or-...">
+ <span class="fh">Get free key at <a href="https://openrouter.ai/keys" target="_blank" style="color:var(--blue)">openrouter.ai/keys</a></span>
+ </div>
+ <div class="field full" id="f-anthropic" style="display:none;">
+ <label class="fl">Anthropic API Key</label>
+ <input class="fi" id="cc-anthropic" type="password" placeholder="sk-ant-...">
+ </div>
+ <div class="field full" id="f-openai" style="display:none;">
+ <label class="fl">OpenAI API Key</label>
+ <input class="fi" id="cc-openai" type="password" placeholder="sk-...">
+ </div>
+ <div class="field full" id="f-groq" style="display:none;">
+ <label class="fl">Groq API Key</label>
+ <input class="fi" id="cc-groq" type="password" placeholder="gsk_...">
+ </div>
+ </div>
 
-    <button class="btn-launch" id="btn-generate-ua" onclick="generateCC()">Generate & Download Script →</button>
-    <button class="btn-back" onclick="closeUltimateModal()">← Go back</button>
-  </div>
+ <button class="btn-launch" id="btn-generate-ua" onclick="generateCC()">Generate & Download Script →</button>
+ <button class="btn-back" onclick="closeUltimateModal()">← Go back</button>
+ </div>
 </div>
 
 <!-- Auth Modal -->
 <div class="auth-overlay" id="auth-modal" onclick="authOverlayClick(event)">
-  <div class="auth-modal" style="position:relative">
-    <button class="auth-close" onclick="closeAuthModal()">×</button>
-    <div id="auth-login-view">
-      <h2 class="auth-title">Welcome back</h2>
-      <p class="auth-sub">Sign in to access your cloud dashboard</p>
-      <form id="auth-login-form" onsubmit="handleLogin(event)">
-        <div class="auth-field">
-          <label class="auth-label">Email</label>
-          <input class="auth-input" type="email" id="auth-email" placeholder="you@example.com" required>
-        </div>
-        <div class="auth-field">
-          <label class="auth-label">Password</label>
-          <input class="auth-input" type="password" id="auth-password" placeholder="Enter your password" required>
-        </div>
-        <button type="submit" class="auth-btn" id="auth-login-btn">Sign In →</button>
-      </form>
-      <div class="auth-toggle">
-        Don't have an account? <button onclick="switchAuthMode('register')">Sign up</button>
-      </div>
-    </div>
-    <div id="auth-register-view" style="display:none">
-      <h2 class="auth-title">Create your account</h2>
-      <p class="auth-sub">Start building your private cloud today</p>
-      <form id="auth-register-form" onsubmit="handleRegister(event)">
-        <div class="auth-field">
-          <label class="auth-label">Name</label>
-          <input class="auth-input" type="text" id="auth-name" placeholder="Your name" required>
-        </div>
-        <div class="auth-field">
-          <label class="auth-label">Email</label>
-          <input class="auth-input" type="email" id="auth-reg-email" placeholder="you@example.com" required>
-        </div>
-        <div class="auth-field">
-          <label class="auth-label">Password</label>
-          <input class="auth-input" type="password" id="auth-reg-password" placeholder="Create a password" required minlength="6">
-        </div>
-        <label class="auth-consent-label">
-          <input type="checkbox" id="auth-register-consent" required>
-          <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--gold);">Privacy Policy</a>.</span>
-        </label>
-        <button type="submit" class="auth-btn" id="auth-register-btn">Create Account →</button>
-      </form>
-      <div class="auth-toggle">
-        Already have an account? <button onclick="switchAuthMode('login')">Sign in</button>
-      </div>
-    </div>
-  </div>
+ <div class="auth-modal" style="position:relative">
+ <button class="auth-close" onclick="closeAuthModal()">×</button>
+ <div id="auth-login-view">
+ <h2 class="auth-title">Welcome back</h2>
+ <p class="auth-sub">Sign in to access your cloud dashboard</p>
+ <form id="auth-login-form" onsubmit="handleLogin(event)">
+ <div class="auth-field">
+ <label class="auth-label">Email</label>
+ <input class="auth-input" type="email" id="auth-email" placeholder="you@example.com" required>
+ </div>
+ <div class="auth-field">
+ <label class="auth-label">Password</label>
+ <input class="auth-input" type="password" id="auth-password" placeholder="Enter your password" required>
+ </div>
+ <button type="submit" class="auth-btn" id="auth-login-btn">Sign In →</button>
+ </form>
+ <div class="auth-toggle">
+ Don't have an account? <button onclick="switchAuthMode('register')">Sign up</button>
+ </div>
+ </div>
+ <div id="auth-register-view" style="display:none">
+ <h2 class="auth-title">Create your account</h2>
+ <p class="auth-sub">Start building your private cloud today</p>
+ <form id="auth-register-form" onsubmit="handleRegister(event)">
+ <div class="auth-field">
+ <label class="auth-label">Name</label>
+ <input class="auth-input" type="text" id="auth-name" placeholder="Your name" required>
+ </div>
+ <div class="auth-field">
+ <label class="auth-label">Email</label>
+ <input class="auth-input" type="email" id="auth-reg-email" placeholder="you@example.com" required>
+ </div>
+ <div class="auth-field">
+ <label class="auth-label">Password</label>
+ <input class="auth-input" type="password" id="auth-reg-password" placeholder="Create a password" required minlength="6">
+ </div>
+ <label class="auth-consent-label">
+ <input type="checkbox" id="auth-register-consent" required>
+ <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--teal);">Privacy Policy</a>.</span>
+ </label>
+ <button type="submit" class="auth-btn" id="auth-register-btn">Create Account →</button>
+ </form>
+ <div class="auth-toggle">
+ Already have an account? <button onclick="switchAuthMode('login')">Sign in</button>
+ </div>
+ </div>
+ </div>
 </div>
 
 <!-- Consent Modal for Auto-Signup -->
 <div class="auth-overlay" id="consent-modal" onclick="if(event.target.id==='consent-modal')closeConsentModal()">
-  <div class="auth-modal" style="position:relative;text-align:center">
-    <button class="auth-close" onclick="closeConsentModal()">×</button>
-    <h2 class="auth-title">Data consent required</h2>
-    <p class="auth-sub">To create an account and provision your services, we need to store and process your personal data. Your information is used only to deliver your setup instructions and is never shared with third parties.</p>
-    <div style="text-align:left;margin:16px 0">
-      <label class="auth-consent-label">
-        <input type="checkbox" id="provision-consent" required>
-        <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--gold);">Privacy Policy</a>.</span>
-      </label>
-    </div>
-    <button class="auth-btn" id="consent-continue-btn" onclick="continueWithConsent()" disabled>Continue →</button>
-    <div class="auth-toggle" style="margin-top:12px">
-      <button onclick="closeConsentModal()" style="background:none;border:none;color:var(--ink4);cursor:pointer;font-size:13px;text-decoration:underline;font-family:var(--sans)">Cancel</button>
-    </div>
-  </div>
+ <div class="auth-modal" style="position:relative;text-align:center">
+ <button class="auth-close" onclick="closeConsentModal()">×</button>
+ <h2 class="auth-title">Data consent required</h2>
+ <p class="auth-sub">To create an account and provision your services, we need to store and process your personal data. Your information is used only to deliver your setup instructions and is never shared with third parties.</p>
+ <div style="text-align:left;margin:16px 0">
+ <label class="auth-consent-label">
+ <input type="checkbox" id="provision-consent" required>
+ <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--teal);">Privacy Policy</a>.</span>
+ </label>
+ </div>
+ <button class="auth-btn" id="consent-continue-btn" onclick="continueWithConsent()" disabled>Continue →</button>
+ <div class="auth-toggle" style="margin-top:12px">
+ <button onclick="closeConsentModal()" style="background:none;border:none;color:var(--ink4);cursor:pointer;font-size:13px;text-decoration:underline;font-family:var(--sans)">Cancel</button>
+ </div>
+ </div>
 </div>
 
 <script>
@@ -1128,159 +1128,159 @@ MIIEowIBAAKCAQEA...
 // STATE
 // ════════════════════════════════════════════
 const S = {
-  selected: new Set(), // nothing selected by default
-  storage: 100,
+ selected: new Set(), // nothing selected by default
+ storage: 100,
 };
 
 // Service metadata
 // track: 'server' = requires Oracle VM, 'serverless' = no VM needed
 const SVC = {
-  vm:           { name:'Private Server',    icon:'🖥️', track:'server',   desc:'Base VM for self-hosted services' },
-  docker:       { name:'Docker Host',       icon:'🐳', track:'server',   desc:'Docker engine for running containers' },
-  nextcloud:    { name:'Cloud Storage',     icon:'☁️', track:'server',   desc:'Self-hosted file sync & collaboration' },
-  pihole:       { name:'Ad Blocking (VM)',  icon:'🛡️', track:'server',   desc:'Network-wide ad blocker on your server', alternative:'nextdns' },
-  vaultwarden:  { name:'Password Manager', icon:'🗝️', track:'server',   desc:'Self-hosted Bitwarden vault', alternative:'bitwarden' },
-  n8n:          { name:'Automation',        icon:'⚙️', track:'server',   desc:'Workflow automation (like Zapier)' },
-  uptime:       { name:'Uptime Monitor',    icon:'📊', track:'server',   desc:'Monitor your services 24/7', alternative:'uptimerobot' },
-  // Serverless alternatives (no VM needed)
-  nextdns:      { name:'Ad Blocking (DNS)', icon:'🌐', track:'serverless', desc:'NextDNS - ad blocking via DNS, no server needed' },
-  cloudflare_zt:{ name:'Ad Blocking (ZT)',icon:'🛡️', track:'serverless', desc:'Cloudflare Zero Trust - free, no query limits' },
-  tailscale:    { name:'Remote Access',     icon:'🔒', track:'serverless', desc:'VPN to access your devices from anywhere' },
-  bitwarden:    { name:'Password Manager',  icon:'🔐', track:'serverless', desc:'Official Bitwarden - hosted password manager' },
-  uptimerobot:  { name:'Uptime Monitor',    icon:'📡', track:'serverless', desc:'Free external monitoring service' },
-  claude_code:{ name:'Claude Code Agent',icon:'🧠', track:'download', desc:'AI CLI with plugins. Download & run locally.' },
-  opencode:{ name:'opencode',      icon:'⌘', track:'download', desc:'Interactive CLI coding assistant.' },
+ vm: { name:'Private Server', icon:'', track:'server', desc:'Base VM for self-hosted services' },
+ docker: { name:'Docker Host', icon:'', track:'server', desc:'Docker engine for running containers' },
+ nextcloud: { name:'Cloud Storage', icon:'', track:'server', desc:'Self-hosted file sync & collaboration' },
+ pihole: { name:'Ad Blocking (VM)', icon:'', track:'server', desc:'Network-wide ad blocker on your server', alternative:'nextdns' },
+ vaultwarden: { name:'Password Manager', icon:'', track:'server', desc:'Self-hosted Bitwarden vault', alternative:'bitwarden' },
+ n8n: { name:'Automation', icon:'', track:'server', desc:'Workflow automation (like Zapier)' },
+ uptime: { name:'Uptime Monitor', icon:'', track:'server', desc:'Monitor your services 24/7', alternative:'uptimerobot' },
+ // Serverless alternatives (no VM needed)
+ nextdns: { name:'Ad Blocking (DNS)', icon:'🌐', track:'serverless', desc:'NextDNS - ad blocking via DNS, no server needed' },
+ cloudflare_zt:{ name:'Ad Blocking (ZT)',icon:'', track:'serverless', desc:'Cloudflare Zero Trust - free, no query limits' },
+ tailscale: { name:'Remote Access', icon:'', track:'serverless', desc:'VPN to access your devices from anywhere' },
+ bitwarden: { name:'Password Manager', icon:'🔐', track:'serverless', desc:'Official Bitwarden - hosted password manager' },
+ uptimerobot: { name:'Uptime Monitor', icon:'', track:'serverless', desc:'Free external monitoring service' },
+ claude_code:{ name:'Claude Code Agent',icon:'', track:'download', desc:'AI CLI with plugins. Download & run locally.' },
+ opencode:{ name:'opencode', icon:'', track:'download', desc:'Interactive CLI coding assistant.' },
 };
 
-const SERVER_SVCS  = Object.keys(SVC).filter(id => SVC[id].track === 'server');
-const SERVERLESS   = Object.keys(SVC).filter(id => SVC[id].track === 'serverless');
+const SERVER_SVCS = Object.keys(SVC).filter(id => SVC[id].track === 'server');
+const SERVERLESS = Object.keys(SVC).filter(id => SVC[id].track === 'serverless');
 
 function needsServer() {
-  return SERVER_SVCS.some(id => S.selected.has(id));
+ return SERVER_SVCS.some(id => S.selected.has(id));
 }
 
 // ════════════════════════════════════════════
 // SERVICE TOGGLE
 // ════════════════════════════════════════════
 document.querySelectorAll('.svc-card:not(.locked)').forEach(card => {
-  card.addEventListener('click', e => {
-    if (e.target.classList.contains('info-btn')) return;
-    toggle(card.dataset.id);
-  });
+ card.addEventListener('click', e => {
+ if (e.target.classList.contains('info-btn')) return;
+ toggle(card.dataset.id);
+ });
 });
 
 function toggle(id) {
-  const card = document.getElementById('card-' + id);
-  if (S.selected.has(id)) {
-    S.selected.delete(id);
-    card.classList.remove('selected');
-    card.querySelector('.check').textContent = '';
-  } else {
-    S.selected.add(id);
-    card.classList.add('selected');
-    card.querySelector('.check').textContent = '✓';
-  }
-  syncVM();
-  syncOCISection();
-  syncStorageRow();
-  renderPills();
-  if (window._CH) _CH.sync();
+ const card = document.getElementById('card-' + id);
+ if (S.selected.has(id)) {
+ S.selected.delete(id);
+ card.classList.remove('selected');
+ card.querySelector('.check').textContent = '';
+ } else {
+ S.selected.add(id);
+ card.classList.add('selected');
+ card.querySelector('.check').textContent = '';
+ }
+ syncVM();
+ syncOCISection();
+ syncStorageRow();
+ renderPills();
+ if (window._CH) _CH.sync();
 }
 
 function selectAlt(altId) {
-  const serverIds = { 'bitwarden': 'vaultwarden', 'uptimerobot': 'uptime', 'nextdns': 'adblock' };
-  const serverId = serverIds[altId];
-  if (serverId) {
-    if (S.selected.has(serverId)) {
-      S.selected.delete(serverId);
-      document.getElementById('card-' + serverId).classList.remove('selected');
-      document.getElementById('card-' + serverId).querySelector('.check').textContent = '';
-    }
-    toggle(altId);
-  }
-  document.querySelectorAll('.card-detail.open').forEach(c => c.classList.remove('open'));
-  syncVM();
-  syncOCISection();
-  syncStorageRow();
-  renderPills();
+ const serverIds = { 'bitwarden': 'vaultwarden', 'uptimerobot': 'uptime', 'nextdns': 'adblock' };
+ const serverId = serverIds[altId];
+ if (serverId) {
+ if (S.selected.has(serverId)) {
+ S.selected.delete(serverId);
+ document.getElementById('card-' + serverId).classList.remove('selected');
+ document.getElementById('card-' + serverId).querySelector('.check').textContent = '';
+ }
+ toggle(altId);
+ }
+ document.querySelectorAll('.card-detail.open').forEach(c => c.classList.remove('open'));
+ syncVM();
+ syncOCISection();
+ syncStorageRow();
+ renderPills();
 }
 
 function syncVM() {
-  const vmCard = document.getElementById('card-vm');
-  const needsOtherServer = SERVER_SVCS.filter(id => id !== 'vm').some(id => S.selected.has(id));
-  
-  if (needsOtherServer) {
-    vmCard.classList.add('locked');
-    vmCard.classList.remove('selected');
-    vmCard.querySelector('.check').textContent = '✓';
-    vmCard.querySelector('.card-icon').style.background = '';
-  } else {
-    vmCard.classList.remove('locked');
-    if (S.selected.has('vm')) {
-      vmCard.classList.add('selected');
-      vmCard.querySelector('.check').textContent = '✓';
-    } else {
-      vmCard.classList.remove('selected');
-      vmCard.querySelector('.check').textContent = '';
-    }
-  }
+ const vmCard = document.getElementById('card-vm');
+ const needsOtherServer = SERVER_SVCS.filter(id => id !== 'vm').some(id => S.selected.has(id));
+ 
+ if (needsOtherServer) {
+ vmCard.classList.add('locked');
+ vmCard.classList.remove('selected');
+ vmCard.querySelector('.check').textContent = '';
+ vmCard.querySelector('.card-icon').style.background = '';
+ } else {
+ vmCard.classList.remove('locked');
+ if (S.selected.has('vm')) {
+ vmCard.classList.add('selected');
+ vmCard.querySelector('.check').textContent = '';
+ } else {
+ vmCard.classList.remove('selected');
+ vmCard.querySelector('.check').textContent = '';
+ }
+ }
 }
 
 function syncOCISection() {
-  const ociEl = document.getElementById('oci-section');
-  const notice = document.getElementById('server-notice');
-  if (needsServer()) {
-    ociEl.classList.add('required');
-    notice.style.display = 'block';
-  } else {
-    ociEl.classList.remove('required');
-    notice.style.display = 'none';
-  }
+ const ociEl = document.getElementById('oci-section');
+ const notice = document.getElementById('server-notice');
+ if (needsServer()) {
+ ociEl.classList.add('required');
+ notice.style.display = 'block';
+ } else {
+ ociEl.classList.remove('required');
+ notice.style.display = 'none';
+ }
 }
 
 function syncStorageRow() {
-  document.getElementById('storage-row').classList.toggle('show', S.selected.has('nextcloud'));
+ document.getElementById('storage-row').classList.toggle('show', S.selected.has('nextcloud'));
 }
 
 function setStorage(gb) {
-  S.storage = gb;
-  ['50','100','150'].forEach(n => document.getElementById('st'+n).classList.toggle('active', parseInt(n)===gb));
-  renderPills();
+ S.storage = gb;
+ ['50','100','150'].forEach(n => document.getElementById('st'+n).classList.toggle('active', parseInt(n)===gb));
+ renderPills();
 }
 
 // ── Info toggle ──
 function toggleInfo(e, id) {
-  e.stopPropagation();
-  const card = document.getElementById('card-' + id);
-  const isOpen = card.classList.contains('open');
-  document.querySelectorAll('.svc-card.open').forEach(c => c.classList.remove('open'));
-  if (!isOpen) card.classList.add('open');
+ e.stopPropagation();
+ const card = document.getElementById('card-' + id);
+ const isOpen = card.classList.contains('open');
+ document.querySelectorAll('.svc-card.open').forEach(c => c.classList.remove('open'));
+ if (!isOpen) card.classList.add('open');
 }
 
 // ── Pills ──
 function renderPills() {
-  const pills = document.getElementById('sticky-pills');
-  pills.innerHTML = '';
-  // VM if server needed
-  if (needsServer()) {
-    const e = document.createElement('span');
-    e.className = 'sp locked';
-    e.textContent = '🖥️ Server';
-    pills.appendChild(e);
-  }
-  [...S.selected].forEach(id => {
-    const m = SVC[id];
-    const el = document.createElement('span');
-    el.className = 'sp' + (m.track === 'serverless' ? ' serverless' : '');
-    el.textContent = m.icon + ' ' + m.name;
-    pills.appendChild(el);
-  });
-  if (S.selected.has('nextcloud')) {
-    const el = document.createElement('span');
-    el.className = 'sp';
-    el.textContent = '💾 ' + S.storage + ' GB';
-    pills.appendChild(el);
-  }
+ const pills = document.getElementById('sticky-pills');
+ pills.innerHTML = '';
+ // VM if server needed
+ if (needsServer()) {
+ const e = document.createElement('span');
+ e.className = 'sp locked';
+ e.textContent = ' Server';
+ pills.appendChild(e);
+ }
+ [...S.selected].forEach(id => {
+ const m = SVC[id];
+ const el = document.createElement('span');
+ el.className = 'sp' + (m.track === 'serverless' ? ' serverless' : '');
+ el.textContent = m.icon + ' ' + m.name;
+ pills.appendChild(el);
+ });
+ if (S.selected.has('nextcloud')) {
+ const el = document.createElement('span');
+ el.className = 'sp';
+ el.textContent = '💾 ' + S.storage + ' GB';
+ pills.appendChild(el);
+ }
 }
 
 // Init
@@ -1290,89 +1290,89 @@ syncVM(); syncOCISection(); syncStorageRow(); renderPills();
 // VALIDATION + SUMMARY
 // ════════════════════════════════════════════
 function openSummary() {
-  if (S.selected.size === 0) return showToast('Please select at least one service', 'err');
+ if (S.selected.size === 0) return showToast('Please select at least one service', 'err');
 
-  const name  = document.getElementById('f-name').value.trim();
-  const email = document.getElementById('f-email').value.trim();
-  if (!name)  return scrollFocus('f-name',  'Please enter your name (Step 2)', 'err');
-  if (!email || !email.includes('@')) return scrollFocus('f-email', 'Please enter a valid email address (Step 2)', 'err');
+ const name = document.getElementById('f-name').value.trim();
+ const email = document.getElementById('f-email').value.trim();
+ if (!name) return scrollFocus('f-name', 'Please enter your name (Step 2)', 'err');
+ if (!email || !email.includes('@')) return scrollFocus('f-email', 'Please enter a valid email address (Step 2)', 'err');
 
-  if (needsServer()) {
-    const ten = document.getElementById('f-tenancy').value.trim();
-    const usr = document.getElementById('f-user').value.trim();
-    const fpr = document.getElementById('f-fingerprint').value.trim();
-    const key = document.getElementById('f-privatekey').value.trim();
-    if (!ten) return scrollFocus('f-tenancy', 'Tenancy OCID is required for server services (Step 3)', 'err');
-    if (!ten.startsWith('ocid1.tenancy')) return scrollFocus('f-tenancy', 'Tenancy OCID should start with "ocid1.tenancy..."', 'err');
-    if (!usr) return scrollFocus('f-user', 'User OCID is required (Step 3)', 'err');
-    if (!fpr) return scrollFocus('f-fingerprint', 'Fingerprint is required (Step 3)', 'err');
-    if (!key) return scrollFocus('f-privatekey', 'Please paste your Private Key (Step 3)', 'err');
-    if (!key.includes('BEGIN')) return scrollFocus('f-privatekey', 'Private key should start with -----BEGIN...', 'err');
-  }
+ if (needsServer()) {
+ const ten = document.getElementById('f-tenancy').value.trim();
+ const usr = document.getElementById('f-user').value.trim();
+ const fpr = document.getElementById('f-fingerprint').value.trim();
+ const key = document.getElementById('f-privatekey').value.trim();
+ if (!ten) return scrollFocus('f-tenancy', 'Tenancy OCID is required for server services (Step 3)', 'err');
+ if (!ten.startsWith('ocid1.tenancy')) return scrollFocus('f-tenancy', 'Tenancy OCID should start with "ocid1.tenancy..."', 'err');
+ if (!usr) return scrollFocus('f-user', 'User OCID is required (Step 3)', 'err');
+ if (!fpr) return scrollFocus('f-fingerprint', 'Fingerprint is required (Step 3)', 'err');
+ if (!key) return scrollFocus('f-privatekey', 'Please paste your Private Key (Step 3)', 'err');
+ if (!key.includes('BEGIN')) return scrollFocus('f-privatekey', 'Private key should start with -----BEGIN...', 'err');
+ }
 
-  buildSummary();
-  document.getElementById('overlay').classList.add('open');
-  document.body.style.overflow = 'hidden';
-  // Reset T&C
-  document.getElementById('tnc-box').classList.remove('on');
-  document.getElementById('tnc-box').textContent = '';
-  document.getElementById('btn-launch').disabled = true;
+ buildSummary();
+ document.getElementById('overlay').classList.add('open');
+ document.body.style.overflow = 'hidden';
+ // Reset T&C
+ document.getElementById('tnc-box').classList.remove('on');
+ document.getElementById('tnc-box').textContent = '';
+ document.getElementById('btn-launch').disabled = true;
 }
 
 function buildSummary() {
-  const ns = needsServer();
+ const ns = needsServer();
 
-  // Services
-  const svcsEl = document.getElementById('sum-svcs');
-  let rows = '';
-  if (ns) {
-    rows += `<div class="sum-row"><span class="sum-label">🖥️ Private Server <span class="sum-track server">Oracle</span></span><span class="sum-val" style="color:var(--teal)">Free</span></div>`;
-  }
-  [...S.selected].forEach(id => {
-    const m = SVC[id];
-    const track = m.track === 'serverless'
-      ? '<span class="sum-track cloud">Cloud service</span>'
-      : '<span class="sum-track server">Your server</span>';
-    const extra = id === 'nextcloud' ? ` (${S.storage} GB)` : '';
-    rows += `<div class="sum-row"><span class="sum-label">${m.icon} ${m.name}${extra} ${track}</span><span class="sum-val" style="color:var(--teal)">Free</span></div>`;
-  });
-  svcsEl.innerHTML = rows;
+ // Services
+ const svcsEl = document.getElementById('sum-svcs');
+ let rows = '';
+ if (ns) {
+ rows += `<div class="sum-row"><span class="sum-label"> Private Server <span class="sum-track server">Oracle</span></span><span class="sum-val" style="color:var(--teal)">Free</span></div>`;
+ }
+ [...S.selected].forEach(id => {
+ const m = SVC[id];
+ const track = m.track === 'serverless'
+ ? '<span class="sum-track cloud">Cloud service</span>'
+ : '<span class="sum-track server">Your server</span>';
+ const extra = id === 'nextcloud' ? ` (${S.storage} GB)` : '';
+ rows += `<div class="sum-row"><span class="sum-label">${m.icon} ${m.name}${extra} ${track}</span><span class="sum-val" style="color:var(--teal)">Free</span></div>`;
+ });
+ svcsEl.innerHTML = rows;
 
-  // Details
-  const sel = document.getElementById('f-region');
-  document.getElementById('sv-name').textContent =
-    document.getElementById('f-name').value.trim() +
-    (document.getElementById('f-company').value.trim() ? ' · ' + document.getElementById('f-company').value.trim() : '');
-  document.getElementById('sv-email').textContent  = document.getElementById('f-email').value.trim();
-  document.getElementById('sv-region').textContent = sel.options[sel.selectedIndex].text;
+ // Details
+ const sel = document.getElementById('f-region');
+ document.getElementById('sv-name').textContent =
+ document.getElementById('f-name').value.trim() +
+ (document.getElementById('f-company').value.trim() ? ' · ' + document.getElementById('f-company').value.trim() : '');
+ document.getElementById('sv-email').textContent = document.getElementById('f-email').value.trim();
+ document.getElementById('sv-region').textContent = sel.options[sel.selectedIndex].text;
 
-  if (S.selected.has('nextcloud')) {
-    document.getElementById('sv-storage-row').style.display = 'flex';
-    document.getElementById('sv-storage').textContent = S.storage + ' GB';
-  } else { document.getElementById('sv-storage-row').style.display = 'none'; }
+ if (S.selected.has('nextcloud')) {
+ document.getElementById('sv-storage-row').style.display = 'flex';
+ document.getElementById('sv-storage').textContent = S.storage + ' GB';
+ } else { document.getElementById('sv-storage-row').style.display = 'none'; }
 
-  // OCI card
-  const ociCard = document.getElementById('sv-oci-card');
-  ociCard.style.display = ns ? 'block' : 'none';
-  if (ns) {
-    const ten = document.getElementById('f-tenancy').value.trim();
-    document.getElementById('sv-tenancy').textContent = ten.slice(0,18) + '...' + ten.slice(-6);
-  }
+ // OCI card
+ const ociCard = document.getElementById('sv-oci-card');
+ ociCard.style.display = ns ? 'block' : 'none';
+ if (ns) {
+ const ten = document.getElementById('f-tenancy').value.trim();
+ document.getElementById('sv-tenancy').textContent = ten.slice(0,18) + '...' + ten.slice(-6);
+ }
 }
 
 function closeOverlay() {
-  document.getElementById('overlay').classList.remove('open');
-  document.body.style.overflow = '';
+ document.getElementById('overlay').classList.remove('open');
+ document.body.style.overflow = '';
 }
 function overlayClick(e) {
-  if (e.target === document.getElementById('overlay')) closeOverlay();
+ if (e.target === document.getElementById('overlay')) closeOverlay();
 }
 
 function toggleTnc() {
-  const box = document.getElementById('tnc-box');
-  const on  = box.classList.toggle('on');
-  box.textContent = on ? '✓' : '';
-  document.getElementById('btn-launch').disabled = !on;
+ const box = document.getElementById('tnc-box');
+ const on = box.classList.toggle('on');
+ box.textContent = on ? '' : '';
+ document.getElementById('btn-launch').disabled = !on;
 }
 
 // ════════════════════════════════════════════
@@ -1380,234 +1380,234 @@ function toggleTnc() {
 // ════════════════════════════════════════════
 // Check if only download-type services (no provisioning needed)
 function needsDownloadOnly() {
-  return S.selected.size === 1 && (S.selected.has('claude_code') || S.selected.has('opencode'));
+ return S.selected.size === 1 && (S.selected.has('claude_code') || S.selected.has('opencode'));
 }
 
 let currentTool = null; // 'claude_code' or 'opencode'
 
 async function launch() {
-  const btn = document.getElementById('btn-launch');
-  btn.disabled = true; btn.textContent = 'Launching…';
+ const btn = document.getElementById('btn-launch');
+ btn.disabled = true; btn.textContent = 'Launching…';
 
-  // Handle download-only services (claude_code or opencode)
-  if (needsDownloadOnly()) {
-    currentTool = S.selected.has('claude_code') ? 'claude_code' : 'opencode';
-    document.getElementById('cc-title').textContent = currentTool === 'claude_code' ? 'Claude Code' : 'opencode';
-    closeOverlay();
-    openUltimateModal();
-    return;
-  }
+ // Handle download-only services (claude_code or opencode)
+ if (needsDownloadOnly()) {
+ currentTool = S.selected.has('claude_code') ? 'claude_code' : 'opencode';
+ document.getElementById('cc-title').textContent = currentTool === 'claude_code' ? 'Claude Code' : 'opencode';
+ closeOverlay();
+ openUltimateModal();
+ return;
+ }
 
-  const ns = needsServer();
-  const payload = {
-    email:       document.getElementById('f-email').value.trim(),
-    companyName: document.getElementById('f-company').value.trim() || document.getElementById('f-name').value.trim(),
-    region:      document.getElementById('f-region').value,
-    storageSize: S.storage,
-    services:    Array.from(new Set([...S.selected, ...(ns ? ['vm'] : [])])),
-    serverless:  [...S.selected].filter(id => SVC[id].track === 'serverless'),
-    needsServer: ns,
-    ...(ns ? {
-      ociTenancyOcid: document.getElementById('f-tenancy').value.trim(),
-      ociUserOcid:    document.getElementById('f-user').value.trim(),
-      ociFingerprint: document.getElementById('f-fingerprint').value.trim(),
-      ociPrivateKey:  document.getElementById('f-privatekey').value.trim(),
-    } : {})
-  };
+ const ns = needsServer();
+ const payload = {
+ email: document.getElementById('f-email').value.trim(),
+ companyName: document.getElementById('f-company').value.trim() || document.getElementById('f-name').value.trim(),
+ region: document.getElementById('f-region').value,
+ storageSize: S.storage,
+ services: Array.from(new Set([...S.selected, ...(ns ? ['vm'] : [])])),
+ serverless: [...S.selected].filter(id => SVC[id].track === 'serverless'),
+ needsServer: ns,
+ ...(ns ? {
+ ociTenancyOcid: document.getElementById('f-tenancy').value.trim(),
+ ociUserOcid: document.getElementById('f-user').value.trim(),
+ ociFingerprint: document.getElementById('f-fingerprint').value.trim(),
+ ociPrivateKey: document.getElementById('f-privatekey').value.trim(),
+ } : {})
+ };
 
-  try {
-    const data = await ensureAuthAndProvision(payload);
+ try {
+ const data = await ensureAuthAndProvision(payload);
 
-    // Check if serverless-only (no VM provisioning needed)
-    const isServerlessOnly = S.selected.size > 0 && ![...S.selected].some(id => SVC[id].track === 'server');
+ // Check if serverless-only (no VM provisioning needed)
+ const isServerlessOnly = S.selected.size > 0 && ![...S.selected].some(id => SVC[id].track === 'server');
 
-    closeOverlay();
+ closeOverlay();
 
-    if (isServerlessOnly) {
-      // Open guide in new tab - no email needed
-      window.open('/serverless-guides.html', '_blank');
-      showToast('Setup guide opened in new tab!', 'success');
-      // Reset form
-      location.reload();
-      return;
-    }
+ if (isServerlessOnly) {
+ // Open guide in new tab - no email needed
+ window.open('/serverless-guides.html', '_blank');
+ showToast('Setup guide opened in new tab!', 'success');
+ // Reset form
+ location.reload();
+ return;
+ }
 
-    // Server provisioning - show progress
-    document.getElementById('suc-email').textContent = payload.email;
-    document.getElementById('main').style.display   = 'none';
-    document.getElementById('sticky').style.display = 'none';
-    document.getElementById('success').classList.add('show');
-    window.scrollTo({top:0,behavior:'smooth'});
-    if (data.clientId) pollLogs(data.clientId);
+ // Server provisioning - show progress
+ document.getElementById('suc-email').textContent = payload.email;
+ document.getElementById('main').style.display = 'none';
+ document.getElementById('sticky').style.display = 'none';
+ document.getElementById('success').classList.add('show');
+ window.scrollTo({top:0,behavior:'smooth'});
+ if (data.clientId) pollLogs(data.clientId);
 
-  } catch(e) {
-    btn.disabled = false;
-    btn.textContent = 'Confirm and launch →';
-    // Re-enable if TnC still checked
-    if (document.getElementById('tnc-box').classList.contains('on')) btn.disabled = false;
-    showToast('Something went wrong: ' + e.message, 'err');
-  }
+ } catch(e) {
+ btn.disabled = false;
+ btn.textContent = 'Confirm and launch →';
+ // Re-enable if TnC still checked
+ if (document.getElementById('tnc-box').classList.contains('on')) btn.disabled = false;
+ showToast('Something went wrong: ' + e.message, 'err');
+ }
 }
 
 async function pollLogs(clientId) {
-  const container = document.getElementById('log-items');
-  let seen = 1;
-  const tick = async () => {
-    try {
-      const res  = await fetch('/api/clients/' + clientId + '/logs');
-      const data = await res.json();
-      if (data.logs?.length > seen) {
-        data.logs.slice(seen).forEach(log => {
-          const d = document.createElement('div');
-          d.className = 'log-item ' + (log.level||'info');
-          d.textContent = log.message;
-          container.appendChild(d);
-        });
-        seen = data.logs.length;
-        container.scrollTop = container.scrollHeight;
-      }
-      if (data.status!=='deployed'&&data.status!=='failed') setTimeout(tick,5000);
-    } catch(_) { setTimeout(tick,8000); }
-  };
-  setTimeout(tick,4000);
+ const container = document.getElementById('log-items');
+ let seen = 1;
+ const tick = async () => {
+ try {
+ const res = await fetch('/api/clients/' + clientId + '/logs');
+ const data = await res.json();
+ if (data.logs?.length > seen) {
+ data.logs.slice(seen).forEach(log => {
+ const d = document.createElement('div');
+ d.className = 'log-item ' + (log.level||'info');
+ d.textContent = log.message;
+ container.appendChild(d);
+ });
+ seen = data.logs.length;
+ container.scrollTop = container.scrollHeight;
+ }
+ if (data.status!=='deployed'&&data.status!=='failed') setTimeout(tick,5000);
+ } catch(_) { setTimeout(tick,8000); }
+ };
+ setTimeout(tick,4000);
 }
 
 // ── OCI guide ──
 function toggleGuide() {
-  const w = document.getElementById('guide-wrap');
-  w.classList.toggle('open');
-  document.querySelector('.guide-btn').textContent =
-    w.classList.contains('open') ? 'Hide guide ↑' : 'Show me how to create one and get these keys ↓';
+ const w = document.getElementById('guide-wrap');
+ w.classList.toggle('open');
+ document.querySelector('.guide-btn').textContent =
+ w.classList.contains('open') ? 'Hide guide ↑' : 'Show me how to create one and get these keys ↓';
 }
 
 // ── Helpers ──
 function showToast(msg, type='') {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.className = 'toast show' + (type?' '+type:'');
-  setTimeout(()=>t.className='toast',3500);
+ const t = document.getElementById('toast');
+ t.textContent = msg; t.className = 'toast show' + (type?' '+type:'');
+ setTimeout(()=>t.className='toast',3500);
 }
 function scrollFocus(id, msg, type) {
-  const el = document.getElementById(id);
-  if (el) { el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),400); }
-  showToast(msg, type);
+ const el = document.getElementById(id);
+ if (el) { el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),400); }
+ showToast(msg, type);
 }
 
 // ════════════════════════════════════════════
 // CLOUD HELPER
 // ════════════════════════════════════════════
 const CH_TIPS = {
-  services: '👆 Tap <strong>ⓘ</strong> on any service to learn what it does and whether it needs an Oracle account. Services marked <strong>☁ No server needed</strong> work without creating any account.',
-  info:     '📧 Only used to <strong>send you setup instructions</strong> when configuration is complete. We never send marketing.',
-  oracle:   '🔑 These credentials give us <strong>one-time access</strong> to build your server. They are not stored after setup. Need help finding them? Tap the guide above.',
-  summary:  '✅ Review your selection. The T&C explains exactly what happens with your credentials. Read it — it\'s short.',
+ services: '👆 Tap <strong>i</strong> on any service to learn what it does and whether it needs an Oracle account. Services marked <strong> No server needed</strong> work without creating any account.',
+ info: '📧 Only used to <strong>send you setup instructions</strong> when configuration is complete. We never send marketing.',
+ oracle: '🔑 These credentials give us <strong>one-time access</strong> to build your server. They are not stored after setup. Need help finding them? Tap the guide above.',
+ summary: ' Review your selection. The T&C explains exactly what happens with your credentials. Read it — it\'s short.',
 };
 const CH_CHIPS = {
-  services: ['Do I need an Oracle account?','What is NextDNS?','Difference between tracks?','What is Tailscale?'],
-  info:     ['Why do you need my email?','Which region for India?'],
-  oracle:   ['Where is Tenancy OCID?','How to create Oracle account?','What is the fingerprint?','Key not working?'],
-  summary:  ['How long does setup take?','What happens after launch?','Can I add services later?'],
+ services: ['Do I need an Oracle account?','What is NextDNS?','Difference between tracks?','What is Tailscale?'],
+ info: ['Why do you need my email?','Which region for India?'],
+ oracle: ['Where is Tenancy OCID?','How to create Oracle account?','What is the fingerprint?','Key not working?'],
+ summary: ['How long does setup take?','What happens after launch?','Can I add services later?'],
 };
 
 let chOpen=false, chBusy=false, chSection='services';
 const chHist=[], chSess='web_'+Math.random().toString(36).slice(2,9);
 
 window._CH = {
-  sync() { /* update tips based on visible section — handled by IntersectionObserver */ },
-  setSection(s) {
-    chSection = s;
-    document.getElementById('ch-tip').innerHTML = CH_TIPS[s]||CH_TIPS.services;
-    document.getElementById('ch-chips').innerHTML =
-      (CH_CHIPS[s]||CH_CHIPS.services)
-        .map(c=>`<div class="ch-chip" onclick="chQ('${c.replace(/'/g,"\\'")}')}">${c}</div>`).join('');
-  }
+ sync() { /* update tips based on visible section — handled by IntersectionObserver */ },
+ setSection(s) {
+ chSection = s;
+ document.getElementById('ch-tip').innerHTML = CH_TIPS[s]||CH_TIPS.services;
+ document.getElementById('ch-chips').innerHTML =
+ (CH_CHIPS[s]||CH_CHIPS.services)
+ .map(c=>`<div class="ch-chip" onclick="chQ('${c.replace(/'/g,"\\'")}')}">${c}</div>`).join('');
+ }
 };
 
 // Intersection observer for section detection
 const ioSections = [
-  {id:'section-services', key:'services'},
-  {id:'section-info',     key:'info'},
-  {id:'oci-section',      key:'oracle'},
+ {id:'section-services', key:'services'},
+ {id:'section-info', key:'info'},
+ {id:'oci-section', key:'oracle'},
 ];
 const io = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      const s = ioSections.find(x => x.id===e.target.id);
-      if (s && s.key!==chSection) _CH.setSection(s.key);
-    }
-  });
+ entries.forEach(e => {
+ if (e.isIntersecting) {
+ const s = ioSections.find(x => x.id===e.target.id);
+ if (s && s.key!==chSection) _CH.setSection(s.key);
+ }
+ });
 }, {threshold:0.25});
 ioSections.forEach(s => { const el=document.getElementById(s.id); if(el) io.observe(el); });
 
 // Also update when summary opens
 const origOpenSummary = window.openSummary;
 window.openSummary = function() {
-  // validation runs inside
-  const name  = document.getElementById('f-name').value.trim();
-  const email = document.getElementById('f-email').value.trim();
-  if (S.selected.size===0) return showToast('Please select at least one service','err');
-  if (!name) return scrollFocus('f-name','Please enter your name (Step 2)','err');
-  if (!email||!email.includes('@')) return scrollFocus('f-email','Please enter a valid email (Step 2)','err');
-  if (needsServer()) {
-    const ten=document.getElementById('f-tenancy').value.trim();
-    const usr=document.getElementById('f-user').value.trim();
-    const fpr=document.getElementById('f-fingerprint').value.trim();
-    const key=document.getElementById('f-privatekey').value.trim();
-    if(!ten) return scrollFocus('f-tenancy','Tenancy OCID required for server services (Step 3)','err');
-    if(!ten.startsWith('ocid1.tenancy')) return scrollFocus('f-tenancy','Tenancy OCID should start with "ocid1.tenancy..."','err');
-    if(!usr) return scrollFocus('f-user','User OCID required (Step 3)','err');
-    if(!fpr) return scrollFocus('f-fingerprint','Fingerprint required (Step 3)','err');
-    if(!key) return scrollFocus('f-privatekey','Please paste your Private Key (Step 3)','err');
-    if(!key.includes('BEGIN')) return scrollFocus('f-privatekey','Private key should start with -----BEGIN...','err');
-  }
-  buildSummary();
-  document.getElementById('overlay').classList.add('open');
-  document.body.style.overflow='hidden';
-  document.getElementById('tnc-box').classList.remove('on');
-  document.getElementById('tnc-box').textContent='';
-  document.getElementById('btn-launch').disabled=true;
-  _CH.setSection('summary');
+ // validation runs inside
+ const name = document.getElementById('f-name').value.trim();
+ const email = document.getElementById('f-email').value.trim();
+ if (S.selected.size===0) return showToast('Please select at least one service','err');
+ if (!name) return scrollFocus('f-name','Please enter your name (Step 2)','err');
+ if (!email||!email.includes('@')) return scrollFocus('f-email','Please enter a valid email (Step 2)','err');
+ if (needsServer()) {
+ const ten=document.getElementById('f-tenancy').value.trim();
+ const usr=document.getElementById('f-user').value.trim();
+ const fpr=document.getElementById('f-fingerprint').value.trim();
+ const key=document.getElementById('f-privatekey').value.trim();
+ if(!ten) return scrollFocus('f-tenancy','Tenancy OCID required for server services (Step 3)','err');
+ if(!ten.startsWith('ocid1.tenancy')) return scrollFocus('f-tenancy','Tenancy OCID should start with "ocid1.tenancy..."','err');
+ if(!usr) return scrollFocus('f-user','User OCID required (Step 3)','err');
+ if(!fpr) return scrollFocus('f-fingerprint','Fingerprint required (Step 3)','err');
+ if(!key) return scrollFocus('f-privatekey','Please paste your Private Key (Step 3)','err');
+ if(!key.includes('BEGIN')) return scrollFocus('f-privatekey','Private key should start with -----BEGIN...','err');
+ }
+ buildSummary();
+ document.getElementById('overlay').classList.add('open');
+ document.body.style.overflow='hidden';
+ document.getElementById('tnc-box').classList.remove('on');
+ document.getElementById('tnc-box').textContent='';
+ document.getElementById('btn-launch').disabled=true;
+ _CH.setSection('summary');
 };
 
 function chToggle(){ chOpen=!chOpen; document.getElementById('ch-win').classList.toggle('open',chOpen); if(chOpen) setTimeout(()=>document.getElementById('ch-inp').focus(),80); }
 function chClose(){ chOpen=false; document.getElementById('ch-win').classList.remove('open'); }
 
 function chAdd(role,text){
-  const msgs=document.getElementById('ch-msgs');
-  const el=document.createElement('div');
-  el.className=role==='ai'?'ch-m-ai':'ch-m-usr';
-  el.innerHTML=text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
-  msgs.appendChild(el); msgs.scrollTop=msgs.scrollHeight;
+ const msgs=document.getElementById('ch-msgs');
+ const el=document.createElement('div');
+ el.className=role==='ai'?'ch-m-ai':'ch-m-usr';
+ el.innerHTML=text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+ msgs.appendChild(el); msgs.scrollTop=msgs.scrollHeight;
 }
 function chTyping(){ const e=document.createElement('div'); e.id='ch-t'; e.className='ch-typing'; e.innerHTML='<span></span><span></span><span></span>'; document.getElementById('ch-msgs').appendChild(e); document.getElementById('ch-msgs').scrollTop=9999; }
 function chStopTyping(){ document.getElementById('ch-t')?.remove(); }
 
 async function chSend(){
-  const inp=document.getElementById('ch-inp');
-  const text=inp.value.trim();
-  if(!text||chBusy) return;
-  inp.value=''; inp.style.height='auto';
-  document.getElementById('ch-chips').innerHTML='';
-  chAdd('user',text); chHist.push({role:'user',content:text});
-  chBusy=true; document.getElementById('ch-snd').disabled=true; chTyping();
-  try {
-    const res=await fetch('/api/helper',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        message:text, history:chHist.slice(-8),
-        context:{
-          currentSection: chSection,
-          selectedServices: [...S.selected],
-          needsServer: needsServer(),
-          pageContext: 'provision-form'
-        }
-      })
-    });
-    const data=await res.json();
-    chStopTyping();
-    const reply=data.reply||'Sorry, I could not get a response. Please try again!';
-    chAdd('ai',reply); chHist.push({role:'assistant',content:reply});
-  } catch(_) { chStopTyping(); chAdd('ai','I had trouble connecting. Please try again in a moment! 🙏'); }
-  chBusy=false; document.getElementById('ch-snd').disabled=false; document.getElementById('ch-inp').focus();
+ const inp=document.getElementById('ch-inp');
+ const text=inp.value.trim();
+ if(!text||chBusy) return;
+ inp.value=''; inp.style.height='auto';
+ document.getElementById('ch-chips').innerHTML='';
+ chAdd('user',text); chHist.push({role:'user',content:text});
+ chBusy=true; document.getElementById('ch-snd').disabled=true; chTyping();
+ try {
+ const res=await fetch('/api/helper',{
+ method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({
+ message:text, history:chHist.slice(-8),
+ context:{
+ currentSection: chSection,
+ selectedServices: [...S.selected],
+ needsServer: needsServer(),
+ pageContext: 'provision-form'
+ }
+ })
+ });
+ const data=await res.json();
+ chStopTyping();
+ const reply=data.reply||'Sorry, I could not get a response. Please try again!';
+ chAdd('ai',reply); chHist.push({role:'assistant',content:reply});
+ } catch(_) { chStopTyping(); chAdd('ai','I had trouble connecting. Please try again in a moment! 🙏'); }
+ chBusy=false; document.getElementById('ch-snd').disabled=false; document.getElementById('ch-inp').focus();
 }
 function chQ(text){ document.getElementById('ch-inp').value=text; if(!chOpen) chToggle(); chSend(); }
 
@@ -1619,105 +1619,105 @@ _CH.setSection('services');
 
 // Auto-signup: create account if not logged in during provision
 async function ensureAuthAndProvision(payload) {
-  try {
-    const { data: { session }, error: getErr } = await window.DB.auth.getSession();
+ try {
+ const { data: { session }, error: getErr } = await window.DB.auth.getSession();
 
-    if (session) {
-      return provisionAfterAuth(payload);
-    }
+ if (session) {
+ return provisionAfterAuth(payload);
+ }
 
-    const consented = await showConsentModal();
-    if (!consented) {
-      throw new Error('Consent is required to create an account and provision services.');
-    }
+ const consented = await showConsentModal();
+ if (!consented) {
+ throw new Error('Consent is required to create an account and provision services.');
+ }
 
-    const email = payload.email;
-    const password = 'temp_' + Math.random().toString(36).slice(2) + Date.now();
+ const email = payload.email;
+ const password = 'temp_' + Math.random().toString(36).slice(2) + Date.now();
 
-    const { data, error: signUpErr } = await window.DB.auth.signUp({ email, password });
+ const { data, error: signUpErr } = await window.DB.auth.signUp({ email, password });
 
-    if (signUpErr && !signUpErr.message.includes('already been registered')) {
-      throw signUpErr;
-    }
+ if (signUpErr && !signUpErr.message.includes('already been registered')) {
+ throw signUpErr;
+ }
 
-    if (data?.user) {
-      try {
-        await window.DB.from('consent_records').insert({
-          user_id: data.user.id,
-          feature: 'credential_storage',
-          granted: true,
-          ip_address: '',
-          user_agent: navigator.userAgent
-        });
-      } catch (_) {}
-    }
+ if (data?.user) {
+ try {
+ await window.DB.from('consent_records').insert({
+ user_id: data.user.id,
+ feature: 'credential_storage',
+ granted: true,
+ ip_address: '',
+ user_agent: navigator.userAgent
+ });
+ } catch (_) {}
+ }
 
-    return provisionAfterAuth(payload);
-  } catch(e) {
-    throw e;
-  }
+ return provisionAfterAuth(payload);
+ } catch(e) {
+ throw e;
+ }
 }
 
 async function provisionAfterAuth(payload) {
-  const res = await fetch('/api/provision', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Provisioning failed');
-  return data;
+ const res = await fetch('/api/provision', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify(payload)
+ });
+ const data = await res.json();
+ if (!res.ok) throw new Error(data.error || 'Provisioning failed');
+ return data;
 }
 
 // ════════════════════════════════════════════
 // ULTIMATE AI MODAL
 // ════════════════════════════════════════════
 function openUltimateModal() {
-  document.getElementById('overlay-claude-code').classList.add('open');
-  document.body.style.overflow = 'hidden';
+ document.getElementById('overlay-claude-code').classList.add('open');
+ document.body.style.overflow = 'hidden';
 }
 
 function closeUltimateModal() {
-  document.getElementById('overlay-claude-code').classList.remove('open');
-  document.body.style.overflow = '';
+ document.getElementById('overlay-claude-code').classList.remove('open');
+ document.body.style.overflow = '';
 }
 
 function getSelectedPlugins() {
-  const plugins = [];
-  document.querySelectorAll('#overlay-claude-code input[type="checkbox"]:checked').forEach(cb => {
-    plugins.push(cb.value);
-  });
-  return plugins;
+ const plugins = [];
+ document.querySelectorAll('#overlay-claude-code input[type="checkbox"]:checked').forEach(cb => {
+ plugins.push(cb.value);
+ });
+ return plugins;
 }
 
 async function generateCC() {
-  const plugins = getSelectedPlugins();
-  if (plugins.length === 0) return showToast('Select at least one plugin', 'err');
+ const plugins = getSelectedPlugins();
+ if (plugins.length === 0) return showToast('Select at least one plugin', 'err');
 
-  // Check API keys if cloud LLM selected
-  const needsOpenRouter = plugins.includes('openrouter');
-  const needsAnthropic = plugins.includes('anthropic');
-  const needsOpenAI = plugins.includes('openai');
-  const needsGroq = plugins.includes('groq');
+ // Check API keys if cloud LLM selected
+ const needsOpenRouter = plugins.includes('openrouter');
+ const needsAnthropic = plugins.includes('anthropic');
+ const needsOpenAI = plugins.includes('openai');
+ const needsGroq = plugins.includes('groq');
 
-  if (needsOpenRouter && !document.getElementById('cc-openrouter').value.trim()) {
-    return showToast('OpenRouter API Key required', 'err');
-  }
-  if (needsAnthropic && !document.getElementById('cc-anthropic').value.trim()) {
-    return showToast('Anthropic API Key required', 'err');
-  }
-  if (needsOpenAI && !document.getElementById('cc-openai').value.trim()) {
-    return showToast('OpenAI API Key required', 'err');
-  }
-  if (needsGroq && !document.getElementById('cc-groq').value.trim()) {
-    return showToast('Groq API Key required', 'err');
-  }
+ if (needsOpenRouter && !document.getElementById('cc-openrouter').value.trim()) {
+ return showToast('OpenRouter API Key required', 'err');
+ }
+ if (needsAnthropic && !document.getElementById('cc-anthropic').value.trim()) {
+ return showToast('Anthropic API Key required', 'err');
+ }
+ if (needsOpenAI && !document.getElementById('cc-openai').value.trim()) {
+ return showToast('OpenAI API Key required', 'err');
+ }
+ if (needsGroq && !document.getElementById('cc-groq').value.trim()) {
+ return showToast('Groq API Key required', 'err');
+ }
 
-  const btn = document.getElementById('btn-generate-ua');
-  btn.disabled = true; btn.textContent = 'Generating…';
+ const btn = document.getElementById('btn-generate-ua');
+ btn.disabled = true; btn.textContent = 'Generating…';
 
-  const toolName = currentTool === 'claude_code' ? 'claude-code' : 'opencode';
-  const script = `#!/bin/bash
+ const toolName = currentTool === 'claude_code' ? 'claude-code' : 'opencode';
+ const script = `#!/bin/bash
 # ${toolName} installer script
 # Generated by Vishwakarma
 PLUGINS="${plugins.join(',')}"
@@ -1727,15 +1727,15 @@ echo "Installing $TOOL with plugins: $PLUGINS"
 
 # Core installation
 install_${toolName}() {
-  echo "Installing $TOOL..."
-  # Add actual install commands here
+ echo "Installing $TOOL..."
+ # Add actual install commands here
 }
 
 # Plugin installers
 ${plugins.map(p => `
 install_${p}() {
-  echo "Installing ${p}..."
-  # Add install commands for ${p}
+ echo "Installing ${p}..."
+ # Add install commands for ${p}
 }`).join('\n')}
 
 # Run installers
@@ -1745,25 +1745,25 @@ ${plugins.map(p => `install_${p}`).join('\n')}
 echo "Done! $TOOL installed with plugins: $PLUGINS"
 `;
 
-  const blob = new Blob([script], {type:'text/plain'});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${toolName}-install.sh`;
-  a.click();
+ const blob = new Blob([script], {type:'text/plain'});
+ const a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = `${toolName}-install.sh`;
+ a.click();
 
-  btn.disabled = false; btn.textContent = 'Script Generated!';
-  setTimeout(() => {
-    closeUltimateModal();
-    showToast('Script downloaded! Run: bash ' + toolName + '-install.sh', 'success');
-  }, 1000);
+ btn.disabled = false; btn.textContent = 'Script Generated!';
+ setTimeout(() => {
+ closeUltimateModal();
+ showToast('Script downloaded! Run: bash ' + toolName + '-install.sh', 'success');
+ }, 1000);
 }
 
 // Legacy function - kept for backward compatibility
 async function generateUltimateAI() {
-  // Open new plugin modal instead
-  currentTool = 'claude_code';
-  document.getElementById('cc-title').textContent = 'Claude Code';
-  openUltimateModal();
+ // Open new plugin modal instead
+ currentTool = 'claude_code';
+ document.getElementById('cc-title').textContent = 'Claude Code';
+ openUltimateModal();
 }
 
 // ════════════════════════════════════════════
@@ -1772,150 +1772,150 @@ async function generateUltimateAI() {
 let authMode = 'login';
 
 function openAuthModal(mode) {
-  authMode = mode || 'login';
-  const modal = document.getElementById('auth-modal');
-  const loginView = document.getElementById('auth-login-view');
-  const registerView = document.getElementById('auth-register-view');
+ authMode = mode || 'login';
+ const modal = document.getElementById('auth-modal');
+ const loginView = document.getElementById('auth-login-view');
+ const registerView = document.getElementById('auth-register-view');
 
-  if (authMode === 'login') {
-    loginView.style.display = 'block';
-    registerView.style.display = 'none';
-  } else {
-    loginView.style.display = 'none';
-    registerView.style.display = 'block';
-  }
+ if (authMode === 'login') {
+ loginView.style.display = 'block';
+ registerView.style.display = 'none';
+ } else {
+ loginView.style.display = 'none';
+ registerView.style.display = 'block';
+ }
 
-  modal.classList.add('open');
-  document.body.style.overflow = 'hidden';
+ modal.classList.add('open');
+ document.body.style.overflow = 'hidden';
 }
 
 function closeAuthModal() {
-  document.getElementById('auth-modal').classList.remove('open');
-  document.body.style.overflow = '';
+ document.getElementById('auth-modal').classList.remove('open');
+ document.body.style.overflow = '';
 }
 
 function authOverlayClick(e) {
-  if (e.target.id === 'auth-modal') closeAuthModal();
+ if (e.target.id === 'auth-modal') closeAuthModal();
 }
 
 function switchAuthMode(mode) {
-  authMode = mode;
-  const loginView = document.getElementById('auth-login-view');
-  const registerView = document.getElementById('auth-register-view');
+ authMode = mode;
+ const loginView = document.getElementById('auth-login-view');
+ const registerView = document.getElementById('auth-register-view');
 
-  if (mode === 'login') {
-    loginView.style.display = 'block';
-    registerView.style.display = 'none';
-  } else {
-    loginView.style.display = 'none';
-    registerView.style.display = 'block';
-  }
+ if (mode === 'login') {
+ loginView.style.display = 'block';
+ registerView.style.display = 'none';
+ } else {
+ loginView.style.display = 'none';
+ registerView.style.display = 'block';
+ }
 }
 
 async function handleLogin(e) {
-  e.preventDefault();
-  const btn = document.getElementById('auth-login-btn');
-  const email = document.getElementById('auth-email').value.trim();
-  const password = document.getElementById('auth-password').value;
+ e.preventDefault();
+ const btn = document.getElementById('auth-login-btn');
+ const email = document.getElementById('auth-email').value.trim();
+ const password = document.getElementById('auth-password').value;
 
-  if (!email || !password) {
-    return showToast('Please enter email and password', 'err');
-  }
+ if (!email || !password) {
+ return showToast('Please enter email and password', 'err');
+ }
 
-  btn.disabled = true;
-  btn.textContent = 'Signing in...';
+ btn.disabled = true;
+ btn.textContent = 'Signing in...';
 
-  try {
-    const { data, error } = await window.DB.auth.signInWithPassword({
-      email,
-      password
-    });
+ try {
+ const { data, error } = await window.DB.auth.signInWithPassword({
+ email,
+ password
+ });
 
-    if (error) throw error;
+ if (error) throw error;
 
-    if (data?.user) {
-      const { data: { session } } = await window.DB.auth.getSession();
-      if (session) {
-        try {
-          await fetch(`${SUPABASE_URL}/api/link-profile`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
-          });
-        } catch (_) {}
-      }
-    }
+ if (data?.user) {
+ const { data: { session } } = await window.DB.auth.getSession();
+ if (session) {
+ try {
+ await fetch(`${SUPABASE_URL}/api/link-profile`, {
+ method: 'POST',
+ headers: {
+ 'Content-Type': 'application/json',
+ 'Authorization': `Bearer ${session.access_token}`,
+ },
+ body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
+ });
+ } catch (_) {}
+ }
+ }
 
-    closeAuthModal();
-    window.location.href = '/provision';
-  } catch (err) {
-    showToast(err.message || 'Login failed', 'err');
-    btn.disabled = false;
-    btn.textContent = 'Sign In →';
-  }
+ closeAuthModal();
+ window.location.href = '/provision';
+ } catch (err) {
+ showToast(err.message || 'Login failed', 'err');
+ btn.disabled = false;
+ btn.textContent = 'Sign In →';
+ }
 }
 
 async function handleRegister(e) {
-  e.preventDefault();
-  const btn = document.getElementById('auth-register-btn');
-  const name = document.getElementById('auth-name').value.trim();
-  const email = document.getElementById('auth-reg-email').value.trim();
-  const password = document.getElementById('auth-reg-password').value;
+ e.preventDefault();
+ const btn = document.getElementById('auth-register-btn');
+ const name = document.getElementById('auth-name').value.trim();
+ const email = document.getElementById('auth-reg-email').value.trim();
+ const password = document.getElementById('auth-reg-password').value;
 
-  if (!name || !email || !password) {
-    return showToast('Please fill all fields', 'err');
-  }
+ if (!name || !email || !password) {
+ return showToast('Please fill all fields', 'err');
+ }
 
-  if (password.length < 6) {
-    return showToast('Password must be at least 6 characters', 'err');
-  }
+ if (password.length < 6) {
+ return showToast('Password must be at least 6 characters', 'err');
+ }
 
-  if (!document.getElementById('auth-register-consent').checked) {
-    return showToast('You must consent to the Privacy Policy to create an account.', 'err');
-  }
+ if (!document.getElementById('auth-register-consent').checked) {
+ return showToast('You must consent to the Privacy Policy to create an account.', 'err');
+ }
 
-  btn.disabled = true;
-  btn.textContent = 'Creating account...';
+ btn.disabled = true;
+ btn.textContent = 'Creating account...';
 
-  try {
-    const { data, error } = await window.DB.auth.signUp({
-      email,
-      password
-    });
+ try {
+ const { data, error } = await window.DB.auth.signUp({
+ email,
+ password
+ });
 
-    if (error) {
-      if (error.message.includes('already been registered')) {
-        showToast('Account already exists. Please sign in.', 'err');
-        switchAuthMode('login');
-      } else {
-        throw error;
-      }
-    } else {
-      if (data?.user) {
-        try {
-          await window.DB.from('consent_records').insert({
-            user_id: data.user.id,
-            feature: 'credential_storage',
-            granted: true,
-            ip_address: '',
-            user_agent: navigator.userAgent
-          });
-        } catch (_) {}
-      }
-      alert('Account created! Please check your email to verify, then sign in.');
-      switchAuthMode('login');
-    }
+ if (error) {
+ if (error.message.includes('already been registered')) {
+ showToast('Account already exists. Please sign in.', 'err');
+ switchAuthMode('login');
+ } else {
+ throw error;
+ }
+ } else {
+ if (data?.user) {
+ try {
+ await window.DB.from('consent_records').insert({
+ user_id: data.user.id,
+ feature: 'credential_storage',
+ granted: true,
+ ip_address: '',
+ user_agent: navigator.userAgent
+ });
+ } catch (_) {}
+ }
+ alert('Account created! Please check your email to verify, then sign in.');
+ switchAuthMode('login');
+ }
 
-    btn.disabled = false;
-    btn.textContent = 'Create Account →';
-  } catch (err) {
-    showToast(err.message || 'Registration failed', 'err');
-    btn.disabled = false;
-    btn.textContent = 'Create Account →';
-  }
+ btn.disabled = false;
+ btn.textContent = 'Create Account →';
+ } catch (err) {
+ showToast(err.message || 'Registration failed', 'err');
+ btn.disabled = false;
+ btn.textContent = 'Create Account →';
+ }
 }
 
 // ════════════════════════════════════════════
@@ -1924,37 +1924,37 @@ async function handleRegister(e) {
 let consentResolver = null;
 
 function showConsentModal() {
-  return new Promise((resolve) => {
-    consentResolver = resolve;
-    document.getElementById('consent-modal').classList.add('open');
-    document.body.style.overflow = 'hidden';
-    document.getElementById('provision-consent').checked = false;
-    document.getElementById('consent-continue-btn').disabled = true;
-  });
+ return new Promise((resolve) => {
+ consentResolver = resolve;
+ document.getElementById('consent-modal').classList.add('open');
+ document.body.style.overflow = 'hidden';
+ document.getElementById('provision-consent').checked = false;
+ document.getElementById('consent-continue-btn').disabled = true;
+ });
 }
 
 function closeConsentModal() {
-  document.getElementById('consent-modal').classList.remove('open');
-  document.body.style.overflow = '';
-  if (consentResolver) {
-    consentResolver(false);
-    consentResolver = null;
-  }
+ document.getElementById('consent-modal').classList.remove('open');
+ document.body.style.overflow = '';
+ if (consentResolver) {
+ consentResolver(false);
+ consentResolver = null;
+ }
 }
 
 function continueWithConsent() {
-  if (consentResolver) {
-    consentResolver(true);
-    consentResolver = null;
-  }
-  document.getElementById('consent-modal').classList.remove('open');
-  document.body.style.overflow = '';
+ if (consentResolver) {
+ consentResolver(true);
+ consentResolver = null;
+ }
+ document.getElementById('consent-modal').classList.remove('open');
+ document.body.style.overflow = '';
 }
 
 document.addEventListener('change', function(e) {
-  if (e.target.id === 'provision-consent') {
-    document.getElementById('consent-continue-btn').disabled = !e.target.checked;
-  }
+ if (e.target.id === 'provision-consent') {
+ document.getElementById('consent-continue-btn').disabled = !e.target.checked;
+ }
 });
 </script>
 </body>
