@@ -144,6 +144,20 @@ Create these in **Settings > Functions > Bindings**:
 
 ---
 
+## Testing
+
+```bash
+# Run all tests
+npm test
+
+# Run with coverage
+npm test -- --coverage
+```
+
+73 endpoint tests across 4 test files covering all worker routes, authentication, rate limiting, and error handling.
+
+---
+
 ## 🔐 Security & Rotation Guide
 To maintain enterprise-grade security, we recommend rotating your orchestration secrets every **90 days**.
 

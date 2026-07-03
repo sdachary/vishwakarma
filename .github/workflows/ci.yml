@@ -15,3 +15,4 @@ jobs:
       - run: npm audit --audit-level=high
         continue-on-error: true
       - run: node -c pages/_worker.js
+      - run: node --test
