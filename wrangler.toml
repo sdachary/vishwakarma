@@ -22,11 +22,11 @@ CLAUDE_MODEL      = "claude-opus-4-6"
 # ── KV Namespaces ─────────────────────────────────────────────────────────────
 [[kv_namespaces]]
 binding = "RESOURCES"
-id = "5e6d0b13f43f4a86adcf5945c9083ad1"
+id = "{RESOURCES_KV_ID}"
 
 [[kv_namespaces]]
 binding = "KV_AGENT_MEMORY"
-id = "a3404f9aadd544b39067494f6aa6f3ac"
+id = "{KV_AGENT_MEMORY_KV_ID}"
 
 # ── AI Binding ────────────────────────────────────────────────────────────────
 [ai]
@@ -40,11 +40,11 @@ vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_O
 
 [[env.preview.kv_namespaces]]
 binding = "RESOURCES"
-id = "5e6d0b13f43f4a86adcf5945c9083ad1"
+id = "{RESOURCES_KV_ID}"
 
 [[env.preview.kv_namespaces]]
 binding = "KV_AGENT_MEMORY"
-id = "a3404f9aadd544b39067494f6aa6f3ac"
+id = "{KV_AGENT_MEMORY_KV_ID}"
 
 [env.preview.ai]
 binding = "AI"
