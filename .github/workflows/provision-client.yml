@@ -425,7 +425,7 @@ jobs:
       # ── 14. Always upload SSH key as artifact ──────────────────────
       - name: Upload SSH Key Artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ssh-key-${{ env.CLIENT_ID }}
           path: /tmp/ssh_key_${{ env.CLIENT_ID }}.pem
