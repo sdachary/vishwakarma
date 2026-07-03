@@ -9,6 +9,9 @@ jobs:
         with:
           node-version: 20
       - run: npm install eslint @eslint/js
+      - name: gitleaks
+        run: npx gitleaks@latest detect -c .gitleaks.toml
+        continue-on-error: true
       - run: npx eslint pages/ --ext .js
       - run: npx knip
         continue-on-error: true
