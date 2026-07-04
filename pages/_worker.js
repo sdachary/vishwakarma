@@ -1044,7 +1044,7 @@ async function sendTelegramMessage(chatId, text, env) {
 
 // ── Cloudflare Access JWT check ───────────────────────────────────────────────
 function checkAccess(request, env) {
-  if (env.ENVIRONMENT === 'dev' && env.ALLOW_DEV_AUTH === 'true') return null;
+  if (env.ENVIRONMENT !== 'production' && env.ALLOW_DEV_AUTH === 'true') return null;
   const jwt = request.headers.get('CF-Access-Jwt-Assertion');
   if (!jwt) return 'Unauthorized — Cloudflare Access required';
   return null; // CF validates the JWT before it reaches here

@@ -47,7 +47,7 @@ export async function authorizeRequest(request, env, requiredPermission) {
   const jwt = request.headers.get('CF-Access-Jwt-Assertion');
   const authHeader = request.headers.get('Authorization');
   
-  if (env.ENVIRONMENT === 'dev' && env.ALLOW_DEV_AUTH === 'true') {
+  if (env.ENVIRONMENT !== 'production' && env.ALLOW_DEV_AUTH === 'true') {
     return { authorized: true, role: 'admin', userId: 'dev' };
   }
   
