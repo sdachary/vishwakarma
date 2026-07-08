@@ -556,7 +556,7 @@ h1, h2, h3, .table-title, .logo { font-family: 'DM Sans', sans-serif; font-weigh
       <div class="topbar-right">
         <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" aria-label="Toggle theme">☾</button>
         <div id="infra-controls" style="display:flex; gap:8px;">
-          <button class="btn btn-ghost" onclick="loadClients()">Refresh Refresh</button>
+          <button class="btn btn-ghost" onclick="loadClients()">Refresh</button>
           <a class="btn btn-primary" href="/" target="_blank">Open Client Form</a>
         </div>
       </div>
@@ -1182,8 +1182,7 @@ window.onpopstate = (e) => {
   }
 };
 
-// Initialize view
-switchView('infra', true);
+  switchView('infra', true);
 history.replaceState({ view: 'infra' }, '', '/admin');
 
 async function loadClients() {

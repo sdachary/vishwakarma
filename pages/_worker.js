@@ -137,10 +137,6 @@ function generateSecureToken(length = 32) {
   return token;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// TERRAFORM SECURITY REVIEW ENGINE (removed — dead code)
-// ═══════════════════════════════════════════════════════════════
-
 const RATE_LIMIT_WINDOW = 60;
 const RATE_LIMIT_MAX = {
   '/api/recovery': 5,
@@ -163,14 +159,6 @@ async function checkRateLimit(env, path, identifier, j, corsHeaders) {
   
   return { allowed: true, remaining: limit - count - 1, resetIn: ttl };
 }
-
-// ════════════════════════════════════════════════════════════════
-// BACKUP & RESTORE HANDLERS (removed — dead code)
-// ════════════════════════════════════════════════════════════════
-
-// ════════════════════════════════════════════════════════════════════════
-// BRAHMA AI BRAIN (removed — dead code)
-// ════════════════════════════════════════════════════════════════════════
 
 // ── Cloudflare Access JWT check ───────────────────────────────────────────────
 function checkAccess(request, env) {
@@ -279,15 +267,6 @@ async function sendEmail(options, env) {
   }
   return await res.json();
 }
-
-// sendServerlessEmail and sendWelcomeEmail removed — dead code
-
-
-
-// ═══════════════════════════════════════════════════════════════
-// RECOVERY HANDLERS (removed — dead code)
-// ═══════════════════════════════════════════════════════════════
-
 
 // ═══════════════════════════════════════════════════════════════
 // MAIN ROUTER
@@ -604,8 +583,6 @@ async function handleDPDPGrievance(request, env, corsHeaders, j) {
 const ALLOWED_ORIGINS = [
   'https://vishwakarma.pages.dev',
   'https://vishwakarma-ops.pages.dev',
-  'https://vishwakarma.pages.dev',
-  'https://vishwakarma.pages.dev',
 ];
 
 
@@ -1045,8 +1022,6 @@ if (path === '/api/provision' && method === 'POST') {
       }
 
 
-      // POST /api/clients/:id/resend-email (removed — resend feature removed)
-
       // DELETE /api/clients/:id — DPDP deletion (?dpdp=true) or admin immediate delete
       if (method === 'DELETE' && path.match(/^\/api\/clients\/[^/]+$/)) {
         const clientId = path.split('/')[3];
@@ -1094,8 +1069,6 @@ if (path === '/api/provision' && method === 'POST') {
         await logPIIAudit(env, null, 'client_deleted', 'client', clientId, request);
         return j({ success: true });
       }
-
-      // BACKUP, RESTORE & RECOVERY ROUTES (removed — dead code)
 
       // ── Golden Path Bootstrap ──────────────────────────────────────────
       if (path === '/golden' && method === 'GET') {
