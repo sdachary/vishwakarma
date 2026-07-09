@@ -19,14 +19,9 @@ CLAUDE_MODEL      = "claude-opus-4-6"
 # SUPABASE_ANON_KEY — set via: wrangler secret put SUPABASE_ANON_KEY
 # SUPABASE_SERVICE_ROLE_KEY — set via: wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 
-# ── KV Namespaces ─────────────────────────────────────────────────────────────
-[[kv_namespaces]]
-binding = "RESOURCES"
-id = "{RESOURCES_KV_ID}"
-
-[[kv_namespaces]]
-binding = "KV_AGENT_MEMORY"
-id = "{KV_AGENT_MEMORY_KV_ID}"
+# ── KV Namespaces ── Set in Cloudflare Pages Dashboard → Functions → KV namespace bindings
+# Bindings: RESOURCES (terraform plans), KV_AGENT_MEMORY (agent context)
+# Do NOT add [[kv_namespaces]] here — Pages ignores wrangler.toml for bindings
 
 # ── AI Binding ────────────────────────────────────────────────────────────────
 [ai]
@@ -38,13 +33,7 @@ binding = "AI"
 pages_build_output_dir = "pages"
 vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", PRIMARY_MODEL = "google/gemini-2.0-flash-lite-preview-02-05:free", EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5", CLAUDE_MODEL = "claude-opus-4-6" }
 
-[[env.preview.kv_namespaces]]
-binding = "RESOURCES"
-id = "{RESOURCES_KV_ID}"
-
-[[env.preview.kv_namespaces]]
-binding = "KV_AGENT_MEMORY"
-id = "{KV_AGENT_MEMORY_KV_ID}"
+# env.preview KV bindings — same: set in CF Pages Dashboard
 
 [env.preview.ai]
 binding = "AI"
