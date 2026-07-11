@@ -30,6 +30,12 @@ terraform.rc
 *.pem
 *.key
 
+# Python cache
+__pycache__/
+
+# AI tool cache
+.superpowers/
+
 # Worktrees
 .worktrees/
 worktrees/
