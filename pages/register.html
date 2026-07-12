@@ -108,9 +108,12 @@
  color: var(--ink3);
  }
  .links a { color: var(--teal); text-decoration: none; }
- .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
- .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
- </style>
+  .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+  .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
+  .pw-wrap { position: relative; }
+  .pw-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--ink3); font-size: 16px; padding: 4px; line-height: 1; }
+  .pw-toggle:hover { color: var(--ink); }
+  </style>
 </head>
 <body>
  <div class="container">
@@ -130,14 +133,20 @@
  <label>Company Name</label>
  <input type="text" id="companyName" placeholder="Your Company Pvt Ltd">
  </div>
- <div class="form-group">
- <label>Password</label>
- <input type="password" id="password" required placeholder="Min 6 characters" minlength="6">
- </div>
- <div class="form-group">
- <label>Confirm Password</label>
- <input type="password" id="confirmPassword" required placeholder="••••••••">
- </div>
+  <div class="form-group">
+  <label>Password</label>
+  <div class="pw-wrap">
+  <input type="password" id="password" required placeholder="Min 6 characters" minlength="6">
+  <button type="button" class="pw-toggle" onclick="document.getElementById('password').type=this.textContent==='👁'?'text':'password';this.textContent=this.textContent==='👁'?'🙈':'👁'" aria-label="Toggle password visibility">👁</button>
+  </div>
+  </div>
+  <div class="form-group">
+  <label>Confirm Password</label>
+  <div class="pw-wrap">
+  <input type="password" id="confirmPassword" required placeholder="••••••••">
+  <button type="button" class="pw-toggle" onclick="document.getElementById('confirmPassword').type=this.textContent==='👁'?'text':'password';this.textContent=this.textContent==='👁'?'🙈':'👁'" aria-label="Toggle password visibility">👁</button>
+  </div>
+  </div>
  <div class="form-group">
  <label class="consent-label">
  <input type="checkbox" id="consent" required>

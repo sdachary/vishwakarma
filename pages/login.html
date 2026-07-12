@@ -109,12 +109,15 @@
  color: var(--ink3);
  }
  .links a { color: var(--teal); text-decoration: none; cursor: pointer; }
- .toggle-link { color: var(--teal); text-decoration: none; cursor: pointer; font-weight: 600; }
- .toggle-link:hover { text-decoration: underline; }
- .hidden { display: none; }
- .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
- .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
- </style>
+  .toggle-link { color: var(--teal); text-decoration: none; cursor: pointer; font-weight: 600; }
+  .toggle-link:hover { text-decoration: underline; }
+  .hidden { display: none; }
+  .consent-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+  .consent-label input[type="checkbox"] { margin-top: 2px; width: auto; cursor: pointer; }
+  .pw-wrap { position: relative; }
+  .pw-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--ink3); font-size: 16px; padding: 4px; line-height: 1; }
+  .pw-toggle:hover { color: var(--ink); }
+  </style>
 </head>
 <body>
  <div class="container">
@@ -131,18 +134,38 @@
  <label>Email</label>
  <input type="email" id="loginEmail" required placeholder="you@company.com">
  </div>
- <div class="form-group">
- <label>Password</label>
- <input type="password" id="loginPassword" required placeholder="••••••••">
- </div>
- <button type="submit" class="btn btn-primary">Login</button>
- </form>
- <div class="links">
- <span class="toggle-link" onclick="toggleForm('register')">New? Create account</span>
- </div>
- </div>
+  <div class="form-group">
+  <label>Password</label>
+  <div class="pw-wrap">
+  <input type="password" id="loginPassword" required placeholder="••••••••">
+  <button type="button" class="pw-toggle" onclick="togglePw('loginPassword',this)" aria-label="Toggle password visibility">👁</button>
+  </div>
+  <div style="text-align:right;margin-top:4px;">
+  <span class="toggle-link" style="font-size:12px;" onclick="toggleForm('forgot')">Forgot password?</span>
+  </div>
+  </div>
+  <button type="submit" class="btn btn-primary">Login</button>
+  </form>
+  <div class="links">
+  <span class="toggle-link" onclick="toggleForm('register')">New? Create account</span>
+  </div>
+  </div>
 
- <div id="registerSection" class="hidden">
+  <div id="forgotSection" class="hidden">
+  <form id="forgotForm">
+  <p style="font-size:13px;color:var(--ink3);margin-bottom:20px;">Enter your email and we'll send you a reset link.</p>
+  <div class="form-group">
+  <label>Email</label>
+  <input type="email" id="forgotEmail" required placeholder="you@company.com">
+  </div>
+  <button type="submit" class="btn btn-primary">Send Reset Link</button>
+  </form>
+  <div class="links">
+  <span class="toggle-link" onclick="toggleForm('login')">Back to Login</span>
+  </div>
+  </div>
+
+  <div id="registerSection" class="hidden">
  <form id="registerForm">
  <div class="form-group">
  <label>Name</label>
@@ -156,10 +179,13 @@
  <label>Company</label>
  <input type="text" id="registerCompany" required placeholder="Company name">
  </div>
- <div class="form-group">
- <label>Password</label>
- <input type="password" id="registerPassword" required placeholder="••••••••" minlength="6">
- </div>
+  <div class="form-group">
+  <label>Password</label>
+  <div class="pw-wrap">
+  <input type="password" id="registerPassword" required placeholder="••••••••" minlength="6">
+  <button type="button" class="pw-toggle" onclick="togglePw('registerPassword',this)" aria-label="Toggle password visibility">👁</button>
+  </div>
+  </div>
  <div class="form-group">
  <label class="consent-label">
  <input type="checkbox" id="registerConsent" required>
@@ -179,24 +205,39 @@
  const { auth, from } = window.DB;
  const errorEl = document.getElementById('error');
  const loadingEl = document.getElementById('loading');
- const loginSection = document.getElementById('loginSection');
- const registerSection = document.getElementById('registerSection');
- const loginForm = document.getElementById('loginForm');
- const registerForm = document.getElementById('registerForm');
+  const loginSection = document.getElementById('loginSection');
+  const registerSection = document.getElementById('registerSection');
+  const forgotSection = document.getElementById('forgotSection');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const forgotForm = document.getElementById('forgotForm');
 
- function toggleForm(form, prefillEmail) {
- errorEl.style.display = 'none';
- if (form === 'register') {
- loginSection.classList.add('hidden');
- registerSection.classList.remove('hidden');
- } else {
- registerSection.classList.add('hidden');
- loginSection.classList.remove('hidden');
- if (prefillEmail) {
- document.getElementById('loginEmail').value = prefillEmail;
- }
- }
- }
+  function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  const isPw = inp.type === 'password';
+  inp.type = isPw ? 'text' : 'password';
+  btn.textContent = isPw ? '🙈' : '👁';
+  }
+
+  function toggleForm(form, prefillEmail) {
+  errorEl.style.display = 'none';
+  errorEl.style.background = '';
+  errorEl.style.border = '';
+  errorEl.style.color = '';
+  loginSection.classList.add('hidden');
+  registerSection.classList.add('hidden');
+  forgotSection.classList.add('hidden');
+  if (form === 'register') {
+  registerSection.classList.remove('hidden');
+  } else if (form === 'forgot') {
+  forgotSection.classList.remove('hidden');
+  } else {
+  loginSection.classList.remove('hidden');
+  if (prefillEmail) {
+  document.getElementById('loginEmail').value = prefillEmail;
+  }
+  }
+  }
 
  function showError(msg) {
  errorEl.textContent = msg;
@@ -269,7 +310,27 @@
  }
  });
 
- registerForm.addEventListener('submit', async (e) => {
+  forgotForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('forgotEmail').value;
+  const btn = forgotForm.querySelector('button');
+  setLoading(true, btn, 'Send Reset Link');
+  errorEl.style.display = 'none';
+
+  const { error } = await auth.resetPasswordForEmail(email, {
+  redirectTo: window.location.origin + '/reset-password',
+  });
+
+  setLoading(false, btn, 'Send Reset Link');
+  if (error) {
+  showError(error.message);
+  } else {
+  showInfo('Reset link sent! Check your inbox.');
+  toggleForm('login');
+  }
+  });
+
+  registerForm.addEventListener('submit', async (e) => {
  e.preventDefault();
  const name = document.getElementById('registerName').value;
  const email = document.getElementById('registerEmail').value;
