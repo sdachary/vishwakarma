@@ -26,6 +26,11 @@
   --blue-b: #93c5fd;
   --cyan: #0d9488;
   --cyan-lo: #f0fdfa;
+  --orange: #f97316;
+  --orange-lt: #fff7ed;
+  --gold: #f59e0b;
+  --gold-lt: #fffbeb;
+  --amber: #f59e0b;
   --white: #ffffff;
   --sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --mono: 'DM Mono', 'JetBrains Mono', monospace;
@@ -66,6 +71,11 @@ html.dark {
   --blue-b: #2563eb;
   --cyan: #2dd4bf;
   --cyan-lo: #0d2f2c;
+  --orange: #fb923c;
+  --orange-lt: #1c0f05;
+  --gold: #fbbf24;
+  --gold-lt: #1c1405;
+  --amber: #fbbf24;
   --white: #fafafa;
   --border-hi: #3f3f46;
   --sh1: 0 1px 2px rgba(0,0,0,.3);
