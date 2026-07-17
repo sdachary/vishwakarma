@@ -747,6 +747,8 @@ export default {
 
         // Security: Remove internal OCI keys before serving to client portal
         const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = client;
+        safeClient.timeline = (client.deploymentLogs || []).map((l) => ({ type: 'log', level: l.level, message: l.message, timestamp: l.timestamp }));
+        safeClient.timeline.unshift({ type: 'provision', status: client.status, createdAt: client.createdAt, updatedAt: client.updatedAt });
         return j(safeClient);
       }
 
@@ -806,6 +808,19 @@ export default {
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
         return j({ status: client.status, logs: client.deploymentLogs || [] });
+      }
+
+      // GET /api/clients/:id/history — structured request timeline
+      if (method === 'GET' && path.endsWith('/history')) {
+        const clientId = path.split('/')[3];
+        const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
+        const logs = client.deploymentLogs || [];
+        const timeline = [
+          { type: 'provision', status: client.status, createdAt: client.createdAt, updatedAt: client.updatedAt },
+          ...logs.map((l) => ({ type: 'log', level: l.level, message: l.message, timestamp: l.timestamp })),
+        ];
+        return j({ id: clientId, companyName: client.companyName, email: client.email, status: client.status, timeline });
       }
 
       // POST /api/test-connection — test SSH connectivity to a VM
@@ -947,6 +962,18 @@ if (path === '/api/provision' && method === 'POST') {
              services: JSON.stringify(services),
            }, env);
            
+           // Send provisioning confirmation email
+           sendEmail({
+             to: body.email,
+             subject: '✅ Vishwakarma — Provisioning Started',
+             html: `<p>Hi ${body.companyName},</p>
+<p>Your Vishwakarma infrastructure provisioning has started (request ID: <code>${clientId}</code>).</p>
+<p><strong>Stack:</strong> ${useCaseId} (${services.length} services)</p>
+<p><strong>Status:</strong> Provisioning in progress (typically 5-15 min)</p>
+<p>You'll receive another email with credentials once deployment completes.</p>
+<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
+           }, env).catch(e => console.warn('Email send failed:', e));
+
            return j({ success: true, clientId, status: 'provisioning' });
         } else {
           // Serverless only! Skip Terraform. Generate portal link for credentials.
@@ -964,6 +991,21 @@ if (path === '/api/provision' && method === 'POST') {
           await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
           
           const portalUrl = `https://vishwakarma.pages.dev/?token=${portalToken}`;
+
+          // Send serverless deploy confirmation with portal link
+          sendEmail({
+            to: body.email,
+            subject: '✅ Vishwakarma — Serverless Services Ready',
+            html: `<p>Hi ${body.companyName},</p>
+<p>Your Vishwakarma serverless services are deployed and ready.</p>
+<p><strong>Request ID:</strong> <code>${clientId}</code></p>
+<p><strong>Stack:</strong> ${useCaseId} (${services.length} services)</p>
+<p>View your credentials and setup guides here:</p>
+<p><a href="${portalUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Access Your Portal</a></p>
+<p style="font-size:12px;color:#888;">This link expires in 7 days.</p>
+<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
+          }, env).catch(e => console.warn('Email send failed:', e));
+
           return j({ success: true, clientId, status: 'deployed', portalUrl });
         }
       }
@@ -990,6 +1032,27 @@ if (path === '/api/provision' && method === 'POST') {
         };
 
         await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updated));
+
+        // Send deployment complete email
+        if (body.status === 'deployed') {
+          const portalToken = crypto.randomUUID();
+          await env.RESOURCES.put(`portal-token:${portalToken}`, JSON.stringify({ clientId, createdAt: new Date().toISOString() }), { expirationTtl: 604800 });
+          updated.portalToken = portalToken;
+          await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updated));
+          const portalUrl = `https://vishwakarma.pages.dev/?token=${portalToken}`;
+          sendEmail({
+            to: updated.email,
+            subject: '🎉 Vishwakarma — Your Infrastructure is Ready',
+            html: `<p>Hi ${updated.companyName},</p>
+<p>Your Vishwakarma infrastructure is deployed and ready to use.</p>
+<p><strong>Public IP:</strong> <code>${body.vmPublicIp || 'N/A'}</code></p>
+<p>Access your credentials and management console here:</p>
+<p><a href="${portalUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Open Your Portal</a></p>
+<p style="font-size:12px;color:#888;">This link expires in 7 days.</p>
+<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
+          }, env).catch(e => console.warn('Deploy email failed:', e));
+        }
+
         return j({ success: true });
       }
 
@@ -999,6 +1062,17 @@ if (path === '/api/provision' && method === 'POST') {
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
+
+        // Send destruction notification
+        sendEmail({
+          to: client.email,
+          subject: 'ℹ️ Vishwakarma — Infrastructure Destroyed',
+          html: `<p>Hi ${client.companyName},</p>
+<p>Your Vishwakarma infrastructure has been destroyed.</p>
+<p><strong>Request ID:</strong> <code>${clientId}</code></p>
+<p>All associated cloud resources have been cleaned up.</p>
+<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
+        }, env).catch(e => console.warn('Destroy email failed:', e));
 
         if (!client.ociTenancyOcid) {
            // Skip Terraform entirely for serverless clients
@@ -1070,7 +1144,33 @@ if (path === '/api/provision' && method === 'POST') {
         return j({ success: true });
       }
 
-      // ── Golden Path Bootstrap ──────────────────────────────────────────
+       // ── Dynamic supabase-config.js ──────────────────────────────────────
+       if (method === 'GET' && path === '/supabase-config.js') {
+         const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io')};
+const SUPABASE_ANON = ${JSON.stringify(env.SUPABASE_ANON_KEY || '')};
+const SCHEMA = 'vishwakarma';
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+window.DB = {
+  from: (table) => _supabase.schema(SCHEMA).from(table),
+  auth: _supabase.auth,
+  rpc: (fn, params) => _supabase.schema(SCHEMA).rpc(fn, params),
+  _config: { url: SUPABASE_URL }
+};
+console.log('✅ Vishwakarma → Supabase configured');`;
+         return new Response(js, {
+           headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' }
+         });
+       }
+
+       // ── /api/config ───────────────────────────────────────────────────
+       if (method === 'GET' && path === '/api/config') {
+         return json({
+           supabaseUrl: env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io',
+           supabaseAnonKey: env.SUPABASE_ANON_KEY || ''
+         }, 200, corsHeaders);
+       }
+
+       // ── Golden Path Bootstrap ──────────────────────────────────────────
       if (path === '/golden' && method === 'GET') {
         /* eslint-disable no-useless-escape */
         const bootstrap = `#!/bin/bash

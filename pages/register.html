@@ -165,6 +165,8 @@
  const { auth, from } = window.DB;
  const errorEl = document.getElementById('error');
  const form = document.getElementById('registerForm');
+ const successEl = document.getElementById('success');
+ const loadingEl = document.getElementById('loading');
 
  function showError(msg) {
  errorEl.textContent = msg;
@@ -179,9 +181,6 @@
  btn.textContent = isLoading ? 'Creating...' : 'Create Account';
  loadingEl.style.display = isLoading ? 'block' : 'none';
  }
-
- const successEl = document.getElementById('success');
- const loadingEl = document.getElementById('loading');
 
  form.addEventListener('submit', async (e) => {
  e.preventDefault();
