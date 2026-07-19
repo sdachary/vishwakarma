@@ -2,32 +2,15 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '*.md'
-      - 'docs/**'
-      - '.github/**'
+    paths-ignore: ['*.md', 'docs/**', '.github/**']
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '*.md'
-      - 'docs/**'
-      - '.github/**'
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    paths-ignore: ['*.md', 'docs/**', '.github/**']
+
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: gitleaks
-        run: docker run -v ${{ github.workspace }}:/repo ghcr.io/gitleaks/gitleaks:latest detect -c /repo/.gitleaks.toml -s /repo
-        continue-on-error: true
-      - run: npx eslint pages/ --ext .js
-      - run: node -c pages/_worker.js
-      - run: node --test
+  ci:
+    uses: sdachary/portfolio/.github/workflows/ci-reusable.yml@main
+    with:
+      lint-cmd: npx eslint pages/ --ext .js
+      typecheck-cmd: ''
+      test-cmd: node --test
