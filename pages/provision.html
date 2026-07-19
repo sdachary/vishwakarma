@@ -405,6 +405,7 @@ textarea.fi{resize:vertical;min-height:100px;font-family:var(--mono);font-size:1
 .auth-consent-label{display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-bottom:14px}
 .auth-consent-label input[type="checkbox"]{margin-top:2px;width:auto;cursor:pointer}
 </style>
+  <script src="/shared/sentry.js"></script>
 </head>
 <body>
 
@@ -1952,10 +1953,83 @@ function continueWithConsent() {
 }
 
 document.addEventListener('change', function(e) {
- if (e.target.id === 'provision-consent') {
- document.getElementById('consent-continue-btn').disabled = !e.target.checked;
- }
+  if (e.target.id === 'provision-consent') {
+  document.getElementById('consent-continue-btn').disabled = !e.target.checked;
+  }
 });
+
+// ════════════════════════════════════════════
+// PORTAL — request history via ?token=xxx
+// ════════════════════════════════════════════
+const portalToken = new URLSearchParams(window.location.search).get('token');
+if (portalToken) {
+ initPortal(portalToken);
+}
+
+async function initPortal(token) {
+ const mainEl = document.querySelector('.provision') || document.querySelector('.auth-section') || document.body;
+ // Hide form, show portal
+ const formSections = document.querySelectorAll('.step, .auth-section, .provision-steps');
+ formSections.forEach(el => el.style.display = 'none');
+ 
+ let portalEl = document.getElementById('portal-section');
+ if (!portalEl) {
+   portalEl = document.createElement('div');
+   portalEl.id = 'portal-section';
+   portalEl.className = 'portal-view';
+   portalEl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--ink4);">Loading your requests...</div>`;
+   mainEl.parentNode.insertBefore(portalEl, mainEl);
+ }
+ portalEl.style.display = 'block';
+
+ try {
+   const res = await fetch(`/api/clients/portal?token=${token}`);
+   if (!res.ok) throw new Error('Portal access denied');
+   const client = await res.json();
+
+   portalEl.innerHTML = `
+<div class="portal-view" style="max-width:720px;margin:40px auto;padding:24px;">
+  <div style="margin-bottom:32px;">
+    <h1 style="font-size:28px;font-weight:700;color:var(--ink);margin-bottom:4px;">My Request History</h1>
+    <p style="color:var(--ink3);font-size:13px;">${client.companyName || 'Client'}</p>
+  </div>
+  <div style="margin-bottom:24px;display:flex;gap:12px;">
+    <div class="stat-card" style="flex:1;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
+      <div style="font-size:11px;color:var(--ink4);margin-bottom:4px;">Status</div>
+      <div style="font-size:16px;font-weight:600;color:var(--ink);">${getStatusBadge(client.status)}</div>
+    </div>
+    <div class="stat-card" style="flex:1;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
+      <div style="font-size:11px;color:var(--ink4);margin-bottom:4px;">Created</div>
+      <div style="font-size:14px;font-weight:600;color:var(--ink);">${new Date(client.createdAt).toLocaleDateString()}</div>
+    </div>
+    ${client.vmPublicIp ? `<div class="stat-card" style="flex:1;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;"><div style="font-size:11px;color:var(--ink4);margin-bottom:4px;">Public IP</div><div style="font-size:14px;font-weight:600;font-family:var(--mono);color:var(--ink);">${client.vmPublicIp}</div></div>` : ''}
+  </div>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--ink4);letter-spacing:1px;">Timeline</div>
+    <div style="padding:16px;">
+      ${(client.timeline || []).map((t, i) => {
+        const time = t.timestamp || t.createdAt;
+        const icon = t.type === 'provision' ? '🚀' : t.level === 'success' ? '✅' : t.level === 'error' ? '❌' : '📋';
+        return `<div style="display:flex;gap:12px;padding:8px 0;${i > 0 ? 'border-top:1px solid var(--border-light);' : ''}">
+          <span style="font-size:16px;width:24px;text-align:center;">${icon}</span>
+          <div style="flex:1;font-size:13px;color:var(--ink2);">${t.message || (t.type === 'provision' ? 'Provisioning ' + t.status : '')}</div>
+          <span style="font-size:11px;color:var(--ink4);white-space:nowrap;">${time ? new Date(time).toLocaleString() : ''}</span>
+        </div>`;
+      }).join('') || '<div style="color:var(--ink4);font-size:13px;text-align:center;padding:16px;">No activity yet</div>'}
+    </div>
+  </div>
+</div>`;
+ } catch (e) {
+   portalEl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--red);">Error: ${e.message}</div>`;
+ }
+}
+
+function getStatusBadge(s) {
+ if (s === 'deployed') return '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:var(--green-lo);color:var(--green);">Active</span>';
+ if (['provisioning','reprovisioning'].includes(s)) return '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:var(--amber-lt);color:var(--amber);">Provisioning</span>';
+ if (s === 'failed') return '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:var(--red-lo);color:var(--red);">Error</span>';
+ return '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:var(--bg2);color:var(--ink4);">Inactive</span>';
+}
 </script>
 </body>
 </html>

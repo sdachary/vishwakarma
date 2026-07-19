@@ -21,6 +21,7 @@ export default [
         location: 'readonly',
         navigator: 'readonly',
         URL: 'readonly',
+        URLSearchParams: 'readonly',
         fetch: 'readonly',
         Headers: 'readonly',
         Request: 'readonly',
