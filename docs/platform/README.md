@@ -18,7 +18,7 @@ A unified platform for business automation, private cloud management, and AGI or
 | **Cloud Provisioning** | `services/vishwakarma` | Pages + Worker | OCI Infrastructure Management & Control Plane. |
 | **AGI Nexus** | `services/agi` | **Edge Worker** | Dedicated "Ai Bhaina" Nexus Space with Neural Moods & RAG. |
 | **Sync Ledger** | `services/syncledger` | Edge Worker | Optimized financial ledger with native Edge hashing. |
-| **Narad** | `narad` (repo) | **OCI VM** | R&D Intelligence Brain & Telegram Bot Interface. |
+| **Narad** | `narad` (repo) | Static Pages | Standalone browser utility collection (Sandesh, Drishti). |
 
 ---
 
