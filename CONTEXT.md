@@ -8,11 +8,11 @@
 
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| Runtime | Cloudflare Pages (static) | — |
+| Runtime | Cloudflare Pages (static) + _worker.js | — |
 | Framework | Vanilla HTML/CSS/JS | — |
 | Database | Supabase (PostgreSQL) | — |
 | Deploy | Cloudflare Pages via `wrangler pages deploy` | — |
-| Auth | GitHub OAuth | — |
+| Auth | Better-Auth (self-hosted, oradb:4000) | — |
 
 ---
 
@@ -28,7 +28,7 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 |----------|--------|-----------|
 | Architecture | Static site (no build step) | Simplicity, fast deploys via `wrangler pages dev` |
 | Database | Supabase direct client | Shared Supabase instance with bepara/others; `vishwakarma` schema |
-| Auth | GitHub OAuth | Matches GitHub-native workflow for infra engineers |
+| Auth | Better-Auth (self-hosted) | Replaced GoTrue + DEV_AUTH shared token + KV portal tokens. Unified auth across all apps via JWKS |
 | Secrets storage | OCI keys AES-256-GCM encrypted at rest | DPDP Act 2023 S.8(5) compliance — Phase 24A complete |
 
 ---
@@ -74,6 +74,7 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 
 Significant decisions and changes from past sessions:
 
+- 2026-07-23: **GoTrue → Better-Auth migration complete (#187)**. Replaced 3 auth systems (GoTrue, DEV_AUTH, KV portal tokens) with unified Better-Auth. `_worker.js`: `verifyAuth()` now uses Better-Auth `/session` endpoint instead of Supabase `/auth/v1/user`. Added Better-Auth proxy at `/api/auth/*`. All HTML pages: removed `@supabase/auth-js` CDN, use `window.auth.*` helpers. Consent records + client creation handled server-side in proxy. `wrangler.toml`: added `BETTER_AUTH_URL` var. `CONTEXT.md`: updated.
 - 2026-06-23: **Phase 24A complete** — OCI keys now encrypted at rest using AES-256-GCM via Workers Web Crypto API. `ENCRYPTION_KEY` secret added. Encryption applied on provision store, decrypted on restore/destroy. Supabase migration for key rotation tracking. `encryption_key_store` + `encryption_migration_log` tables.
 - 2026-06-10: Phase 24A DPDP designed — 5 migration tables (`dpdp_consent`, `deletion_requests`, `data_audit_log`, `data_export_log`, `encryption_key_store`), 5 API endpoints, consent checkboxes on signup, DPO page, DPDP privacy page (12 sections)
 - 2026-06-10: `DB_AGENT.md` created for database agent specialization (migrations, SQL optimization, schema management)

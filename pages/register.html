@@ -160,91 +160,66 @@
  Already have an account? <a href="/login">Login</a>
  </div>
  </div>
- <script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
- <script src="/supabase-config.js"></script>
- <script>
- const { auth, from } = window.DB;
- const errorEl = document.getElementById('error');
- const form = document.getElementById('registerForm');
- const successEl = document.getElementById('success');
- const loadingEl = document.getElementById('loading');
+  <script src="/supabase-config.js"></script>
+  <script>
+  const errorEl = document.getElementById('error');
+  const form = document.getElementById('registerForm');
+  const successEl = document.getElementById('success');
+  const loadingEl = document.getElementById('loading');
 
- function showError(msg) {
- errorEl.textContent = msg;
- errorEl.style.display = 'block';
- successEl.style.display = 'none';
- loadingEl.style.display = 'none';
- }
+  function showError(msg) {
+  errorEl.textContent = msg;
+  errorEl.style.display = 'block';
+  successEl.style.display = 'none';
+  loadingEl.style.display = 'none';
+  }
 
- function setLoading(isLoading) {
- const btn = form.querySelector('button');
- btn.disabled = isLoading;
- btn.textContent = isLoading ? 'Creating...' : 'Create Account';
- loadingEl.style.display = isLoading ? 'block' : 'none';
- }
+  function setLoading(isLoading) {
+  const btn = form.querySelector('button');
+  btn.disabled = isLoading;
+  btn.textContent = isLoading ? 'Creating...' : 'Create Account';
+  loadingEl.style.display = isLoading ? 'block' : 'none';
+  }
 
- form.addEventListener('submit', async (e) => {
- e.preventDefault();
- const email = document.getElementById('email').value;
- const companyName = document.getElementById('companyName').value;
- const password = document.getElementById('password').value;
- const confirmPassword = document.getElementById('confirmPassword').value;
+  form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value;
+  const companyName = document.getElementById('companyName').value;
+  const password = document.getElementById('password').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
 
- errorEl.style.display = 'none';
- successEl.style.display = 'none';
+  errorEl.style.display = 'none';
+  successEl.style.display = 'none';
 
- if (password !== confirmPassword) {
- showError('Passwords do not match');
- return;
- }
+  if (password !== confirmPassword) {
+  showError('Passwords do not match');
+  return;
+  }
 
- if (!document.getElementById('consent').checked) {
- showError('You must consent to the Privacy Policy to create an account.');
- return;
- }
+  if (!document.getElementById('consent').checked) {
+  showError('You must consent to the Privacy Policy to create an account.');
+  return;
+  }
 
 setLoading(true);
- const { data, error } = await auth.signUp({ 
- email, 
- password,
- options: { emailRedirectTo: window.location.origin }
- });
+  const res = await window.auth.signUp(email, password, email.split('@')[0]);
+  if (res.error) {
+    if (res.error.toLowerCase().includes('already')) {
+      window.location.href = `/login?email=${encodeURIComponent(email)}&linking=true`;
+      return;
+    }
+    showError(res.error);
+    setLoading(false);
+    return;
+  }
 
- if (error) {
- if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
- window.location.href = `/login?email=${encodeURIComponent(email)}&linking=true`;
- return;
- }
- showError(error.message);
- return;
- }
-
- setLoading(false);
-
- if (data.user) {
- await from('clients').insert({
- id: data.user.id,
- email,
- name: email.split('@')[0],
- company_name: companyName
- });
- try {
- await from('consent_records').insert({
- user_id: data.user.id,
- feature: 'credential_storage',
- granted: true,
- ip_address: '',
- user_agent: navigator.userAgent
- });
- } catch (_) {}
- }
-
- successEl.style.display = 'block';
- form.reset();
- setTimeout(() => {
- window.location.href = '/login';
- }, 2000);
- });
- </script>
+  setLoading(false);
+  successEl.style.display = 'block';
+  form.reset();
+  setTimeout(() => {
+  window.location.href = '/login';
+  }, 2000);
+  });
+  </script>
 </body>
 </html>

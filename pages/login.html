@@ -200,194 +200,140 @@
  </div>
  </div>
  </div>
- <script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
- <script src="/supabase-config.js"></script>
- <script>
- const { auth, from } = window.DB;
- const errorEl = document.getElementById('error');
- const loadingEl = document.getElementById('loading');
-  const loginSection = document.getElementById('loginSection');
-  const registerSection = document.getElementById('registerSection');
-  const forgotSection = document.getElementById('forgotSection');
-  const loginForm = document.getElementById('loginForm');
-  const registerForm = document.getElementById('registerForm');
-  const forgotForm = document.getElementById('forgotForm');
+  <script src="/supabase-config.js"></script>
+  <script>
+  const { from } = window.DB;
+  const errorEl = document.getElementById('error');
+  const loadingEl = document.getElementById('loading');
+   const loginSection = document.getElementById('loginSection');
+   const registerSection = document.getElementById('registerSection');
+   const forgotSection = document.getElementById('forgotSection');
+   const loginForm = document.getElementById('loginForm');
+   const registerForm = document.getElementById('registerForm');
+   const forgotForm = document.getElementById('forgotForm');
+
+  function getToken() { return localStorage.getItem('vishwakarma_token'); }
+  function setToken(t) { if (t) localStorage.setItem('vishwakarma_token', t); else localStorage.removeItem('vishwakarma_token'); }
 
   function togglePw(id, btn) {
-  const inp = document.getElementById(id);
-  const isPw = inp.type === 'password';
-  inp.type = isPw ? 'text' : 'password';
-  btn.textContent = isPw ? '🙈' : '👁';
+   const inp = document.getElementById(id);
+   const isPw = inp.type === 'password';
+   inp.type = isPw ? 'text' : 'password';
+   btn.textContent = isPw ? '🙈' : '👁';
   }
 
-  function toggleForm(form, prefillEmail) {
-  errorEl.style.display = 'none';
-  errorEl.style.background = '';
-  errorEl.style.border = '';
-  errorEl.style.color = '';
-  loginSection.classList.add('hidden');
-  registerSection.classList.add('hidden');
-  forgotSection.classList.add('hidden');
-  if (form === 'register') {
-  registerSection.classList.remove('hidden');
-  } else if (form === 'forgot') {
-  forgotSection.classList.remove('hidden');
-  } else {
-  loginSection.classList.remove('hidden');
-  if (prefillEmail) {
-  document.getElementById('loginEmail').value = prefillEmail;
+   function toggleForm(form, prefillEmail) {
+   errorEl.style.display = 'none';
+   errorEl.style.background = '';
+   errorEl.style.border = '';
+   errorEl.style.color = '';
+   loginSection.classList.add('hidden');
+   registerSection.classList.add('hidden');
+   forgotSection.classList.add('hidden');
+   if (form === 'register') {
+   registerSection.classList.remove('hidden');
+   } else if (form === 'forgot') {
+   forgotSection.classList.remove('hidden');
+   } else {
+   loginSection.classList.remove('hidden');
+   if (prefillEmail) {
+   document.getElementById('loginEmail').value = prefillEmail;
+   }
+   }
   }
+
+  function showError(msg) {
+  errorEl.textContent = msg;
+  errorEl.style.display = 'block';
+  loadingEl.style.display = 'none';
   }
+
+  function showInfo(msg) {
+  errorEl.textContent = msg;
+  errorEl.style.display = 'block';
+  errorEl.style.background = '#f0faf0';
+  errorEl.style.border = '1px solid rgba(34,197,94,.2)';
+  errorEl.style.color = '#166534';
   }
 
- function showError(msg) {
- errorEl.textContent = msg;
- errorEl.style.display = 'block';
- loadingEl.style.display = 'none';
- }
+  function setLoading(isLoading, btn, defaultText) {
+  btn.disabled = isLoading;
+  btn.textContent = isLoading ? 'Processing...' : defaultText;
+  loadingEl.style.display = isLoading ? 'block' : 'none';
+  }
 
- function showInfo(msg) {
- errorEl.textContent = msg;
- errorEl.style.display = 'block';
- errorEl.style.background = '#f0faf0';
- errorEl.style.border = '1px solid rgba(34,197,94,.2)';
- errorEl.style.color = '#166534';
- }
-
- function setLoading(isLoading, btn, defaultText) {
- btn.disabled = isLoading;
- btn.textContent = isLoading ? 'Processing...' : defaultText;
- loadingEl.style.display = isLoading ? 'block' : 'none';
- }
-
- async function linkProfile() {
- const { data: { session } } = await auth.getSession();
- if (!session) return;
- try {
- await fetch(`${SUPABASE_URL}/api/link-profile`, {
- method: 'POST',
- headers: {
- 'Content-Type': 'application/json',
- 'Authorization': `Bearer ${session.access_token}`,
- },
- body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
- });
- } catch (e) {
- console.warn('Profile linking failed:', e);
- }
- }
-
- // Handle linking from URL params
- (function initLinking() {
- const params = new URLSearchParams(window.location.search);
- const isLinking = params.get('linking') === 'true';
- const email = params.get('email');
- if (isLinking && email) {
- document.getElementById('loginEmail').value = email;
- showInfo('You already have an account — sign in to link it with Vishwakarma.');
- }
- })();
-
- loginForm.addEventListener('submit', async (e) => {
- e.preventDefault();
- const email = document.getElementById('loginEmail').value;
- const password = document.getElementById('loginPassword').value;
- const btn = loginForm.querySelector('button');
-
- setLoading(true, btn, 'Login');
- errorEl.style.display = 'none';
-
- const { data, error } = await auth.signInWithPassword({ email, password });
-
- if (error) {
- showError(error.message);
- setLoading(false, btn, 'Login');
- } else {
- const params = new URLSearchParams(window.location.search);
- if (params.get('linking') === 'true') {
- await linkProfile();
- }
- window.location.href = '/provision';
- }
- });
-
-  forgotForm.addEventListener('submit', async (e) => {
+  loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const email = document.getElementById('forgotEmail').value;
-  const btn = forgotForm.querySelector('button');
-  setLoading(true, btn, 'Send Reset Link');
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const btn = loginForm.querySelector('button');
+
+  setLoading(true, btn, 'Login');
   errorEl.style.display = 'none';
 
-  const { error } = await auth.resetPasswordForEmail(email, {
-  redirectTo: window.location.origin + '/reset-password',
-  });
-
-  setLoading(false, btn, 'Send Reset Link');
-  if (error) {
-  showError(error.message);
+  const res = await window.auth.signIn(email, password);
+  if (res.token) {
+    setToken(res.token);
+    window.location.href = '/provision';
   } else {
-  showInfo('Reset link sent! Check your inbox.');
-  toggleForm('login');
+    showError(res.error || res.message || 'Login failed');
+    setLoading(false, btn, 'Login');
   }
   });
 
-  registerForm.addEventListener('submit', async (e) => {
- e.preventDefault();
- const name = document.getElementById('registerName').value;
- const email = document.getElementById('registerEmail').value;
- const company = document.getElementById('registerCompany').value;
- const password = document.getElementById('registerPassword').value;
- const btn = registerForm.querySelector('button');
+   forgotForm.addEventListener('submit', async (e) => {
+   e.preventDefault();
+   const email = document.getElementById('forgotEmail').value;
+   const btn = forgotForm.querySelector('button');
+   setLoading(true, btn, 'Send Reset Link');
+   errorEl.style.display = 'none';
 
- if (!document.getElementById('registerConsent').checked) {
- showError('You must consent to the Privacy Policy to create an account.');
- setLoading(false, btn, 'Create Account');
- return;
- }
+   const res = await window.auth.forgotPassword(email);
+   setLoading(false, btn, 'Send Reset Link');
+   if (res.error || res.message) {
+     showError(res.error || res.message);
+   } else {
+     showInfo('Reset link sent! Check your inbox.');
+     toggleForm('login');
+   }
+   });
 
- setLoading(true, btn, 'Create Account');
- errorEl.style.display = 'none';
+   registerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('registerName').value;
+  const email = document.getElementById('registerEmail').value;
+  const company = document.getElementById('registerCompany').value;
+  const password = document.getElementById('registerPassword').value;
+  const btn = registerForm.querySelector('button');
 
- const { data, error } = await auth.signUp({
- email,
- password,
- options: {
- data: { name, company }
- }
- });
+  if (!document.getElementById('registerConsent').checked) {
+  showError('You must consent to the Privacy Policy to create an account.');
+  setLoading(false, btn, 'Create Account');
+  return;
+  }
 
- if (data?.user) {
- try {
- await from('consent_records').insert({
- user_id: data.user.id,
- feature: 'credential_storage',
- granted: true,
- ip_address: '',
- user_agent: navigator.userAgent
- });
- } catch (_) {}
- }
+  setLoading(true, btn, 'Create Account');
+  errorEl.style.display = 'none';
 
- if (error) {
- if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
- toggleForm('login', email);
- showInfo('You already have an account — sign in to link it with Vishwakarma.');
- setLoading(false, btn, 'Create Account');
- return;
- }
- showError(error.message);
- setLoading(false, btn, 'Create Account');
- } else if (data.session) {
- window.location.href = '/provision';
- } else {
- errorEl.textContent = 'Account created! Please check your email to confirm.';
- errorEl.style.display = 'block';
- errorEl.style.background = '';
- errorEl.style.border = '';
- errorEl.style.color = '';
- setLoading(false, btn, 'Create Account');
- }
- });
- </script>
+  const res = await window.auth.signUp(email, password, name);
+  if (res.error) {
+    if (res.error.toLowerCase().includes('already')) {
+      toggleForm('login', email);
+      showInfo('You already have an account — sign in.');
+      setLoading(false, btn, 'Create Account');
+      return;
+    }
+    showError(res.error);
+    setLoading(false, btn, 'Create Account');
+  } else if (res.token) {
+    setToken(res.token);
+    window.location.href = '/provision';
+  } else {
+    errorEl.textContent = 'Account created! Please check your email to confirm.';
+    errorEl.style.display = 'block';
+    setLoading(false, btn, 'Create Account');
+  }
+  });
+  </script>
 </body>
 </html>

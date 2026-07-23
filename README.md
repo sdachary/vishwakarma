@@ -9,7 +9,7 @@
 | Runtime | Cloudflare Pages (static) |
 | Framework | Vanilla HTML/CSS/JS |
 | Database | Supabase (shared PG, `vishwakarma` schema) |
-| Auth | GitHub OAuth |
+| Auth | Better-Auth (self-hosted, oradb:4000) |
 | Deploy | Cloudflare Pages via `wrangler` |
 
 ## Quick Start

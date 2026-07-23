@@ -6,7 +6,6 @@
 <title>Vishwakarma — Build Your Private Cloud</title>
  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/auth-js@2"></script>
 <script src="/supabase-config.js"></script>
 <style>
 html{scroll-behavior:smooth}
@@ -1620,43 +1619,24 @@ _CH.setSection('services');
 
 // Auto-signup: create account if not logged in during provision
 async function ensureAuthAndProvision(payload) {
- try {
- const { data: { session }, error: getErr } = await window.DB.auth.getSession();
+  const token = localStorage.getItem('vishwakarma_token');
+  if (token) return provisionAfterAuth(payload);
 
- if (session) {
- return provisionAfterAuth(payload);
- }
+  const consented = await showConsentModal();
+  if (!consented) {
+  throw new Error('Consent is required to create an account and provision services.');
+  }
 
- const consented = await showConsentModal();
- if (!consented) {
- throw new Error('Consent is required to create an account and provision services.');
- }
+  const email = payload.email;
+  const password = 'temp_' + Math.random().toString(36).slice(2) + Date.now();
+  const name = payload.companyName || email.split('@')[0];
 
- const email = payload.email;
- const password = 'temp_' + Math.random().toString(36).slice(2) + Date.now();
+  const res = await window.auth.signUp(email, password, name);
+  if (res.error && !res.error.toLowerCase().includes('already')) {
+    throw new Error(res.error);
+  }
 
- const { data, error: signUpErr } = await window.DB.auth.signUp({ email, password });
-
- if (signUpErr && !signUpErr.message.includes('already been registered')) {
- throw signUpErr;
- }
-
- if (data?.user) {
- try {
- await window.DB.from('consent_records').insert({
- user_id: data.user.id,
- feature: 'credential_storage',
- granted: true,
- ip_address: '',
- user_agent: navigator.userAgent
- });
- } catch (_) {}
- }
-
- return provisionAfterAuth(payload);
- } catch(e) {
- throw e;
- }
+  return provisionAfterAuth(payload);
 }
 
 async function provisionAfterAuth(payload) {
@@ -1814,109 +1794,78 @@ function switchAuthMode(mode) {
 }
 
 async function handleLogin(e) {
- e.preventDefault();
- const btn = document.getElementById('auth-login-btn');
- const email = document.getElementById('auth-email').value.trim();
- const password = document.getElementById('auth-password').value;
+  e.preventDefault();
+  const btn = document.getElementById('auth-login-btn');
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
 
- if (!email || !password) {
- return showToast('Please enter email and password', 'err');
- }
+  if (!email || !password) {
+  return showToast('Please enter email and password', 'err');
+  }
 
- btn.disabled = true;
- btn.textContent = 'Signing in...';
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
 
- try {
- const { data, error } = await window.DB.auth.signInWithPassword({
- email,
- password
- });
-
- if (error) throw error;
-
- if (data?.user) {
- const { data: { session } } = await window.DB.auth.getSession();
- if (session) {
- try {
- await fetch(`${SUPABASE_URL}/api/link-profile`, {
- method: 'POST',
- headers: {
- 'Content-Type': 'application/json',
- 'Authorization': `Bearer ${session.access_token}`,
- },
- body: JSON.stringify({ app: 'vishwakarma', profile_data: {} }),
- });
- } catch (_) {}
- }
- }
-
- closeAuthModal();
- window.location.href = '/provision';
- } catch (err) {
- showToast(err.message || 'Login failed', 'err');
- btn.disabled = false;
- btn.textContent = 'Sign In →';
- }
+  try {
+  const res = await window.auth.signIn(email, password);
+  if (res.token) {
+    localStorage.setItem('vishwakarma_token', res.token);
+    closeAuthModal();
+    window.location.href = '/provision';
+  } else {
+    throw new Error(res.error || res.message || 'Login failed');
+  }
+  } catch (err) {
+  showToast(err.message || 'Login failed', 'err');
+  btn.disabled = false;
+  btn.textContent = 'Sign In →';
+  }
 }
 
 async function handleRegister(e) {
- e.preventDefault();
- const btn = document.getElementById('auth-register-btn');
- const name = document.getElementById('auth-name').value.trim();
- const email = document.getElementById('auth-reg-email').value.trim();
- const password = document.getElementById('auth-reg-password').value;
+  e.preventDefault();
+  const btn = document.getElementById('auth-register-btn');
+  const name = document.getElementById('auth-name').value.trim();
+  const email = document.getElementById('auth-reg-email').value.trim();
+  const password = document.getElementById('auth-reg-password').value;
 
- if (!name || !email || !password) {
- return showToast('Please fill all fields', 'err');
- }
+  if (!name || !email || !password) {
+  return showToast('Please fill all fields', 'err');
+  }
 
- if (password.length < 6) {
- return showToast('Password must be at least 6 characters', 'err');
- }
+  if (password.length < 6) {
+  return showToast('Password must be at least 6 characters', 'err');
+  }
 
- if (!document.getElementById('auth-register-consent').checked) {
- return showToast('You must consent to the Privacy Policy to create an account.', 'err');
- }
+  if (!document.getElementById('auth-register-consent').checked) {
+  return showToast('You must consent to the Privacy Policy to create an account.', 'err');
+  }
 
- btn.disabled = true;
- btn.textContent = 'Creating account...';
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
 
- try {
- const { data, error } = await window.DB.auth.signUp({
- email,
- password
- });
+  try {
+  const res = await window.auth.signUp(email, password, name);
+  if (res.error) {
+    if (res.error.toLowerCase().includes('already')) {
+      showToast('Account already exists. Please sign in.', 'err');
+      switchAuthMode('login');
+    } else {
+      throw new Error(res.error);
+    }
+  } else {
+    if (res.token) localStorage.setItem('vishwakarma_token', res.token);
+    alert('Account created! Please check your email to verify, then sign in.');
+    switchAuthMode('login');
+  }
 
- if (error) {
- if (error.message.includes('already been registered')) {
- showToast('Account already exists. Please sign in.', 'err');
- switchAuthMode('login');
- } else {
- throw error;
- }
- } else {
- if (data?.user) {
- try {
- await window.DB.from('consent_records').insert({
- user_id: data.user.id,
- feature: 'credential_storage',
- granted: true,
- ip_address: '',
- user_agent: navigator.userAgent
- });
- } catch (_) {}
- }
- alert('Account created! Please check your email to verify, then sign in.');
- switchAuthMode('login');
- }
-
- btn.disabled = false;
- btn.textContent = 'Create Account →';
- } catch (err) {
- showToast(err.message || 'Registration failed', 'err');
- btn.disabled = false;
- btn.textContent = 'Create Account →';
- }
+  btn.disabled = false;
+  btn.textContent = 'Create Account →';
+  } catch (err) {
+  showToast(err.message || 'Registration failed', 'err');
+  btn.disabled = false;
+  btn.textContent = 'Create Account →';
+  }
 }
 
 // ════════════════════════════════════════════

@@ -381,12 +381,31 @@ async function verifyAuth(request, env) {
   if (!auth?.startsWith('Bearer ')) return null;
   const token = auth.slice(7);
   try {
-    const resp = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
-      headers: { 'Authorization': `Bearer ${token}`, 'apikey': env.SUPABASE_ANON_KEY }
+    const baUrl = env.BETTER_AUTH_URL || BETTER_AUTH_URL;
+    const resp = await fetch(`${baUrl}/verify`, {
+      headers: { 'Authorization': `Bearer ${token}` }
     });
     if (!resp.ok) return null;
-    return await resp.json();
+    const data = await resp.json();
+    if (!data.valid) return null;
+    return { id: data.user.id, sub: data.user.id, email: data.user.email, name: data.user.name };
   } catch { return null; }
+}
+
+const BETTER_AUTH_URL = 'http://140.245.227.176:4000/api/auth';
+
+async function betterAuthFetch(path, env, options = {}) {
+  const url = `${env.BETTER_AUTH_URL || BETTER_AUTH_URL}${path}`;
+  const res = await fetch(url, {
+    method: options.method || 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
 }
 
 async function pgQuery(env, table, options = {}) {
@@ -422,6 +441,65 @@ async function logPIIAudit(env, userId, action, entityType, entityId, request) {
       metadata: {}
     }
   });
+}
+
+// ════════════════════════════════════════════════════════════════
+// BETTER-AUTH PROXY HANDLER
+// ════════════════════════════════════════════════════════════════
+
+async function handleBetterAuthProxy(request, env, corsHeaders, j) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace('/api/auth', '');
+  const method = request.method;
+
+  if (method === 'GET' && path === '/session') {
+    return await proxyBetterAuth('GET', `/session`, request, env, corsHeaders, j);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const { ok, status, data } = await betterAuthFetch(path, env, {
+    method: 'POST',
+    body,
+    headers: method === 'POST' && request.headers.get('Authorization')
+      ? { 'Authorization': request.headers.get('Authorization') }
+      : undefined,
+  });
+
+  if (path === '/sign-up' && ok && data.user?.id) {
+    const email = data.user.email || body.email;
+    const name = body.name || email?.split('@')[0] || 'User';
+    try {
+      await pgQuery(env, 'clients', {
+        method: 'POST',
+        body: { id: data.user.id, email, name, company_name: body.companyName || name },
+        single: true
+      });
+      await pgQuery(env, 'consent_records', {
+        method: 'POST',
+        body: { user_id: data.user.id, feature: 'credential_storage', granted: true, ip_address: getClientIP(request), user_agent: request.headers.get('user-agent') || '' }
+      });
+    } catch (_) {}
+  }
+
+  if (path === '/sign-in' && ok && data.token) {
+    return j({ user: data.user, session: data.session, token: data.token }, status);
+  }
+
+  return j(data, status);
+}
+
+async function proxyBetterAuth(httpMethod, path, request, env, corsHeaders, j) {
+  const url = `${env.BETTER_AUTH_URL || BETTER_AUTH_URL}${path}`;
+  const headers = { 'Content-Type': 'application/json' };
+  const auth = request.headers.get('Authorization');
+  if (auth) headers['Authorization'] = auth;
+  try {
+    const res = await fetch(url, { method: httpMethod, headers });
+    const data = await res.json().catch(() => ({}));
+    return j(data, res.status);
+  } catch (e) {
+    return errorJson('PROXY_ERROR', 'Auth proxy failed', {}, 502, corsHeaders);
+  }
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -672,8 +750,28 @@ export default {
          });
        }
 
+       // ── Better-Auth Proxy ─────────────────────────────────────────────
+       if (method === 'POST' && path === '/api/auth/sign-in') {
+         return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+       if (method === 'POST' && path === '/api/auth/sign-up') {
+         return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+       if (method === 'POST' && path === '/api/auth/forget-password') {
+         return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+       if (method === 'POST' && path === '/api/auth/reset-password') {
+         return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+       if (method === 'POST' && path === '/api/auth/sign-out') {
+         return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+       if (method === 'GET' && path === '/api/auth/session') {
+         return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+
        // ── DPDP Compliance API ────────────────────────────────────────────
-      if (path === '/api/dpdp/consent' && method === 'GET') {
+       if (path === '/api/dpdp/consent' && method === 'GET') {
          return handleDPDPGetConsent(request, env, corsHeaders, j);
        }
 
@@ -1144,31 +1242,44 @@ if (path === '/api/provision' && method === 'POST') {
         return j({ success: true });
       }
 
-       // ── Dynamic supabase-config.js ──────────────────────────────────────
-       if (method === 'GET' && path === '/supabase-config.js') {
-         const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io')};
+        // ── Dynamic supabase-config.js ──────────────────────────────────────
+        if (method === 'GET' && path === '/supabase-config.js') {
+          const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io')};
 const SUPABASE_ANON = ${JSON.stringify(env.SUPABASE_ANON_KEY || '')};
+const BETTER_AUTH_URL = ${JSON.stringify(env.BETTER_AUTH_URL || 'http://140.245.227.176:4000/api/auth')};
 const SCHEMA = 'vishwakarma';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 window.DB = {
   from: (table) => _supabase.schema(SCHEMA).from(table),
-  auth: _supabase.auth,
   rpc: (fn, params) => _supabase.schema(SCHEMA).rpc(fn, params),
-  _config: { url: SUPABASE_URL }
+  _config: { url: SUPABASE_URL, betterAuthUrl: BETTER_AUTH_URL }
 };
-console.log('✅ Vishwakarma → Supabase configured');`;
-         return new Response(js, {
-           headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' }
-         });
-       }
+async function betterAuth(path, options) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  return res.json();
+}
+window.auth = {
+  signIn: (email, password) => fetch('/api/auth/sign-in', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }).then(r=>r.json()),
+  signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name}) }).then(r=>r.json()),
+  signOut: (token) => fetch('/api/auth/sign-out', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token} }).then(r=>r.json()),
+  forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email}) }).then(r=>r.json()),
+  resetPassword: (token, password) => fetch('/api/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token,password}) }).then(r=>r.json()),
+  getSession: (token) => fetch('/api/auth/session', { method:'GET', headers:{'Authorization':'Bearer '+token} }).then(r=>r.json()),
+};
+console.log('✅ Vishwakarma → Better-Auth configured');`;
+          return new Response(js, {
+            headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' }
+          });
+        }
 
-       // ── /api/config ───────────────────────────────────────────────────
-       if (method === 'GET' && path === '/api/config') {
-         return json({
-           supabaseUrl: env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io',
-           supabaseAnonKey: env.SUPABASE_ANON_KEY || ''
-         }, 200, corsHeaders);
-       }
+        // ── /api/config ───────────────────────────────────────────────────
+        if (method === 'GET' && path === '/api/config') {
+          return json({
+            supabaseUrl: env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io',
+            supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
+            betterAuthUrl: env.BETTER_AUTH_URL || 'http://140.245.227.176:4000/api/auth'
+          }, 200, corsHeaders);
+        }
 
        // ── Golden Path Bootstrap ──────────────────────────────────────────
       if (path === '/golden' && method === 'GET') {
