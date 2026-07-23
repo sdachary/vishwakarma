@@ -29,11 +29,11 @@ jobs:
       - name: Run Cleanup
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-          const apiKey = process.env.CLOUDFLARE_API_KEY;
+          const apiKey = process.env.CLOUDFLARE_API_TOKEN;
 
           async function cfRequest(path, method = 'GET') {
             let url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects`;
