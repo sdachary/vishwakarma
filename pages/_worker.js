@@ -392,7 +392,7 @@ async function verifyAuth(request, env) {
   } catch { return null; }
 }
 
-const BETTER_AUTH_URL = 'http://140.245.227.176:4000/api/auth';
+const BETTER_AUTH_URL = 'http://kubera.140.245.227.176.nip.io/auth/v2';
 
 async function betterAuthFetch(path, env, options = {}) {
   const url = `${env.BETTER_AUTH_URL || BETTER_AUTH_URL}${path}`;
@@ -1246,7 +1246,7 @@ if (path === '/api/provision' && method === 'POST') {
         if (method === 'GET' && path === '/supabase-config.js') {
           const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io')};
 const SUPABASE_ANON = ${JSON.stringify(env.SUPABASE_ANON_KEY || '')};
-const BETTER_AUTH_URL = ${JSON.stringify(env.BETTER_AUTH_URL || 'http://140.245.227.176:4000/api/auth')};
+const BETTER_AUTH_URL = ${JSON.stringify(env.BETTER_AUTH_URL || 'http://kubera.140.245.227.176.nip.io/auth/v2')};
 const SCHEMA = 'vishwakarma';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 window.DB = {
@@ -1277,7 +1277,7 @@ console.log('✅ Vishwakarma → Better-Auth configured');`;
           return json({
             supabaseUrl: env.SUPABASE_URL || 'https://kubera.140.245.227.176.nip.io',
             supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
-            betterAuthUrl: env.BETTER_AUTH_URL || 'http://140.245.227.176:4000/api/auth'
+            betterAuthUrl: env.BETTER_AUTH_URL || 'http://kubera.140.245.227.176.nip.io/auth/v2'
           }, 200, corsHeaders);
         }
 

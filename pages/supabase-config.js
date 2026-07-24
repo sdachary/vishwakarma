@@ -6,7 +6,7 @@
 
 const SUPABASE_URL = 'http://localhost:8787';
 const SUPABASE_ANON = '';
-const BETTER_AUTH_URL = 'http://140.245.227.176:4000/api/auth';
+const BETTER_AUTH_URL = 'http://kubera.140.245.227.176.nip.io/auth/v2';
 const SCHEMA = 'vishwakarma';
 
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
