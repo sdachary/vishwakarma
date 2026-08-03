@@ -388,11 +388,17 @@ async function verifyAuth(request, env) {
     if (!resp.ok) return null;
     const data = await resp.json();
     if (!data.valid) return null;
+    if (data.user?.app && data.user.app !== APP_NAME) return null; // cross-app session → deny
     return { id: data.user.id, sub: data.user.id, email: data.user.email, name: data.user.name };
   } catch { return null; }
 }
 
 const BETTER_AUTH_URL = 'http://acharylab.140.245.227.176.nip.io/auth/v2';
+
+// App isolation (ACHA-264 pattern): the shared Better-Auth instance serves many
+// apps; `user.app` tags which app an account belongs to. Sign-up must send `app`
+// top-level, and every authed request must reject cross-app accounts.
+const APP_NAME = 'vishwakarma';
 
 async function betterAuthFetch(path, env, options = {}) {
   const url = `${env.BETTER_AUTH_URL || BETTER_AUTH_URL}${path}`;
@@ -457,6 +463,9 @@ async function handleBetterAuthProxy(request, env, corsHeaders, j) {
   }
 
   const body = await request.json().catch(() => ({}));
+  // ACHA-264: server requires `app` top-level on sign-up. Inject it so every
+  // sign-up flow (register/provision/login, all via /api/auth/sign-up) is tagged.
+  if (path === '/sign-up') body.app = APP_NAME;
   const { ok, status, data } = await betterAuthFetch(path, env, {
     method: 'POST',
     body,
@@ -481,6 +490,13 @@ async function handleBetterAuthProxy(request, env, corsHeaders, j) {
     } catch (_) {}
   }
 
+  // ACHA-264: reject cross-app sign-ins. Only enforced when the account exists
+  // (data.user present); failed credential attempts fall through to the generic
+  // error return below.
+  if (path === '/sign-in' && data.user?.app && data.user.app !== APP_NAME) {
+    return errorJson('UNAUTHORIZED', `Access denied: this account is not registered with ${APP_NAME}.`, {}, 401, corsHeaders);
+  }
+
   if (path === '/sign-in' && ok && data.token) {
     return j({ user: data.user, session: data.session, token: data.token }, status);
   }
@@ -496,6 +512,9 @@ async function proxyBetterAuth(httpMethod, path, request, env, corsHeaders, j) {
   try {
     const res = await fetch(url, { method: httpMethod, headers });
     const data = await res.json().catch(() => ({}));
+    if (data.user?.app && data.user.app !== APP_NAME) {
+      return errorJson('UNAUTHORIZED', `Access denied: this account is not registered with ${APP_NAME}.`, {}, 401, corsHeaders);
+    }
     return j(data, res.status);
   } catch (e) {
     return errorJson('PROXY_ERROR', 'Auth proxy failed', {}, 502, corsHeaders);
@@ -1260,7 +1279,7 @@ async function betterAuth(path, options) {
 }
 window.auth = {
   signIn: (email, password) => fetch('/api/auth/sign-in', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }).then(r=>r.json()),
-  signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name}) }).then(r=>r.json()),
+  signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name,app:'vishwakarma'}) }).then(r=>r.json()),
   signOut: (token) => fetch('/api/auth/sign-out', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token} }).then(r=>r.json()),
   forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email}) }).then(r=>r.json()),
   resetPassword: (token, password) => fetch('/api/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token,password}) }).then(r=>r.json()),
