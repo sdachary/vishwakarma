@@ -381,7 +381,7 @@ async function verifyAuth(request, env) {
   if (!auth?.startsWith('Bearer ')) return null;
   const token = auth.slice(7);
   try {
-    const baUrl = env.BETTER_AUTH_URL || BETTER_AUTH_URL;
+    const baUrl = betterAuthUrl(env);
     const resp = await fetch(`${baUrl}/verify`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -393,7 +393,12 @@ async function verifyAuth(request, env) {
   } catch { return null; }
 }
 
-const BETTER_AUTH_URL = 'http://acharylab.140.245.227.176.nip.io/auth/v2';
+const BETTER_AUTH_FALLBACK = 'http://acharylab.140.245.227.176.nip.io';
+function betterAuthUrl(env) {
+  // Prefer HTTPS cloudflare tunnel (ORADB_URL), fall back to nip.io
+  const base = env.ORADB_URL || env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '') || BETTER_AUTH_FALLBACK;
+  return `${base}/auth/v2`;
+}
 
 // App isolation (ACHA-264 pattern): the shared Better-Auth instance serves many
 // apps; `user.app` tags which app an account belongs to. Sign-up must send `app`
@@ -401,7 +406,7 @@ const BETTER_AUTH_URL = 'http://acharylab.140.245.227.176.nip.io/auth/v2';
 const APP_NAME = 'vishwakarma';
 
 async function betterAuthFetch(path, env, options = {}) {
-  const url = `${env.BETTER_AUTH_URL || BETTER_AUTH_URL}${path}`;
+  const url = `${betterAuthUrl(env)}${path}`;
   const res = await fetch(url, {
     method: options.method || 'POST',
     headers: {
@@ -505,7 +510,7 @@ async function handleBetterAuthProxy(request, env, corsHeaders, j) {
 }
 
 async function proxyBetterAuth(httpMethod, path, request, env, corsHeaders, j) {
-  const url = `${env.BETTER_AUTH_URL || BETTER_AUTH_URL}${path}`;
+  const url = `${betterAuthUrl(env)}${path}`;
   const headers = { 'Content-Type': 'application/json' };
   const auth = request.headers.get('Authorization');
   if (auth) headers['Authorization'] = auth;
@@ -1265,7 +1270,7 @@ if (path === '/api/provision' && method === 'POST') {
         if (method === 'GET' && path === '/supabase-config.js') {
           const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://acharylab.140.245.227.176.nip.io')};
 const SUPABASE_ANON = ${JSON.stringify(env.SUPABASE_ANON_KEY || '')};
-const BETTER_AUTH_URL = ${JSON.stringify(env.BETTER_AUTH_URL || 'http://acharylab.140.245.227.176.nip.io/auth/v2')};
+const BETTER_AUTH_URL = ${JSON.stringify(betterAuthUrl(env))};
 const SCHEMA = 'vishwakarma';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 window.DB = {
@@ -1296,7 +1301,7 @@ console.log('✅ Vishwakarma → Better-Auth configured');`;
           return json({
             supabaseUrl: env.SUPABASE_URL || 'https://acharylab.140.245.227.176.nip.io',
             supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
-            betterAuthUrl: env.BETTER_AUTH_URL || 'http://acharylab.140.245.227.176.nip.io/auth/v2'
+            betterAuthUrl: betterAuthUrl(env)
           }, 200, corsHeaders);
         }
 

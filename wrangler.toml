@@ -15,6 +15,8 @@ ADMIN_EMAIL       = "sdachary@gmail.com"
 FROM_EMAIL        = "Vishwakarma <onboarding@resend.dev>"
 CLAUDE_MODEL      = "claude-opus-4-6"
 BETTER_AUTH_URL   = "http://acharylab.140.245.227.176.nip.io/auth/v2"
+# ORADB_URL — set via: wrangler secret put ORADB_URL (HTTPS trycloudflare tunnel preferred)
+# When set, Better-Auth calls use this instead of the nip.io fallback above
 # CLAUDE_API_KEY — set via: wrangler secret put CLAUDE_API_KEY
 # SUPABASE variables (needed for terraform review storage):
 # SUPABASE_URL — set via: wrangler secret put SUPABASE_URL
