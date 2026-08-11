@@ -1,3 +1,5 @@
+// Copyright 2026 S Deepak Achary
+// Licensed under the Apache License, Version 2.0
 /**
  * Vishwakarma Configuration — served dynamically by _worker.js
  * This static file is a fallback for local dev only.
