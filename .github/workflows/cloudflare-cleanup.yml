@@ -105,7 +105,7 @@ jobs:
                 console.log(`♻️ Purging ${toDelete.length} older deployments...`);
                 for (const d of toDelete) {
                   console.log(`  🗑️ Deleting ${d.id} (${d.created_on})`);
-                  const res = await cfRequest(`${project}/deployments/${d.id}`, 'DELETE');
+                  const res = await cfRequest(`${project}/deployments/${d.id}?force=true`, 'DELETE');
                   if (!res.success) {
                     console.warn(`  ⚠️ Error deleting ${d.id}:`, res.errors[0]?.message || 'Unknown error');
                   }
