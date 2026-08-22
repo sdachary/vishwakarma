@@ -397,8 +397,9 @@ async function verifyAuth(request, env) {
 
 const BETTER_AUTH_FALLBACK = 'http://acharylab.140.245.227.176.nip.io';
 function betterAuthUrl(env) {
-  // Prefer HTTPS cloudflare tunnel (ORADB_URL), fall back to nip.io
-  const base = env.ORADB_URL || env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '') || BETTER_AUTH_FALLBACK;
+  // ponytail: worker-side fetches don't need TLS — stable nip.io beats an
+  // ephemeral trycloudflare URL that dies on every restart (#159 names it later)
+  const base = env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '') || BETTER_AUTH_FALLBACK;
   return `${base}/auth/v2`;
 }
 
