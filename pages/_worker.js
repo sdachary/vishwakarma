@@ -476,7 +476,7 @@ async function handleBetterAuthProxy(request, env, corsHeaders, j) {
       : undefined,
   });
 
-  if (path === '/sign-up' && ok && data.user?.id) {
+  if (path === '/sign-up' && ok && data?.user?.id) {
     const email = data.user.email || body.email;
     const name = body.name || email?.split('@')[0] || 'User';
     try {
@@ -495,7 +495,7 @@ async function handleBetterAuthProxy(request, env, corsHeaders, j) {
   // ACHA-264: reject cross-app sign-ins. Only enforced when the account exists
   // (data.user present); failed credential attempts fall through to the generic
   // error return below.
-  if (path === '/sign-in' && data.user?.app && data.user.app !== APP_NAME) {
+  if (path === '/sign-in' && data?.user?.app && data.user.app !== APP_NAME) {
     return errorJson('UNAUTHORIZED', `Access denied: this account is not registered with ${APP_NAME}.`, {}, 401, corsHeaders);
   }
 
@@ -514,7 +514,7 @@ async function proxyBetterAuth(httpMethod, path, request, env, corsHeaders, j) {
   try {
     const res = await fetch(url, { method: httpMethod, headers });
     const data = await res.json().catch(() => ({}));
-    if (data.user?.app && data.user.app !== APP_NAME) {
+    if (data?.user?.app && data.user.app !== APP_NAME) {
       return errorJson('UNAUTHORIZED', `Access denied: this account is not registered with ${APP_NAME}.`, {}, 401, corsHeaders);
     }
     return j(data, res.status);
