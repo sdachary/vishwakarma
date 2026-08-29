@@ -162,13 +162,7 @@ async function checkRateLimit(env, path, identifier, j, corsHeaders) {
   return { allowed: true, remaining: limit - count - 1, resetIn: ttl };
 }
 
-// ── Cloudflare Access JWT check ───────────────────────────────────────────────
-function checkAccess(request, env) {
-  if (env.ENVIRONMENT !== 'production' && env.ALLOW_DEV_AUTH === 'true') return null;
-  const jwt = request.headers.get('CF-Access-Jwt-Assertion');
-  if (!jwt) return 'Unauthorized — Cloudflare Access required';
-  return null; // CF validates the JWT before it reaches here
-}
+
 
 // ═══════════════════════════════════════════════════════════════
 // OCI PROVISIONING (client-private-cloud logic)
@@ -707,11 +701,8 @@ export default {
 
     if (method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
 
-    // Cloudflare Access check on all /api/* routes
-    if (path.startsWith('/api/')) {
-      const authErr = checkAccess(request, env);
-      if (authErr) return errorJson('UNAUTHORIZED', authErr, {}, 401, corsHeaders);
-    }
+    // Public by design: /api/* is authed per-endpoint via Better-Auth sessions,
+    // portal tokens, isAdmin/isOwner, and KV rate limits — not a blanket CF-Access gate.
 
     const j = (data, status = 200) => json(data, status, corsHeaders);
 
@@ -898,9 +889,8 @@ export default {
           }
         }
 
-        // Default: If no token, allow if requested from vishwakarma-ops.pages.dev (admin)
-        // or if it's been handled by Cloudflare Access (which we disabled for now)
-        return j(client);
+        if (canAccess(request)) return j(client);
+        return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
       }
 
       // POST /api/clients/:id/portal-link
