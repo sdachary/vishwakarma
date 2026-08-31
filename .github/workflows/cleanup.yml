@@ -181,20 +181,21 @@ jobs:
           }
 
           async function listOwnerRepos() {
-            const all = [];
-            let page = 1;
-            for (;;) {
-              const d = await gh(`/user/repos?per_page=100&page=${page}&affiliation=owner`);
-              if (!d || d.length === 0) break;
-              for (const r of d) {
-                if (r.archived || r.fork || r.disabled) continue;
-                if (r.private === true && !process.env.GH_CLEANUP_PAT) continue; // no PAT: only public/host
+            try {
+              const all = [];
+              let page = 1;
+              for (;;) {
+                const d = await gh(`/user/repos?per_page=100&page=${page}&affiliation=owner`);
+                if (!d || d.length === 0) break;
+                all.push(...d.filter(r => !r.archived && !r.fork && !r.disabled));
+                if (d.length < 100) break;
+                page++;
               }
-              all.push(...d.filter(r => !r.archived && !r.fork && !r.disabled));
-              if (d.length < 100) break;
-              page++;
+              return [...new Set(all.map(r => r.name))];
+            } catch {
+              // No cross-repo PAT yet: fall back to the host repo only.
+              return [process.env.GITHUB_REPOSITORY.split('/')[1]];
             }
-            return [...new Set(all.map(r => r.name))];
           }
 
           const repos = await listOwnerRepos();
