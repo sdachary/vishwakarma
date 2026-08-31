@@ -135,17 +135,22 @@ jobs:
       KEEP_RUNS: '5'          # retain the newest N runs per workflow (matches CF top-5)
       MIN_AGE_HOURS: '24'     # never delete a run newer than this (protects fresh CI)
       ARTIFACT_AGE_DAYS: '90' # purge artifacts older than this (GitHub default retention)
+      # Cross-repo PAT (Actions: read+write on the repos below) — GITHUB_TOKEN is
+      # repo-scoped and cannot touch the other repos. Falls back to GH_TOKEN per-repo.
+      REPOS: 'sadhan chitragupta bepara darpan udhyam vishwakarma prayog portfolio karma mcp-hub indra sampada nidhiflow'
     steps:
       - name: Prune stale runs and artifacts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_CLEANUP_PAT: ${{ secrets.GH_CLEANUP_PAT }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           node <<'EOF'
           const api = process.env.GITHUB_API_URL || 'https://api.github.com';
-          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
-          const token = process.env.GH_TOKEN;
+          const [owner] = process.env.GITHUB_REPOSITORY.split('/');
+          const token = process.env.GH_CLEANUP_PAT || process.env.GH_TOKEN;
+          const repos = (process.env.REPOS || '').split(/\s+/).filter(Boolean);
           const dryRun = process.env.DRY_RUN === 'true';
           const KEEP = parseInt(process.env.KEEP_RUNS, 10);
           const MIN_AGE_MS = parseInt(process.env.MIN_AGE_HOURS, 10) * 3600e3;
@@ -177,36 +182,41 @@ jobs:
             return all;
           }
 
-          // 1) Stale runs: keep newest KEEP per workflow.
-          const workflows = await listCollection(`/repos/${owner}/${repo}/actions/workflows`);
-          let runsDeleted = 0;
-          for (const wf of workflows) {
-            if (wf.state !== 'active') continue;
-            const runs = await listCollection(`/repos/${owner}/${repo}/actions/workflows/${wf.id}/runs`);
-            runs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-            for (let i = 0; i < runs.length; i++) {
-              if (i < KEEP) continue;
-              const age = now - new Date(runs[i].created_at).getTime();
-              if (age < MIN_AGE_MS) continue; // too fresh to purge
-              if (dryRun) { console.log(`[dry] would delete run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`); continue; }
-              await gh(`/repos/${owner}/${repo}/actions/runs/${runs[i].id}`, 'DELETE');
-              console.log(`deleted run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`);
-              runsDeleted++;
-            }
-          }
-          console.log(`Runs deleted: ${runsDeleted}`);
+          for (const repo of repos) {
+            console.log(`\n=== ${owner}/${repo} ===`);
+            let runsDeleted = 0, artsDeleted = 0;
+            try {
+              // 1) Stale runs: keep newest KEEP per workflow.
+              const workflows = await listCollection(`/repos/${owner}/${repo}/actions/workflows`);
+              for (const wf of workflows) {
+                if (wf.state !== 'active') continue;
+                const runs = await listCollection(`/repos/${owner}/${repo}/actions/workflows/${wf.id}/runs`);
+                runs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                for (let i = 0; i < runs.length; i++) {
+                  if (i < KEEP) continue;
+                  const age = now - new Date(runs[i].created_at).getTime();
+                  if (age < MIN_AGE_MS) continue; // too fresh to purge
+                  if (dryRun) { console.log(`  [dry] would delete run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`); continue; }
+                  await gh(`/repos/${owner}/${repo}/actions/runs/${runs[i].id}`, 'DELETE');
+                  console.log(`  deleted run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`);
+                  runsDeleted++;
+                }
+              }
 
-          // 2) Old + expired artifacts.
-          const artifacts = await listCollection(`/repos/${owner}/${repo}/actions/artifacts`);
-          let artsDeleted = 0;
-          for (const a of artifacts) {
-            const age = now - new Date(a.created_at).getTime();
-            if (!a.expired && age < ART_AGE_MS) continue;
-            if (dryRun) { console.log(`[dry] would delete artifact ${a.name} (${a.created_at})`); continue; }
-            await gh(`/repos/${owner}/${repo}/actions/artifacts/${a.id}`, 'DELETE');
-            console.log(`deleted artifact ${a.name} (${a.created_at})`);
-            artsDeleted++;
+              // 2) Old + expired artifacts.
+              const artifacts = await listCollection(`/repos/${owner}/${repo}/actions/artifacts`);
+              for (const a of artifacts) {
+                const age = now - new Date(a.created_at).getTime();
+                if (!a.expired && age < ART_AGE_MS) continue;
+                if (dryRun) { console.log(`  [dry] would delete artifact ${a.name} (${a.created_at})`); continue; }
+                await gh(`/repos/${owner}/${repo}/actions/artifacts/${a.id}`, 'DELETE');
+                console.log(`  deleted artifact ${a.name} (${a.created_at})`);
+                artsDeleted++;
+              }
+            } catch (err) {
+              console.error(`  ERROR on ${repo}: ${err.message}`);
+            }
+            console.log(`  runs deleted: ${runsDeleted}, artifacts deleted: ${artsDeleted}`);
           }
-          console.log(`Artifacts deleted: ${artsDeleted}`);
           if (dryRun) console.log('DRY RUN — nothing changed');
           EOF
