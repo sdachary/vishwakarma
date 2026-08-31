@@ -135,9 +135,8 @@ jobs:
       KEEP_RUNS: '5'          # retain the newest N runs per workflow (matches CF top-5)
       MIN_AGE_HOURS: '24'     # never delete a run newer than this (protects fresh CI)
       ARTIFACT_AGE_DAYS: '90' # purge artifacts older than this (GitHub default retention)
-      # Cross-repo PAT (Actions: read+write on the repos below) — GITHUB_TOKEN is
-      # repo-scoped and cannot touch the other repos. Falls back to GH_TOKEN per-repo.
-      REPOS: 'sadhan chitragupta bepara darpan udhyam vishwakarma prayog portfolio karma mcp-hub indra sampada nidhiflow'
+      # Cross-repo PAT (Actions: read+write) — GITHUB_TOKEN is repo-scoped and
+      # cannot touch the other repos. Falls back to GH_TOKEN for the host repo.
     steps:
       - name: Prune stale runs and artifacts
         env:
@@ -150,7 +149,6 @@ jobs:
           const api = process.env.GITHUB_API_URL || 'https://api.github.com';
           const [owner] = process.env.GITHUB_REPOSITORY.split('/');
           const token = process.env.GH_CLEANUP_PAT || process.env.GH_TOKEN;
-          const repos = (process.env.REPOS || '').split(/\s+/).filter(Boolean);
           const dryRun = process.env.DRY_RUN === 'true';
           const KEEP = parseInt(process.env.KEEP_RUNS, 10);
           const MIN_AGE_MS = parseInt(process.env.MIN_AGE_HOURS, 10) * 3600e3;
@@ -181,6 +179,26 @@ jobs:
             }
             return all;
           }
+
+          async function listOwnerRepos() {
+            const all = [];
+            let page = 1;
+            for (;;) {
+              const d = await gh(`/user/repos?per_page=100&page=${page}&affiliation=owner`);
+              if (!d || d.length === 0) break;
+              for (const r of d) {
+                if (r.archived || r.fork || r.disabled) continue;
+                if (r.private === true && !process.env.GH_CLEANUP_PAT) continue; // no PAT: only public/host
+              }
+              all.push(...d.filter(r => !r.archived && !r.fork && !r.disabled));
+              if (d.length < 100) break;
+              page++;
+            }
+            return [...new Set(all.map(r => r.name))];
+          }
+
+          const repos = await listOwnerRepos();
+          console.log(`Cleaning ${repos.length} repos under ${owner}: ${repos.join(', ')}`);
 
           for (const repo of repos) {
             console.log(`\n=== ${owner}/${repo} ===`);
