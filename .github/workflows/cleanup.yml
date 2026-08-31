@@ -1,0 +1,212 @@
+name: Cleanup (Cloudflare + GitHub Actions)
+
+# One combined clean-up: retains the newest 5 Cloudflare Pages deployments and
+# the newest 5 GitHub Actions runs per workflow, purging the rest along with
+# stale artifacts. Mirrors vishwakarma's old cloudflare-cleanup.yml retention.
+# Runs daily + on-demand. The two jobs are independent and run in parallel.
+
+on:
+  schedule:
+    - cron: '0 1 * * *' # Daily at 1 AM
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'GitHub-runs job: preview what would be deleted, change nothing'
+        type: boolean
+        default: false
+
+concurrency:
+  group: cleanup
+  cancel-in-progress: true
+
+jobs:
+  cloudflare:
+    name: Cloudflare deployments (keep top 5)
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+      NODE_OPTIONS: '--no-deprecation'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Run Cloudflare cleanup
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node <<'EOF'
+          const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const apiKey = process.env.CLOUDFLARE_API_TOKEN;
+
+          async function cfRequest(path, method = 'GET') {
+            let url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects`;
+            if (path) {
+              if (path.startsWith('?')) {
+                url += path;
+              } else {
+                url += '/' + path;
+              }
+            }
+
+            const response = await fetch(url, {
+              method,
+              headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+              }
+            });
+            return response.json();
+          }
+
+          async function fetchAllProjects() {
+            // Projects API might not support pagination via query params
+            const res = await cfRequest('');
+            if (!res.success) throw new Error(`Failed to fetch projects: ${JSON.stringify(res.errors)}`);
+            return res.result.map(p => p.name);
+          }
+
+          async function fetchAllDeployments(project) {
+            let all = [];
+            let page = 1;
+            const perPage = 25;
+            while (true) {
+              const res = await cfRequest(`${project}/deployments?page=${page}&per_page=${perPage}`);
+              if (!res.success) throw new Error(`Failed to fetch deployments for ${project}: ${JSON.stringify(res.errors)}`);
+              all = all.concat(res.result);
+              if (!res.result || res.result.length < perPage) break;
+              page++;
+            }
+            return all;
+          }
+
+          async function cleanup() {
+            try {
+              console.log('Discovering all projects...');
+              const projects = await fetchAllProjects();
+              console.log(`Found ${projects.length} projects: ${projects.join(', ')}`);
+
+              for (const project of projects) {
+                console.log(`\nChecking project: ${project}`);
+                const deployments = await fetchAllDeployments(project);
+                console.log(`Total deployments found: ${deployments.length}`);
+
+                if (deployments.length <= 5) {
+                  console.log(`Only ${deployments.length} deployments found. Skipping cleanup.`);
+                  continue;
+                }
+
+                const sorted = deployments.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
+
+                const toKeep = sorted.slice(0, 5);
+                const toDelete = sorted.slice(5);
+
+                console.log(`Retaining top 5 deployments:`);
+                toKeep.forEach(d => console.log(`   - ${d.id} (${d.created_on}) [${d.environment}]`));
+
+                console.log(`Purging ${toDelete.length} older deployments...`);
+                for (const d of toDelete) {
+                  console.log(`  Deleting ${d.id} (${d.created_on})`);
+                  const res = await cfRequest(`${project}/deployments/${d.id}?force=true`, 'DELETE');
+                  if (!res.success) {
+                    console.warn(`  Error deleting ${d.id}:`, res.errors[0]?.message || 'Unknown error');
+                  }
+                }
+              }
+            } catch (err) {
+              console.error('Cloudflare cleanup failed:', err.message);
+              process.exit(1);
+            }
+          }
+
+          cleanup();
+          EOF
+
+  github-runs:
+    name: GitHub Actions runs (keep top 5)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write # required to delete runs + artifacts
+    env:
+      KEEP_RUNS: '5'          # retain the newest N runs per workflow (matches CF top-5)
+      MIN_AGE_HOURS: '24'     # never delete a run newer than this (protects fresh CI)
+      ARTIFACT_AGE_DAYS: '90' # purge artifacts older than this (GitHub default retention)
+    steps:
+      - name: Prune stale runs and artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          node <<'EOF'
+          const api = process.env.GITHUB_API_URL || 'https://api.github.com';
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+          const token = process.env.GH_TOKEN;
+          const dryRun = process.env.DRY_RUN === 'true';
+          const KEEP = parseInt(process.env.KEEP_RUNS, 10);
+          const MIN_AGE_MS = parseInt(process.env.MIN_AGE_HOURS, 10) * 3600e3;
+          const ART_AGE_MS = parseInt(process.env.ARTIFACT_AGE_DAYS, 10) * 864e5;
+          const now = Date.now();
+
+          async function gh(path, method = 'GET') {
+            const res = await fetch(api + path, {
+              method,
+              headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+            });
+            if (!res.ok && res.status !== 204) {
+              throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
+            }
+            return res.status === 204 ? null : res.json();
+          }
+
+          async function listCollection(basePath) {
+            const all = [];
+            let page = 1;
+            for (;;) {
+              const d = await gh(`${basePath}?per_page=100&page=${page}`);
+              const arr = d.workflow_runs || d.workflows || d.artifacts || [];
+              if (arr.length === 0) break;
+              all.push(...arr);
+              if (arr.length < 100) break;
+              page++;
+            }
+            return all;
+          }
+
+          // 1) Stale runs: keep newest KEEP per workflow.
+          const workflows = await listCollection(`/repos/${owner}/${repo}/actions/workflows`);
+          let runsDeleted = 0;
+          for (const wf of workflows) {
+            if (wf.state !== 'active') continue;
+            const runs = await listCollection(`/repos/${owner}/${repo}/actions/workflows/${wf.id}/runs`);
+            runs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            for (let i = 0; i < runs.length; i++) {
+              if (i < KEEP) continue;
+              const age = now - new Date(runs[i].created_at).getTime();
+              if (age < MIN_AGE_MS) continue; // too fresh to purge
+              if (dryRun) { console.log(`[dry] would delete run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`); continue; }
+              await gh(`/repos/${owner}/${repo}/actions/runs/${runs[i].id}`, 'DELETE');
+              console.log(`deleted run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`);
+              runsDeleted++;
+            }
+          }
+          console.log(`Runs deleted: ${runsDeleted}`);
+
+          // 2) Old + expired artifacts.
+          const artifacts = await listCollection(`/repos/${owner}/${repo}/actions/artifacts`);
+          let artsDeleted = 0;
+          for (const a of artifacts) {
+            const age = now - new Date(a.created_at).getTime();
+            if (!a.expired && age < ART_AGE_MS) continue;
+            if (dryRun) { console.log(`[dry] would delete artifact ${a.name} (${a.created_at})`); continue; }
+            await gh(`/repos/${owner}/${repo}/actions/artifacts/${a.id}`, 'DELETE');
+            console.log(`deleted artifact ${a.name} (${a.created_at})`);
+            artsDeleted++;
+          }
+          console.log(`Artifacts deleted: ${artsDeleted}`);
+          if (dryRun) console.log('DRY RUN — nothing changed');
+          EOF
