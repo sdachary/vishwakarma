@@ -206,18 +206,22 @@ jobs:
             let runsDeleted = 0, artsDeleted = 0;
             try {
               // 1) Stale runs: keep newest KEEP per workflow.
-              const workflows = await listCollection(`/repos/${owner}/${repo}/actions/workflows`);
-              for (const wf of workflows) {
-                if (wf.state !== 'active') continue;
-                const runs = await listCollection(`/repos/${owner}/${repo}/actions/workflows/${wf.id}/runs`);
-                runs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-                for (let i = 0; i < runs.length; i++) {
+              // Use the flat /actions/runs endpoint: it returns ALL runs, including
+              // orphaned runs of workflows whose .yml was deleted (e.g. the retired
+              // "Cloudflare Deployment Cleanup" workflow) — those are invisible via
+              // /actions/workflows/{id}/runs and would otherwise never be purged.
+              const runs = await listCollection(`/repos/${owner}/${repo}/actions/runs`);
+              const byWorkflow = {};
+              for (const r of runs) { (byWorkflow[r.name] ||= []).push(r); }
+              for (const [wfName, list] of Object.entries(byWorkflow)) {
+                list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                for (let i = 0; i < list.length; i++) {
                   if (i < KEEP) continue;
-                  const age = now - new Date(runs[i].created_at).getTime();
+                  const age = now - new Date(list[i].created_at).getTime();
                   if (age < MIN_AGE_MS) continue; // too fresh to purge
-                  if (dryRun) { console.log(`  [dry] would delete run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`); continue; }
-                  await gh(`/repos/${owner}/${repo}/actions/runs/${runs[i].id}`, 'DELETE');
-                  console.log(`  deleted run ${runs[i].id} (${wf.name}, ${runs[i].created_at})`);
+                  if (dryRun) { console.log(`  [dry] would delete run ${list[i].id} (${wfName}, ${list[i].created_at})`); continue; }
+                  await gh(`/repos/${owner}/${repo}/actions/runs/${list[i].id}`, 'DELETE');
+                  console.log(`  deleted run ${list[i].id} (${wfName}, ${list[i].created_at})`);
                   runsDeleted++;
                 }
               }
