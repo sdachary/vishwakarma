@@ -489,7 +489,7 @@ async function handleBetterAuthProxy(request, env, corsHeaders, j) {
         method: 'POST',
         body: { user_id: data.user.id, feature: 'credential_storage', granted: true, ip_address: getClientIP(request), user_agent: request.headers.get('user-agent') || '' }
       });
-    } catch (_) {}
+    } catch (_) { /* ponytail: non-fatal consent-record failure */ }
   }
 
   // ACHA-264: reject cross-app sign-ins. Only enforced when the account exists
