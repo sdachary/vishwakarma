@@ -89,7 +89,7 @@ const securityHeaders = {
   'X-XSS-Protection': '1; mode=block',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api.groq.com https://openrouter.ai https://api.resend.com https://api.anthropic.com;"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api.groq.com https://openrouter.ai https://acharylab.140.245.227.176.nip.io https://api.anthropic.com;"
 };
 
 function json(data, status = 200, corsHeaders = {}) {
@@ -238,19 +238,11 @@ async function triggerGitHubAction(eventType, payload, env) {
 }
 
 async function sendEmail(options, env) {
-  if (!env.RESEND_API_KEY) {
-    console.warn('RESEND_API_KEY not set. Email skipped.');
-    return;
-  }
-
-  const res = await fetch('https://api.resend.com/emails', {
+  // Email via the shared mail-relay (Gmail SMTP) on oradb — replaces Resend.
+  const res = await fetch('https://acharylab.140.245.227.176.nip.io/mail/send', {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: env.FROM_EMAIL || 'onboarding@resend.dev',
       to: Array.isArray(options.to) ? options.to : [options.to],
       subject: options.subject,
       html: options.html,
@@ -259,7 +251,7 @@ async function sendEmail(options, env) {
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Resend error: ${res.status} — ${err}`);
+    throw new Error(`Mail relay error: ${res.status} — ${err}`);
   }
   return await res.json();
 }
