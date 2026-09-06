@@ -385,8 +385,8 @@ const BETTER_AUTH_FALLBACK = 'http://acharylab.140.245.227.176.nip.io';
 function betterAuthUrl(env) {
   // ponytail: worker-side fetches don't need TLS — stable nip.io beats an
   // ephemeral trycloudflare URL that dies on every restart (#159 names it later)
-  const base = env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '') || BETTER_AUTH_FALLBACK;
-  return `${base}/auth/v2`;
+  const base = env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '').replace(/\/api\/auth\/?$/, '') || BETTER_AUTH_FALLBACK;
+  return `${base}/api/auth`;
 }
 
 // App isolation (ACHA-264 pattern): the shared Better-Auth instance serves many

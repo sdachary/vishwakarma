@@ -8,7 +8,7 @@
 
 const SUPABASE_URL = 'http://localhost:8787';
 const SUPABASE_ANON = '';
-const BETTER_AUTH_URL = 'http://acharylab.140.245.227.176.nip.io/auth/v2';
+const BETTER_AUTH_URL = 'http://acharylab.140.245.227.176.nip.io/api/auth';
 const SCHEMA = 'vishwakarma';
 
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
