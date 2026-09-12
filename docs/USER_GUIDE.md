@@ -4,11 +4,10 @@ Cloud infrastructure provisioning portal for deploying serverless applications. 
 
 ## Getting Started
 
-### Login via GitHub
+### Login
 1. Navigate to the Vishwakarma dashboard URL
-2. Click **Sign in with GitHub**
-3. Authorize the application — your GitHub identity grants you admin access to the console
-4. You'll land on the **Dashboard** showing active environments and security status
+2. Enter your email and password (click **Register** if you don't have an account)
+3. You'll land on the **Dashboard** showing active environments and security status
 
 ### Register OCI/GCP Credentials
 Before provisioning, register your cloud provider credentials:

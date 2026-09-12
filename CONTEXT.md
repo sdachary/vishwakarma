@@ -1,6 +1,6 @@
 # Vishwakarma
 
-> Auto-loaded by OpenCode at session start. Last updated: 2026-06-20
+> Auto-loaded by OpenCode at session start. Last updated: 2026-09-12
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## Architecture
 
-Provisioning portal for managing cloud deployment credentials, OCI keys, SSH keys, and project provisioning. Static site served by Cloudflare Pages with Supabase as the backend database. GitHub OAuth handles authentication. OCI private keys are encrypted at rest using AES-256-GCM via Workers Web Crypto API before storage in KV. Supabase managed schemas for DPDP compliance (consent records, deletion requests, encryption key tracking).
+Provisioning portal for managing cloud deployment credentials, OCI keys, SSH keys, and project provisioning. Static site served by Cloudflare Pages with a self-hosted Postgres/PostgREST backend on oradb. Email/password authentication via Better-Auth (self-hosted). OCI private keys are encrypted at rest using AES-256-GCM via Workers Web Crypto API before storage in KV. Supabase-managed schemas for DPDP compliance (consent records, deletion requests, encryption key tracking).
 
 ---
 
@@ -50,9 +50,9 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 
 | Service | Purpose | Data Shared | DPDP Status |
 |---------|---------|-------------|-------------|
-| Supabase (US) | Database, auth | OCI keys, SSH keys, PII | 🔴 Migrating to India (Phase 19) |
+| oradb Postgres/PostgREST | Database (`vishwakarma` schema) | OCI keys, SSH keys, PII | 🟡 Self-hosted on India VM |
 | Cloudflare Pages | Hosting | None (static assets) | 🟢 Compliant |
-| GitHub OAuth | Authentication | GitHub profile (email, ID) | 🟡 Verify scope |
+| Better-Auth (oradb:4000) | Authentication | Credentials, session tokens | 🟡 Self-hosted on India VM |
 
 ---
 
@@ -74,6 +74,8 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 
 Significant decisions and changes from past sessions:
 
+- 2026-09-06: **`/api/auth` canonicalized (6715c86)** — shared Better-Auth proxy standardized on `/api/auth` for all apps (was `/auth/v2`). Docs sweep: removed stale monorepo-era docs (platform/, FEATURES, CHECKPOINT, credential-portal/SSH-retrieval).
+- 2026-09-03: **Email via shared mail-relay (8e124a5)** — Resend dropped; mail sent through oradb mail-relay (Gmail SMTP).
 - 2026-08-12: **CF deployment cleanup fixed (355edc8)** — `cloudflare-cleanup.yml` DELETE on aliased deployments failed ("cannot delete an aliased deployment without `?force=true`"). Appended `?force=true` to the delete URL; verified live. Daily 1AM cron now purges old deployments correctly.
 - 2026-07-23: **GoTrue → Better-Auth migration complete (#187)**. Replaced 3 auth systems (GoTrue, DEV_AUTH, KV portal tokens) with unified Better-Auth. `_worker.js`: `verifyAuth()` now uses Better-Auth `/session` endpoint instead of Supabase `/auth/v1/user`. Added Better-Auth proxy at `/api/auth/*`. All HTML pages: removed `@supabase/auth-js` CDN, use `window.auth.*` helpers. Consent records + client creation handled server-side in proxy. `wrangler.toml`: added `BETTER_AUTH_URL` var. `CONTEXT.md`: updated.
 - 2026-06-23: **Phase 24A complete** — OCI keys now encrypted at rest using AES-256-GCM via Workers Web Crypto API. `ENCRYPTION_KEY` secret added. Encryption applied on provision store, decrypted on restore/destroy. Supabase migration for key rotation tracking. `encryption_key_store` + `encryption_migration_log` tables.

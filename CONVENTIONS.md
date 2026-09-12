@@ -1,6 +1,6 @@
 # Vishwakarma — Coding Conventions
 
-> Auto-loaded by OpenCode at session start. Last updated: 2026-06-20
+> Auto-loaded by OpenCode at session start. Last updated: 2026-09-12
 
 ---
 
@@ -42,8 +42,8 @@
 
 | Aspect | Convention |
 |--------|-----------|
-| Framework | Vitest (via `__tests__/`) |
-| File naming | `*.test.js` |
+| Framework | `node --test` (built-in test runner) |
+| File naming | `*.test.mjs` |
 | Location | `__tests__/` |
 | Run command | `npm test` |
 
@@ -82,7 +82,6 @@
 
 | File | Reason |
 |------|--------|
-| `pages/_worker.js` | Auto-generated Cloudflare Pages worker — managed by wrangler |
 | `package-lock.json` | Auto-generated |
 | `.github/` | CI/CD workflows — update via PR |
 | `migrations/` | SQL migrations — apply via `supabase db push` |

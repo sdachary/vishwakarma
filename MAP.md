@@ -1,6 +1,6 @@
 # Vishwakarma — File Map
 
-> Auto-loaded by OpenCode at session start. Last updated: 2026-06-20
+> Auto-loaded by OpenCode at session start. Last updated: 2026-09-12
 
 ---
 
@@ -9,10 +9,9 @@
 | Purpose | Path |
 |---------|------|
 | Landing page | `pages/index.html` |
-| Login (GitHub OAuth) | `pages/login.html` |
+| Login | `pages/login.html` |
 | Provision new resources | `pages/provision.html` |
 | Serverless deployment guides | `pages/serverless-guides.html` |
-| Service configuration | `pages/config/` |
 | Registration | `pages/register.html` |
 
 ---
@@ -22,28 +21,39 @@
 | Route | File | Auth | Purpose |
 |-------|------|------|---------|
 | `/` | `pages/index.html` | Public | Landing/home |
-| `/login` | `pages/login.html` | Public | GitHub OAuth flow |
+| `/login` | `pages/login.html` | Public | Login (Better-Auth, email/password) |
 | `/register` | `pages/register.html` | Public | Signup with consent checkboxes |
-| `/provision` | `pages/provision.html` | Auth | Provision cloud resources |
-| `/guide` | `pages/guide.html` | Auth | User guide / docs |
+| `/reset-password` | `pages/reset-password.html` | Public | Password reset |
+| `/provision` | `pages/provision.html` | Public | Provision cloud resources (client self-serve) |
+| `/guide` | `pages/guide.html` | Public | User guide / docs |
 | `/dpo` | `pages/dpo.html` | Public | DPO contact page |
 | `/privacy` | `pages/privacy.html` | Public | DPDP privacy policy (12 sections) |
 | `/terms` | `pages/terms.html` | Public | Terms of service |
 | `/security` | `pages/security.html` | Public | Security practices |
-| `/config` | `pages/config/` | Auth | Service configuration hub |
 | `/serverless-guides` | `pages/serverless-guides.html` | Public | Deployment tutorials |
 
 ---
 
-## API Endpoints (via _worker.js or Supabase RPC)
+## API Endpoints (via `pages/_worker.js`)
 
-| Method | Path | Handler | Auth |
-|--------|------|---------|------|
-| POST | `/api/auth/github` | `_worker.js` | GitHub OAuth |
-| POST | `/api/provision` | Supabase RPC | JWT + RLS |
-| POST | `/api/dpdp/consent` | Supabase RPC | JWT + RLS |
-| POST | `/api/dpdp/erasure` | Supabase RPC | JWT + RLS |
-| POST | `/api/dpdp/export` | Supabase RPC | JWT + RLS |
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/auth/sign-in`, `/api/auth/sign-up`, `/api/auth/sign-out` | Public |
+| POST | `/api/auth/forget-password`, `/api/auth/reset-password` | Public |
+| GET | `/api/auth/session` | Better-Auth session |
+| GET | `/api/health` | Public |
+| GET | `/api/clients` | Better-Auth session |
+| GET, DELETE | `/api/clients/:id` | Better-Auth session |
+| GET | `/api/clients/:id/logs`, `/api/clients/:id/history` | Better-Auth session |
+| PATCH | `/api/clients/:id/logs` | Better-Auth session |
+| POST | `/api/provision` | Better-Auth session |
+| POST | `/api/test-connection` | Better-Auth session |
+| POST | `/api/clients/:id/complete`, `/api/clients/:id/destroy` | Better-Auth session |
+| GET, POST | `/api/dpdp/consent` | Better-Auth session |
+| POST | `/api/dpdp/erasure`, `/api/dpdp/cancel-deletion`, `/api/dpdp/grievance` | Better-Auth session |
+| GET | `/api/config`, `/api/debug/kv` | Better-Auth session |
+| GET | `/api/clients/portal` | One-time portal token |
+| POST | `/api/clients/:id/portal-link` | Better-Auth session |
 
 ---
 
@@ -52,13 +62,9 @@
 | File | Purpose |
 |------|---------|
 | `pages/supabase-config.js` | Supabase client init (`window.DB`), `vishwakarma` schema |
-| `pages/_worker.js` | Cloudflare Pages Worker (auth, rate limiting, API routing) |
-| `pages/config/agents.js` | Agent configuration and AI tool definitions |
-| `pages/services/swarm.js` | Multi-agent swarm orchestration |
-| `pages/services/rbac.js` | Role-based access control logic |
-| `pages/services/mle-star.js` | MLE-star agent (ML engineering assistant) |
-| `pages/services/whitelabel.js` | White-label provisioning service |
+| `pages/_worker.js` | Cloudflare Pages Worker (auth, rate limiting, API routing, encryption) |
 | `pages/shared/theme.js` | Theme toggling and color scheme management |
+| `pages/shared/sentry.js` | Client-side error tracking (Sentry) |
 
 ---
 

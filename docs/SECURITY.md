@@ -23,7 +23,7 @@ We take security seriously. If you discover a security vulnerability, please rep
 
 ## Security Practices
 - All traffic encrypted with TLS 1.3
-- Authentication via Supabase with PKCE flow
+- Authentication via Better-Auth (self-hosted, email/password)
 - Row-Level Security (RLS) enforces data isolation
 - Rate limiting on auth and API endpoints
 - Regular dependency updates
