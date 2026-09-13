@@ -6,7 +6,7 @@ on:
 
 jobs:
   ci:
-    uses: sdachary/portfolio/.github/workflows/ci-reusable.yml@main
+    uses: sdachary/sdachary.github.io/.github/workflows/ci-reusable.yml@main
     with:
       lint-cmd: npx eslint pages/ --ext .js
       typecheck-cmd: ''
