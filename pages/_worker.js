@@ -74,6 +74,19 @@ async function decryptOciClient(clientData, env) {
   return clientData;
 }
 
+// Decrypt the client-facing credential fields (adminPassword, piholePassword,
+// nextcloudAdminPassword, sshKey) that we now persist to KV ONLY in AES-256-GCM
+// encrypted form (*Enc). Used when serving authorized callers (admin dashboard,
+// the client's own portal) — the stored KV object keeps ciphertext only.
+async function decryptClientCredentials(client, env) {
+  const out = { ...client };
+  for (const k of ['adminPassword', 'piholePassword', 'nextcloudAdminPassword', 'sshKey']) {
+    const enc = out[`${k}Enc`];
+    if (enc) out[k] = await decryptValue(enc, env) || null;
+  }
+  return out;
+}
+
 function cors(allowedOrigin) {
   return {
     'Access-Control-Allow-Origin': allowedOrigin || '*',
@@ -137,6 +150,79 @@ function generateSecureToken(length = 32) {
     token += chars[bytes[i] % chars.length];
   }
   return token;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SECURITY HELPERS (constant-time compare, Cloudflare Access JWT)
+// ═══════════════════════════════════════════════════════════════
+
+// Constant-time string compare — avoids timing side-channels in
+// admin/callback secret checks.
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Cloudflare Access JWT verification. A raw CF-Access-Jwt-Assertion header is
+// attacker-controlled (anyone can set it when hitting pages.dev directly), so
+// it is NEVER trusted by itself — we verify the RS256 signature against the
+// Access app's public keys, plus exp and aud. Unless CF_ACCESS_TEAM and
+// CF_ACCESS_AUD are configured the header is ignored entirely (returns false,
+// so admin auth falls back to ADMIN_PASSWORD).
+let accessCertsCache = null;
+async function verifyCfAccessJwt(jwt, env) {
+  try {
+    if (!env.CF_ACCESS_TEAM || !env.CF_ACCESS_AUD) return false;
+    const parts = jwt.split('.');
+    if (parts.length !== 3) return false;
+    const [h, p, s] = parts;
+    const decode = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+    const header = JSON.parse(decode(h));
+    if (header.alg !== 'RS256') return false;
+
+    if (!accessCertsCache) {
+      const res = await fetch(`https://${env.CF_ACCESS_TEAM}.cloudflareaccess.com/cdn-cgi/access/certs`, {
+        headers: { 'User-Agent': 'vishwakarma-worker/1.0' },
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      accessCertsCache = (data.keys || []).filter(k => k.use === 'sig' || !k.use);
+    }
+    const keyJwk = accessCertsCache.find(k => k.kid === header.kid);
+    if (!keyJwk) return false;
+
+    const key = await crypto.subtle.importKey(
+      'jwk',
+      { kty: 'RSA', n: keyJwk.n, e: keyJwk.e, alg: 'RS256' },
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const data = new TextEncoder().encode(`${h}.${p}`);
+    const sig = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (!(await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, data))) return false;
+
+    const payload = JSON.parse(decode(p));
+    if (!payload.exp || payload.exp * 1000 < Date.now()) return false;
+    const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!auds.includes(env.CF_ACCESS_AUD)) return false;
+    return true;
+  } catch { return false; }
+}
+
+// Optional enforcement on write-side callbacks (PATCH /logs, POST /complete)
+// from the GitHub Actions provisioning workflow. When WORKFLOW_CALLBACK_TOKEN
+// is configured, callbacks must present `Authorization: Bearer <token>`;
+// when unset the pipeline runs unchanged (staged rollout — provision the
+// worker secret and the repo secret together, then the enforcement flips on).
+function callbackAuthed(req, env) {
+  const cbToken = env.WORKFLOW_CALLBACK_TOKEN;
+  if (!cbToken) return true;
+  const auth = req.headers.get('Authorization') || '';
+  return safeEqual(auth.replace(/^Bearer\s+/i, ''), cbToken);
 }
 
 const RATE_LIMIT_WINDOW = 60;
@@ -241,7 +327,10 @@ async function sendEmail(options, env) {
   // Email via the shared mail-relay (Gmail SMTP) on oradb — replaces Resend.
   const res = await fetch('https://acharylab.140.245.227.176.nip.io/mail/send', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Mail-Relay-Token': env.MAIL_RELAY_TOKEN || '',
+    },
     body: JSON.stringify({
       to: Array.isArray(options.to) ? options.to : [options.to],
       subject: options.subject,
@@ -699,20 +788,21 @@ export default {
     const j = (data, status = 200) => json(data, status, corsHeaders);
 
     // Authentication Helpers
-    const isAdmin = (req) => {
-      // Cloudflare Access: Respect JWT Assertion
+    const isAdmin = async (req) => {
+      // Cloudflare Access: only trust the JWT if it cryptographically verifies
+      // (dangling CF-Access-Jwt-Assertion headers are never trusted by themselves).
       const cfAccessJwt = req.headers.get('CF-Access-Jwt-Assertion');
-      if (cfAccessJwt) return true; // In production, we assume Access has verified this if it reaches here
+      if (cfAccessJwt && await verifyCfAccessJwt(cfAccessJwt, env)) return true;
 
       const authHeader = req.headers.get('Authorization');
       const secret = req.headers.get('X-Admin-Secret') || req.headers.get('X-Admin-Action');
-      if (env.ADMIN_PASSWORD && secret === env.ADMIN_PASSWORD) return true;
+      if (env.ADMIN_PASSWORD && safeEqual(secret, env.ADMIN_PASSWORD)) return true;
       if (authHeader) {
         const [type, credentials] = authHeader.split(' ');
         if (type === 'Basic' && credentials) {
           try {
             const [username, password] = atob(credentials).split(':');
-            if (env.ADMIN_PASSWORD && password === env.ADMIN_PASSWORD) return true;
+            if (env.ADMIN_PASSWORD && safeEqual(password, env.ADMIN_PASSWORD)) return true;
           } catch (e) { return false; }
         }
       }
@@ -733,7 +823,18 @@ export default {
       return false;
     };
 
-    const canAccess = (req) => isAdmin(req) || isOwner(req);
+    const canAccess = async (req) => (await isAdmin(req)) || isOwner(req);
+
+    // Portal token for THIS client, or admin/owner. Used by /logs and /history.
+    const clientCanAccess = async (req, url, clientId) => {
+      const authHeader = req.headers.get('Authorization');
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : url.searchParams.get('token') || url.searchParams.get('key');
+      if (token) {
+        const tokenData = await env.RESOURCES.get(`portal-token:${token}`, 'json');
+        if (tokenData && tokenData.clientId === clientId) return true;
+      }
+      return canAccess(req);
+    };
 
     try {
 
@@ -825,7 +926,7 @@ export default {
 
       // GET /api/clients (admin or owner only)
       if (path === '/api/clients' && method === 'GET') {
-        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientsData = [];
         let index = await env.RESOURCES.get('clients_index', 'json') || [];
 
@@ -837,7 +938,7 @@ export default {
 
         for (const clientId of index) {
           const d = await env.RESOURCES.get(`client:${clientId}`, 'json');
-          if (d) clientsData.push(d);
+          if (d) clientsData.push(await decryptClientCredentials(d, env));
         }
         return j({ clients: clientsData });
       }
@@ -853,8 +954,10 @@ export default {
         const client = await env.RESOURCES.get(`client:${tokenData.clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
-        // Security: Remove internal OCI keys before serving to client portal
-        const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = client;
+        // Security: Remove internal OCI keys before serving to client portal,
+        // but decrypt the client's own credentials (they download them here).
+        const decrypted = await decryptClientCredentials(client, env);
+        const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = decrypted;
         safeClient.timeline = (client.deploymentLogs || []).map((l) => ({ type: 'log', level: l.level, message: l.message, timestamp: l.timestamp }));
         safeClient.timeline.unshift({ type: 'provision', status: client.status, createdAt: client.createdAt, updatedAt: client.updatedAt });
         return j(safeClient);
@@ -864,29 +967,33 @@ export default {
       if (method === 'GET' && path.match(/^\/api\/clients\/[^/]+$/)) {
         const clientId = path.split('/')[3];
 
-        // Authorization check
+        // Authorization check — portal token for THIS client, or admin/owner
         const authHeader = request.headers.get('Authorization');
         const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : url.searchParams.get('token') || url.searchParams.get('key');
 
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
+        const decrypted = await decryptClientCredentials(client, env);
+        const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = decrypted;
+
         if (token) {
           const tokenData = await env.RESOURCES.get(`portal-token:${token}`, 'json');
           if (tokenData && tokenData.clientId === clientId) {
-            const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = client;
             // Add existing portal token to the response so the UI knows it exists
             safeClient.portalToken = token;
             return j(safeClient);
           }
         }
 
-        if (canAccess(request)) return j(client);
+        if (await canAccess(request)) return j(decrypted);
         return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
       }
 
-      // POST /api/clients/:id/portal-link
+      // POST /api/clients/:id/portal-link (admin/owner only — issues a
+      // credential-download token, so it must not be callable by unauthenticated users)
       if (method === 'POST' && path.match(/^\/api\/clients\/[^/]+\/portal-link$/)) {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
@@ -909,17 +1016,20 @@ export default {
         return j({ token: portalToken, url: `${url.origin}/?token=${portalToken}` });
       }
 
-      // GET /api/clients/:id/logs
+      // GET /api/clients/:id/logs — portal token for THIS client, or admin/owner
       if (method === 'GET' && path.endsWith('/logs')) {
         const clientId = path.split('/')[3];
+        if (!(await clientCanAccess(request, url, clientId))) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
         return j({ status: client.status, logs: client.deploymentLogs || [] });
       }
 
       // GET /api/clients/:id/history — structured request timeline
+      // SECURITY: previously returned email + company unauthenticated.
       if (method === 'GET' && path.endsWith('/history')) {
         const clientId = path.split('/')[3];
+        if (!(await clientCanAccess(request, url, clientId))) return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
         const logs = client.deploymentLogs || [];
@@ -932,7 +1042,7 @@ export default {
 
       // POST /api/test-connection — test SSH connectivity to a VM
       if (path === '/api/test-connection' && method === 'POST') {
-        if (!isAdmin(request)) return errorJson('UNAUTHORIZED', 'Unauthorized', {}, 401, corsHeaders);
+        if (!(await isAdmin(request))) return errorJson('UNAUTHORIZED', 'Unauthorized', {}, 401, corsHeaders);
         
         const body = await request.json();
         const { ip, user, port } = body;
@@ -984,6 +1094,7 @@ export default {
 
       // PATCH /api/clients/:id/logs — called by GitHub Actions to stream logs
       if (method === 'PATCH' && path.endsWith('/logs')) {
+        if (!callbackAuthed(request, env)) return errorJson('UNAUTHORIZED', 'Invalid callback token', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
         const body = await request.json();
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
@@ -1041,7 +1152,14 @@ if (path === '/api/provision' && method === 'POST') {
         };
 
         await encryptOciClient(clientData, env);
-        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
+        // SECURITY: adminPassword persisted to KV ONLY encrypted (dot 3 of the
+        // 2026-09-16 secops audit) — the plaintext still flows to the workflow.
+        const { adminPassword: _ap, ...stored } = await (async () => {
+          clientData.adminPasswordEnc = await encryptValue(adminPassword, env);
+          delete clientData.adminPassword;
+          return clientData;
+        })();
+        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(stored));
         const index = await env.RESOURCES.get('clients_index', 'json') || [];
         if (!index.includes(clientId)) {
           index.push(clientId);
@@ -1119,10 +1237,19 @@ if (path === '/api/provision' && method === 'POST') {
 
       // POST /api/clients/:id/complete — callback from GitHub Actions after Terraform
       if (method === 'POST' && path.endsWith('/complete')) {
+        if (!callbackAuthed(request, env)) return errorJson('UNAUTHORIZED', 'Invalid callback token', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
         const body = await request.json();
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
+
+        // SECURITY: pihole/nextcloud/ssh credentials are persisted to KV ONLY in
+        // AES-256-GCM encrypted form (*Enc) — plaintext never touches at-rest KV
+        // (dots 3 & 4 of the 2026-09-16 secops audit).
+        const enc = {};
+        for (const k of ['piholePassword', 'nextcloudAdminPassword', 'sshKey']) {
+          if (body[k]) enc[`${k}Enc`] = await encryptValue(body[k], env);
+        }
 
         const updated = {
           ...client,
@@ -1131,10 +1258,8 @@ if (path === '/api/provision' && method === 'POST') {
           domain: body.domain,
           nextcloudUrl: body.nextcloudUrl,
           piholeAdminUrl: body.vmPublicIp ? `http://${body.vmPublicIp}/admin` : null,
-          piholePassword: body.piholePassword,
-          nextcloudAdminPassword: body.nextcloudAdminPassword,
           tailscaleHostname: body.tailscaleHostname,
-          sshKey: body.sshKey,
+          ...enc,
           updatedAt: new Date().toISOString(),
         };
 
@@ -1165,7 +1290,7 @@ if (path === '/api/provision' && method === 'POST') {
 
       // POST /api/clients/:id/destroy — trigger terraform destroy (admin only)
       if (method === 'POST' && path.endsWith('/destroy')) {
-        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const clientId = path.split('/')[3];
         const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
@@ -1243,7 +1368,7 @@ if (path === '/api/provision' && method === 'POST') {
           });
         }
 
-        if (!canAccess(request)) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         await env.RESOURCES.delete(`client:${clientId}`);
         const index = (await env.RESOURCES.get('clients_index', 'json') || []).filter(id => id !== clientId);
         await env.RESOURCES.put('clients_index', JSON.stringify(index));
@@ -1364,7 +1489,7 @@ sudo bash golden-path.sh
 
         // /admin* → only admin/owner
         if (path === '/admin' || path.startsWith('/admin/') || path === '/admin/') {
-          if (!canAccess(request)) {
+          if (!(await canAccess(request))) {
             return new Response('Unauthorized', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin"' } });
           }
           return env.ASSETS.fetch(new Request(new URL('/', request.url), request));

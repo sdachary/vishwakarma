@@ -19,6 +19,26 @@ BETTER_AUTH_URL   = "http://acharylab.140.245.227.176.nip.io/api/auth"
 # SUPABASE_ANON_KEY — set via: wrangler secret put SUPABASE_ANON_KEY
 # SUPABASE_SERVICE_ROLE_KEY — set via: wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 
+# ── Secrets required for the 2026-09-16 secops hardening ───────────────────────
+# ENCRYPTION_KEY          — base64 32-byte AES-256 key (present). Now also encrypts
+#                           adminPassword/pihole/nextcloud/ssh creds at rest in KV.
+# MAIL_RELAY_TOKEN        — shared secret the mail-relay on oradb accepts
+#                           (X-Mail-Relay-Token). MUST also be enforced server-side.
+# MAIL_RELAY_URL          — optional override for the mail-relay base (default:
+#                           https://acharylab.140.245.227.176.nip.io/mail/send)
+# WORKFLOW_CALLBACK_TOKEN — Bearer token the GitHub Actions provisioning workflow
+#                           (and destroy workflow) sends on PATCH /logs + POST
+#                           /complete. Until this secret AND the repo secret
+#                           WORKFLOW_CALLBACK_TOKEN are both set, those callbacks
+#                           stay unauthenticated (staged rollout).
+# CF_ACCESS_TEAM          — Cloudflare Access team subdomain (e.g. "acme"). When
+#                           set together with CF_ACCESS_AUD, the CF-Access-Jwt-
+#                           Assertion header is cryptographically verified instead
+#                           of blindly trusted.
+# CF_ACCESS_AUD           — the Access application AUID used to verify the JWT's
+#                           aud claim.
+# All set via: wrangler secret put <NAME>
+
 # ── KV Namespaces ─────────────────────────────────────────────────────────────
 # Applied during CF Pages git-build from this file. RESOURCES = provisioning
 # store / terraform plans; AGENT_MEMORY = session context.
