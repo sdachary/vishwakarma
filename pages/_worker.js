@@ -470,10 +470,10 @@ async function verifyAuth(request, env) {
   } catch { return null; }
 }
 
-const BETTER_AUTH_FALLBACK = 'http://acharylab.140.245.227.176.nip.io';
+const BETTER_AUTH_FALLBACK = 'https://api.vayalabs.in';
 function betterAuthUrl(env) {
-  // ponytail: worker-side fetches don't need TLS — stable nip.io beats an
-  // ephemeral trycloudflare URL that dies on every restart (#159 names it later)
+  // Production uses the env BETTER_AUTH_URL secret; the fallback below is
+  // local-dev only and now also points at the TLS origin.
   const base = env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '').replace(/\/api\/auth\/?$/, '') || BETTER_AUTH_FALLBACK;
   return `${base}/api/auth`;
 }
