@@ -325,7 +325,7 @@ async function triggerGitHubAction(eventType, payload, env) {
 
 async function sendEmail(options, env) {
   // Email via the shared mail-relay (Gmail SMTP) on oradb — replaces Resend.
-  const res = await fetch('https://acharylab.140.245.227.176.nip.io/mail/send', {
+  const res = await fetch('https://api.vayalabs.in/mail/send', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
