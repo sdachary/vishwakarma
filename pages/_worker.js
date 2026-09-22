@@ -766,6 +766,7 @@ async function handleDPDPGrievance(request, env, corsHeaders, j) {
 const ALLOWED_ORIGINS = [
   'https://vishwakarma.pages.dev',
   'https://vishwakarma-ops.pages.dev',
+  'https://vishwakarma.vayalabs.in',
 ];
 
 
