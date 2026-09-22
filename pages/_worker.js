@@ -1219,7 +1219,7 @@ if (path === '/api/provision' && method === 'POST') {
           clientData.deploymentLogs.push({ timestamp: new Date().toISOString(), level: 'success', message: '✅ Serverless services ready. Credentials sent via portal.' });
           await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
           
-          const portalUrl = `https://vishwakarma.pages.dev/?token=${portalToken}`;
+          const portalUrl = `https://vishwakarma.vayalabs.in/?token=${portalToken}`;
 
           // Send serverless deploy confirmation with portal link
           sendEmail({
@@ -1275,7 +1275,7 @@ if (path === '/api/provision' && method === 'POST') {
           await env.RESOURCES.put(`portal-token:${portalToken}`, JSON.stringify({ clientId, createdAt: new Date().toISOString() }), { expirationTtl: 604800 });
           updated.portalToken = portalToken;
           await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updated));
-          const portalUrl = `https://vishwakarma.pages.dev/?token=${portalToken}`;
+          const portalUrl = `https://vishwakarma.vayalabs.in/?token=${portalToken}`;
           sendEmail({
             to: updated.email,
             subject: '🎉 Vishwakarma — Your Infrastructure is Ready',

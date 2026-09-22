@@ -40,7 +40,7 @@ Existing clients in KV still have plaintext `ociPrivateKeyB64`. They will be enc
 
 ```bash
 # Bulk re-encrypt via admin API
-curl -X POST https://vishwakarma.pages.dev/api/admin/re-encrypt \
+curl -X POST https://vishwakarma.vayalabs.in/api/admin/re-encrypt \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
@@ -49,7 +49,7 @@ Or manually re-provision each client.
 ### 5. Verify
 
 ```bash
-curl https://vishwakarma.pages.dev/api/clients/<client-id> -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.ociPrivateKeyEnc'
+curl https://vishwakarma.vayalabs.in/api/clients/<client-id> -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.ociPrivateKeyEnc'
 # Should show base64:ciphertext:tag:iv format, not plaintext
 ```
 
