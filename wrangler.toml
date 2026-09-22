@@ -10,7 +10,7 @@ ENVIRONMENT       = "production"
 GITHUB_OWNER      = "sdachary"
 GITHUB_REPO       = "vishwakarma"
 ADMIN_EMAIL       = "sdachary@gmail.com"
-BETTER_AUTH_URL   = "http://acharylab.140.245.227.176.nip.io/api/auth"
+BETTER_AUTH_URL   = "https://api.vayalabs.in/api/auth"
 # ORADB_URL — set via: wrangler secret put ORADB_URL (HTTPS trycloudflare tunnel preferred)
 # When set, Better-Auth calls use this instead of the nip.io fallback above
 # CLAUDE_API_KEY — set via: wrangler secret put CLAUDE_API_KEY
