@@ -714,12 +714,15 @@ async function handleDPDPPostConsent(request, env, corsHeaders, j) {
   });
   const consentVersionId = versionRes.ok && versionRes.data?.length > 0 ? versionRes.data[0].id : null;
 
+  const now = new Date().toISOString();
   const result = await pgQuery(env, 'consent_records', {
     method: 'POST',
     body: {
       user_id: userId,
       feature,
       granted,
+      granted_at: now,
+      revoked_at: granted ? null : now,
       consent_version_id: consentVersionId,
       ip_address: getClientIP(request),
       user_agent: request.headers.get('user-agent') || ''
