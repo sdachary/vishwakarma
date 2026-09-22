@@ -1378,7 +1378,7 @@ if (path === '/api/provision' && method === 'POST') {
 
         // ── Dynamic supabase-config.js ──────────────────────────────────────
         if (method === 'GET' && path === '/supabase-config.js') {
-          const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'http://acharylab.140.245.227.176.nip.io')};
+          const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://api.vayalabs.in')};
 const SUPABASE_ANON = ${JSON.stringify(env.SUPABASE_ANON_KEY || '')};
 const BETTER_AUTH_URL = ${JSON.stringify(betterAuthUrl(env))};
 const SCHEMA = 'vishwakarma';
@@ -1409,7 +1409,7 @@ console.log('✅ Vishwakarma → Better-Auth configured');`;
         // ── /api/config ───────────────────────────────────────────────────
         if (method === 'GET' && path === '/api/config') {
           return json({
-            supabaseUrl: env.SUPABASE_URL || 'http://acharylab.140.245.227.176.nip.io',
+            supabaseUrl: env.SUPABASE_URL || 'https://api.vayalabs.in',
             supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
             betterAuthUrl: betterAuthUrl(env)
           }, 200, corsHeaders);
