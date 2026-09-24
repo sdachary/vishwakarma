@@ -2,36 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://vishwakarma.vayalabs.in/</loc>
-    <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://vishwakarma.vayalabs.in/provision</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://vishwakarma.vayalabs.in/guide</loc>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://vishwakarma.vayalabs.in/serverless-guides</loc>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://vishwakarma.vayalabs.in/terms</loc>
-    <priority>0.3</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
   <url>
     <loc>https://vishwakarma.vayalabs.in/privacy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://vishwakarma.vayalabs.in/terms</loc>
+    <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://vishwakarma.vayalabs.in/security</loc>
+    <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://vishwakarma.vayalabs.in/dpo</loc>
+    <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://vishwakarma.vayalabs.in/serverless-guides</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>

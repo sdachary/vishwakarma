@@ -1,7 +1,29 @@
 User-agent: *
 Allow: /
+Allow: /provision
+Allow: /guide
+Allow: /privacy
+Allow: /terms
+Allow: /security
+Allow: /dpo
+Allow: /serverless-guides
+
 Disallow: /login
 Disallow: /register
 Disallow: /reset-password
+Disallow: /api/
 
 Sitemap: https://vishwakarma.vayalabs.in/sitemap.xml
+
+# Generative Engine Optimization — allow AI crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
