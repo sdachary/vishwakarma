@@ -868,14 +868,9 @@ function renderDrawerContent(c) {
       ${credRow('Pi-hole Pass', c.piholePassword || '—', 'pi-pass')}
     </div>
 
-    <div style="margin-bottom:24px; padding:12px; background:var(--blue-lt); border-radius:10px; border:1px solid var(--blue);">
-        <h3 style="font-size:11px; color:var(--blue); text-transform:uppercase; margin-bottom:8px"> Secure Delivery</h3>
-        <p style="font-size:11px; color:var(--ink3); margin-bottom:10px;">Provide this link to the client for secure download.</p>
-        <div style="display:flex; gap:6px;">
-            <input type="text" id="secureLinkInput" readonly value="${c.portalToken ? window.location.origin + '/?token=' + c.portalToken : 'No link generated'}" class="form-input" style="font-size:10px; background:var(--surface)">
-            ${c.portalToken ? `<button class="btn btn-outline" style="padding:4px 8px;" onclick="copySecureLink()"><i class="fas fa-copy"></i></button>` : ''}
-            <button class="btn btn-primary" style="padding:4px 10px; font-size:11px" id="genLinkBtn" onclick="initiateAndGenerateLink('${c.id}')">${c.portalToken ? 'Regen' : 'Generate'}</button>
-        </div>
+    <div style="margin-bottom:24px; padding:12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+        <h3 style="font-size:11px; color:var(--ink3); text-transform:uppercase; margin-bottom:8px"> Client Access</h3>
+        <p style="font-size:11px; color:var(--ink3); margin-bottom:0;">Clients sign in to view and download their credentials — no links to generate.</p>
     </div>
 
     <!-- Logs -->
@@ -1079,50 +1074,6 @@ async function submitProvision() {
   } catch(e) { showNotif('Error', true); }
   btn.disabled = false;
   btn.textContent = 'Provision →';
-}
-
-async function initiateAndGenerateLink(clientId) {
-  const btn = document.getElementById('genLinkBtn');
-  const input = document.getElementById('secureLinkInput');
-  btn.disabled = true;
-  btn.textContent = 'Generating...';
-  try {
-    const res = await fetch(`${WORKER}/api/clients/${clientId}/portal-link`, { 
-      method: 'POST'
-    });
-    const data = await res.json();
-    
-    if (!res.ok) {
-        if (input) input.value = data.error || 'Error';
-        showNotif(data.error || 'Generation failed', true);
-        throw new Error(data.error);
-    }
-
-    const { token, url } = data;
-    
-    // Update local client object
-    const c = clients.find(x => x.id === clientId);
-    if(c) {
-      c.portalToken = token;
-      if(input) input.value = url;
-      showNotif('Portal link generated!');
-      renderDrawerContent(c); 
-    }
-  } catch(e) { 
-    console.error(e);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Regen';
-  }
-}
-
-function copySecureLink() {
-    const input = document.getElementById('secureLinkInput');
-    if(input && input.value !== 'No link generated') {
-        input.select();
-        navigator.clipboard.writeText(input.value);
-        showNotif('Link copied!');
-    }
 }
 
 function confirmDestroy(id) {

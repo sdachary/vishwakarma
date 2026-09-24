@@ -1914,20 +1914,30 @@ document.addEventListener('change', function(e) {
 const portalToken = new URLSearchParams(window.location.search).get('token');
 if (portalToken) {
  initPortal(portalToken);
+} else if (localStorage.getItem('vishwakarma_authed') === '1') {
+ initMyServices();
 }
 
-async function initPortal(token) {
+function portalShell() {
  const mainEl = document.querySelector('.provision') || document.querySelector('.auth-section') || document.body;
  // Hide form, show portal
  const formSections = document.querySelectorAll('.step, .auth-section, .provision-steps');
  formSections.forEach(el => el.style.display = 'none');
- 
+
  let portalEl = document.getElementById('portal-section');
  if (!portalEl) {
    portalEl = document.createElement('div');
    portalEl.id = 'portal-section';
    portalEl.className = 'portal-view';
    portalEl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--ink4);">Loading your requests...</div>`;
+   mainEl.parentNode.insertBefore(portalEl, mainEl);
+ }
+ portalEl.style.display = 'block';
+ return portalEl;
+}
+
+function portalClientHtml(client) {
+ return `<div style="padding:40px;text-align:center;color:var(--ink4);">Loading your requests...</div>`;
    mainEl.parentNode.insertBefore(portalEl, mainEl);
  }
  portalEl.style.display = 'block';
@@ -1969,6 +1979,36 @@ async function initPortal(token) {
     </div>
   </div>
 </div>`;
+}
+
+async function initPortal(token) {
+ // Legacy emailed magic links (issuance retired; TTL-expired naturally).
+ const portalEl = portalShell();
+ try {
+   const res = await fetch(`/api/clients/portal?token=${token}`);
+   if (!res.ok) throw new Error('Portal access denied');
+   const client = await res.json();
+   portalEl.innerHTML = portalClientHtml(client);
+ } catch (e) {
+   portalEl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--red);">Error: ${e.message}</div>`;
+ }
+}
+
+async function initMyServices() {
+ // SaaS model: logged-in users see their own service requests, no link needed.
+ const portalEl = portalShell();
+ try {
+   const res = await fetch('/api/clients/mine');
+   if (res.status === 401) {
+     portalEl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--ink3);">Please <a href="/provision" style="color:var(--accent);">sign in</a> to view your services.</div>`;
+     return;
+   }
+   if (!res.ok) throw new Error('Could not load services');
+   const data = await res.json();
+   const clients = (data && data.clients) || [];
+   portalEl.innerHTML = clients.length
+     ? clients.map(portalClientHtml).join('')
+     : `<div style="padding:40px;text-align:center;color:var(--ink3);">No services yet — start a provisioning request above.</div>`;
  } catch (e) {
    portalEl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--red);">Error: ${e.message}</div>`;
  }

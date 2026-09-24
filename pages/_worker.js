@@ -87,6 +87,17 @@ async function decryptClientCredentials(client, env) {
   return out;
 }
 
+// Client-facing view: decrypted own credentials, internal OCI keys stripped,
+// deployment timeline attached. Shared by the (legacy) token portal and the
+// session-based /mine endpoint.
+async function safeClientView(client, env) {
+  const decrypted = await decryptClientCredentials(client, env);
+  const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = decrypted;
+  safeClient.timeline = (client.deploymentLogs || []).map((l) => ({ type: 'log', level: l.level, message: l.message, timestamp: l.timestamp }));
+  safeClient.timeline.unshift({ type: 'provision', status: client.status, createdAt: client.createdAt, updatedAt: client.updatedAt });
+  return safeClient;
+}
+
 function cors(allowedOrigin) {
   return {
     'Access-Control-Allow-Origin': allowedOrigin || '*',
@@ -996,13 +1007,27 @@ export default {
         const client = await env.RESOURCES.get(`client:${tokenData.clientId}`, 'json');
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
-        // Security: Remove internal OCI keys before serving to client portal,
-        // but decrypt the client's own credentials (they download them here).
-        const decrypted = await decryptClientCredentials(client, env);
-        const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = decrypted;
-        safeClient.timeline = (client.deploymentLogs || []).map((l) => ({ type: 'log', level: l.level, message: l.message, timestamp: l.timestamp }));
-        safeClient.timeline.unshift({ type: 'provision', status: client.status, createdAt: client.createdAt, updatedAt: client.updatedAt });
-        return j(safeClient);
+        return j(await safeClientView(client, env));
+      }
+
+      // GET /api/clients/mine — session-scoped portal (SaaS model). Logged-in
+      // users see their own service requests; no magic link required.
+      if (method === 'GET' && path === '/api/clients/mine') {
+        const me = await verifyCookieSession(request, env);
+        if (!me?.email) return errorJson('UNAUTHORIZED', 'Sign in to view your services', {}, 401, corsHeaders);
+        let index = await env.RESOURCES.get('clients_index', 'json') || [];
+        if (!index.length) {
+          const list = await env.RESOURCES.list({ prefix: 'client:' });
+          index = list.keys.map(k => k.name.replace('client:', '')).filter(Boolean);
+        }
+        const mine = [];
+        for (const clientId of index) {
+          const d = await env.RESOURCES.get(`client:${clientId}`, 'json');
+          if (d && (d.email || '').toLowerCase() === me.email.toLowerCase()) {
+            mine.push(await safeClientView(d, env));
+          }
+        }
+        return j({ clients: mine });
       }
 
       // GET /api/clients/:id
@@ -1032,30 +1057,11 @@ export default {
         return errorJson('UNAUTHORIZED', 'Authentication required', {}, 401, corsHeaders);
       }
 
-      // POST /api/clients/:id/portal-link (admin/owner only — issues a
-      // credential-download token, so it must not be callable by unauthenticated users)
+      // POST /api/clients/:id/portal-link — RETIRED (SaaS model: clients sign
+      // in; magic links no longer issued). Kept as explicit 410 so old cached
+      // dashboards fail loudly instead of silently.
       if (method === 'POST' && path.match(/^\/api\/clients\/[^/]+\/portal-link$/)) {
-        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
-        const clientId = path.split('/')[3];
-        const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
-
-        const portalToken = crypto.randomUUID();
-        await env.RESOURCES.put(
-          `portal-token:${portalToken}`,
-          JSON.stringify({ clientId, createdAt: new Date().toISOString() }),
-          { expirationTtl: 604800 } // 7 days
-        );
-
-        // Update client with the new token for display in the dashboard
-        const updatedClient = {
-          ...client,
-          portalToken, // store for dashboard
-          updatedAt: new Date().toISOString()
-        };
-        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updatedClient));
-
-        return j({ token: portalToken, url: `${url.origin}/?token=${portalToken}` });
+        return errorJson('GONE', 'Magic links retired — clients sign in to view services', {}, 410, corsHeaders);
       }
 
       // GET /api/clients/:id/logs — portal token for THIS client, or admin/owner
@@ -1243,23 +1249,15 @@ if (path === '/api/provision' && method === 'POST') {
 
            return j({ success: true, clientId, status: 'provisioning' });
         } else {
-          // Serverless only! Skip Terraform. Generate portal link for credentials.
-          const portalToken = crypto.randomUUID();
-          await env.RESOURCES.put(
-            `portal-token:${portalToken}`,
-            JSON.stringify({ clientId, createdAt: new Date().toISOString() }),
-            { expirationTtl: 604800 } // 7 days
-          );
-          
-          clientData.portalToken = portalToken;
+          // Serverless only! Skip Terraform. Clients sign in to view credentials.
           clientData.status = 'deployed';
           clientData.updatedAt = new Date().toISOString();
-          clientData.deploymentLogs.push({ timestamp: new Date().toISOString(), level: 'success', message: '✅ Serverless services ready. Credentials sent via portal.' });
+          clientData.deploymentLogs.push({ timestamp: new Date().toISOString(), level: 'success', message: '✅ Serverless services ready. Sign in to view credentials.' });
           await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
-          
-          const portalUrl = `https://vishwakarma.vayalabs.in/?token=${portalToken}`;
 
-          // Send serverless deploy confirmation with portal link
+          const loginUrl = `https://vishwakarma.vayalabs.in/provision`;
+
+          // Send serverless deploy confirmation with sign-in link
           sendEmail({
             to: body.email,
             subject: '✅ Vishwakarma — Serverless Services Ready',
@@ -1268,12 +1266,11 @@ if (path === '/api/provision' && method === 'POST') {
 <p><strong>Request ID:</strong> <code>${clientId}</code></p>
 <p><strong>Stack:</strong> ${useCaseId} (${services.length} services)</p>
 <p>View your credentials and setup guides here:</p>
-<p><a href="${portalUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Access Your Portal</a></p>
-<p style="font-size:12px;color:#888;">This link expires in 7 days.</p>
+<p><a href="${loginUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Sign In to View</a></p>
 <hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
           }, env).catch(e => console.warn('Email send failed:', e));
 
-          return j({ success: true, clientId, status: 'deployed', portalUrl });
+          return j({ success: true, clientId, status: 'deployed' });
         }
       }
 
@@ -1309,11 +1306,7 @@ if (path === '/api/provision' && method === 'POST') {
 
         // Send deployment complete email
         if (body.status === 'deployed') {
-          const portalToken = crypto.randomUUID();
-          await env.RESOURCES.put(`portal-token:${portalToken}`, JSON.stringify({ clientId, createdAt: new Date().toISOString() }), { expirationTtl: 604800 });
-          updated.portalToken = portalToken;
-          await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updated));
-          const portalUrl = `https://vishwakarma.vayalabs.in/?token=${portalToken}`;
+          const loginUrl = `https://vishwakarma.vayalabs.in/provision`;
           sendEmail({
             to: updated.email,
             subject: '🎉 Vishwakarma — Your Infrastructure is Ready',
@@ -1321,8 +1314,7 @@ if (path === '/api/provision' && method === 'POST') {
 <p>Your Vishwakarma infrastructure is deployed and ready to use.</p>
 <p><strong>Public IP:</strong> <code>${body.vmPublicIp || 'N/A'}</code></p>
 <p>Access your credentials and management console here:</p>
-<p><a href="${portalUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Open Your Portal</a></p>
-<p style="font-size:12px;color:#888;">This link expires in 7 days.</p>
+<p><a href="${loginUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Sign In to View</a></p>
 <hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
           }, env).catch(e => console.warn('Deploy email failed:', e));
         }
