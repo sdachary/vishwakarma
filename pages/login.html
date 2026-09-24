@@ -213,8 +213,10 @@
    const registerForm = document.getElementById('registerForm');
    const forgotForm = document.getElementById('forgotForm');
 
-  function getToken() { return localStorage.getItem('vishwakarma_token'); }
-  function setToken(t) { if (t) localStorage.setItem('vishwakarma_token', t); else localStorage.removeItem('vishwakarma_token'); }
+  // ponytail: login state flag only — the session token lives in its httpOnly
+  // cookie and must never touch localStorage (XSS-readable).
+  function setAuthed() { localStorage.setItem('vishwakarma_authed', '1'); }
+  try { localStorage.removeItem('vishwakarma_token'); } catch (_) { /* legacy token purge */ }
 
   function togglePw(id, btn) {
    const inp = document.getElementById(id);
@@ -274,7 +276,7 @@
 
   const res = await window.auth.signIn(email, password);
   if (res.token) {
-    setToken(res.token);
+    setAuthed();
     window.location.href = '/provision';
   } else {
     showError(res.error || res.message || 'Login failed');
@@ -327,7 +329,7 @@
     showError(res.error);
     setLoading(false, btn, 'Create Account');
   } else if (res.token) {
-    setToken(res.token);
+    setAuthed();
     window.location.href = '/provision';
   } else {
     errorEl.textContent = 'Account created! Please check your email to confirm.';

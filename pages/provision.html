@@ -1620,8 +1620,8 @@ _CH.setSection('services');
 
 // Auto-signup: create account if not logged in during provision
 async function ensureAuthAndProvision(payload) {
-  const token = localStorage.getItem('vishwakarma_token');
-  if (token) return provisionAfterAuth(payload);
+  try { localStorage.removeItem('vishwakarma_token'); } catch (_) { /* legacy token purge */ }
+  if (localStorage.getItem('vishwakarma_authed') === '1') return provisionAfterAuth(payload);
 
   const consented = await showConsentModal();
   if (!consented) {
@@ -1810,7 +1810,7 @@ async function handleLogin(e) {
   try {
   const res = await window.auth.signIn(email, password);
   if (res.token) {
-    localStorage.setItem('vishwakarma_token', res.token);
+    localStorage.setItem('vishwakarma_authed', '1');
     closeAuthModal();
     window.location.href = '/provision';
   } else {
@@ -1855,7 +1855,7 @@ async function handleRegister(e) {
       throw new Error(res.error);
     }
   } else {
-    if (res.token) localStorage.setItem('vishwakarma_token', res.token);
+    if (res.token) localStorage.setItem('vishwakarma_authed', '1');
     alert('Account created! Please check your email to verify, then sign in.');
     switchAuthMode('login');
   }
