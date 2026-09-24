@@ -470,6 +470,37 @@ async function verifyAuth(request, env) {
   } catch { return null; }
 }
 
+// Cookie-session twin of verifyAuth: resolves the browser's better-auth
+// session cookie to a user (udhyam pattern). Powers admin visibility +
+// session-based data access for logged-in admins.
+async function verifyCookieSession(request, env) {
+  const cookie = request.headers.get('Cookie') || '';
+  const m = cookie.match(/better-auth\.session_token=([^;]+)/);
+  if (!m) return null;
+  try {
+    const res = await fetch(`${betterAuthUrl(env)}/session`, {
+      headers: { Cookie: `better-auth.session_token=${m[1]}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const user = data?.user || data?.data?.user || null;
+    if (!user) return null;
+    if (user.app && user.app !== APP_NAME) return null;
+    return { id: user.id, email: user.email, name: user.name };
+  } catch { return null; }
+}
+
+function adminEmails(env) {
+  return (env.ADMIN_EMAIL || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+}
+
+async function sessionIsAdmin(request, env) {
+  const allow = adminEmails(env);
+  if (!allow.length) return false;
+  const me = await verifyCookieSession(request, env);
+  return !!me?.email && allow.includes(me.email.toLowerCase());
+}
+
 const BETTER_AUTH_FALLBACK = 'https://api.vayalabs.in';
 function betterAuthUrl(env) {
   // Production uses the env BETTER_AUTH_URL secret; the fallback below is
@@ -827,7 +858,7 @@ export default {
       return false;
     };
 
-    const canAccess = async (req) => (await isAdmin(req)) || isOwner(req);
+    const canAccess = async (req) => (await isAdmin(req)) || isOwner(req) || (await sessionIsAdmin(req, env));
 
     // Portal token for THIS client, or admin/owner. Used by /logs and /history.
     const clientCanAccess = async (req, url, clientId) => {
@@ -883,6 +914,13 @@ export default {
        }
        if (method === 'GET' && path === '/api/auth/session') {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
+       }
+
+       // ── Admin visibility check (udhyam-style gate): session email must be
+       // in ADMIN_EMAIL. Used by the console to hide itself from non-admins;
+       // data routes stay independently gated by canAccess below.
+       if (method === 'GET' && path === '/api/auth/check-admin') {
+         return j({ is_admin: await sessionIsAdmin(request, env) });
        }
 
        // ── DPDP Compliance API ────────────────────────────────────────────
