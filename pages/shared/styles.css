@@ -117,6 +117,8 @@ input, select, textarea, button { font-family: var(--sans); }
 }
 .sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
 .logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+.logo-mark { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; object-fit: cover; }
+.logo .logo-mark.auth-mark { display: block; margin: 0 auto 12px; }
 .sidebar-nav { padding: 10px 8px; flex: 1; overflow-y: auto; }
 .nav-section { margin-bottom: 20px; }
 .nav-label { font-size: 11px; font-weight: 500; color: var(--ink4); letter-spacing: .04em; text-transform: uppercase; padding: 0 8px; margin-bottom: 4px; }
