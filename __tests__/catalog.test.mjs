@@ -274,7 +274,24 @@ describe('script provider', () => {
   it('locks the env file down before writing the secrets into it', () => {
     const script = buildStartup('n8n-selfhosted', 'echo hi', 'A=1');
     assert.ok(script.indexOf('umask 077') < script.indexOf('PROVISION_ENV_EOF'));
-    assert.ok(script.includes('chmod 600 /tmp/.env.provision'));
+    assert.ok(script.includes('chmod 600 "$ENV_SRC"'));
+  });
+
+  it('tells the artifact where the env landed instead of assuming', () => {
+    // Regression: the engine wrote /tmp/.env.provision while the bootstrap
+    // defaulted to /tmp/.env.gcp, so every VM would have died on its missing-env
+    // check. The engine exports ENV_SRC, so the artifact needs no knowledge of
+    // the path and the two can never drift apart again.
+    const script = buildStartup('n8n-selfhosted', 'echo hi', 'A=1');
+    const exported = /export ENV_SRC=(\S+)/.exec(script);
+    assert.ok(exported, 'ENV_SRC must be exported for the artifact');
+    assert.ok(script.includes(`cat > "$ENV_SRC" <<`), 'the env must be written to the exported path');
+  });
+
+  it('the n8n bootstrap honours the ENV_SRC the engine exports', () => {
+    const bootstrap = readFileSync(join(ROOT, 'services/n8n-selfhosted/bootstrap.sh'), 'utf8');
+    assert.match(bootstrap, /ENV_SRC="\$\{ENV_SRC:-/,
+      'bootstrap must read ENV_SRC, otherwise the engine cannot place the env file');
   });
 
   it('rejects an env line that is not KEY=value', () => {
