@@ -6,7 +6,7 @@
 // capabilities the engine already implements, which is what makes separate repos
 // safe rather than remote-code-execution-by-config.
 
-export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'oci-vm', 'firewall', 'script'];
+export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'script'];
 export const INPUT_TYPES = [
   'text', 'textarea', 'email', 'number', 'select', 'secret', 'consent',
 ];
@@ -94,7 +94,55 @@ export function validateManifest(m) {
     e.push('auto_approvable: requires requires.free_tier_only — zero price must be backed by zero provider cost');
   }
 
+  if ((r.providers || []).some((p) => p.endsWith('-vm'))) validateProvision(m, e);
+
   return { ok: e.length === 0, errors: e };
+}
+
+// A VM service must say how to build the VM, in data. The provider stays generic
+// so one implementation serves every service instead of gaining a service branch.
+function validateProvision(m, e) {
+  const p = m.provision;
+  const keys = new Set((m.inputs || []).map((i) => i.key));
+  if (!p) { e.push('provision: a -vm service must declare how to build the resource'); return; }
+  if (!IMPLEMENTED_PROVIDERS.includes(p.provider)) {
+    e.push(`provision.provider: ${p.provider} is not implemented`);
+  }
+  for (const field of ['machine_type', 'image']) {
+    if (!p[field]) e.push(`provision.${field}: required`);
+  }
+  for (const [field, label] of [['zone_key', 'zone'], ['ssh_key', 'SSH public key']]) {
+    if (!p[field]) e.push(`provision.${field}: required`);
+    else if (!keys.has(p[field])) e.push(`provision.${field}: "${p[field]}" is not a declared input`);
+  }
+  if (!(p.network_tags || []).length) e.push('provision.network_tags: the firewall rule targets these');
+  if (!(p.ports || []).length) e.push('provision.ports: the firewall rule opens these');
+  if (p.http_port && !(p.ports || []).includes(p.http_port)) {
+    e.push('provision.http_port: must be one of provision.ports, or the health check is firewalled off');
+  }
+  if (!p.health_path) e.push('provision.health_path: the readiness gate, e.g. /healthz');
+
+  const byKey = new Map((m.inputs || []).map((i) => [i.key, i]));
+  for (const key of Object.keys(p.secret_env || {})) {
+    const input = byKey.get(key);
+    if (!input) e.push(`provision.secret_env.${key}: not a declared input`);
+    else if (input.type !== 'secret') e.push(`provision.secret_env.${key}: must be type=secret`);
+    else if (input.wipe_after !== 'provision_success') {
+      e.push(`provision.secret_env.${key}: must be wipe_after=provision_success — a secret baked into a disk that outlives the order record needs a destruction rule`);
+    }
+  }
+}
+
+/**
+ * The readiness check the engine runs after provisioning, derived from the
+ * manifest so the port is stated once rather than in both provision and verify.
+ */
+export function healthCheck(manifest) {
+  return {
+    type: 'http',
+    url: `http://{host}:${manifest.provision.http_port}${manifest.provision.health_path}`,
+    expect: 200,
+  };
 }
 
 // Promo is honoured only while unexpired. Past the date the line reverts to list

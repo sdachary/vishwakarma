@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 import { buildManifests, emit } from '../engine/build.mjs';
 import { MANIFESTS } from '../engine/manifests.generated.mjs';
-import { quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
+import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
+import { buildFirewallBody, buildInstanceBody } from '../engine/providers/gcp-vm.mjs';
+import { IDS } from '../engine/providers/index.mjs';
+import { healthCheck, IMPLEMENTED_PROVIDERS, quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const n8n = MANIFESTS.find((m) => m.id === 'n8n-selfhosted');
@@ -178,6 +181,117 @@ describe('terms integrity across a price change', () => {
   it('cannot be mutated after the fact', () => {
     const snap = termsSnapshot([n8n], { now: NOW });
     assert.throws(() => { 'use strict'; snap.one_time_total = 0; }, TypeError);
+  });
+});
+
+describe('provider boundary', () => {
+  it('the registry and the contract agree on what exists', () => {
+    // Guards the drift that would let a service declare a provider the engine
+    // has no implementation for — the schema enum a service author codes against
+    // is only trustworthy while this holds.
+    assert.deepStrictEqual([...IDS].sort(), [...IMPLEMENTED_PROVIDERS].sort());
+  });
+
+  it('rejects a zone_key that is not a declared input', () => {
+    const p = { ...n8n.provision, zone_key: 'datacentre' };
+    const r = validateManifest({ ...n8n, provision: p });
+    assert.ok(r.errors.some((e) => /provision.zone_key: "datacentre" is not a declared input/.test(e)));
+  });
+
+  it('rejects a health check on a port the firewall does not open', () => {
+    const p = { ...n8n.provision, http_port: 8080 };
+    const r = validateManifest({ ...n8n, provision: p });
+    assert.ok(r.errors.some((e) => /must be one of provision.ports/.test(e)));
+  });
+
+  it('refuses to bake a secret into the VM without a destruction rule', () => {
+    const inputs = n8n.inputs.map((i) => (i.key === 'ghToken' ? { ...i, wipe_after: 'never' } : i));
+    const r = validateManifest({ ...n8n, inputs });
+    assert.ok(r.errors.some((e) => /wipe_after=provision_success/.test(e)));
+  });
+
+  it('requires a -vm service to declare provision at all', () => {
+    const m = { ...n8n };
+    delete m.provision;
+    assert.ok(validateManifest(m).errors.some((e) => /provision: a -vm service/.test(e)));
+  });
+
+  it('derives the readiness check from provision instead of a second copy', () => {
+    assert.deepStrictEqual(healthCheck(n8n), {
+      type: 'http', url: 'http://{host}:5678/healthz', expect: 200,
+    });
+  });
+});
+
+describe('gcp-vm provider', () => {
+  const spec = {
+    project: 'asha-n8n-prod', zone: 'us-central1-a', name: 'n8n-abc123',
+    serviceId: 'n8n-selfhosted', pubkey: 'ssh-ed25519 AAAA...', startup: '#!/bin/bash\ntrue\n',
+  };
+
+  it('builds the instance from manifest data, not hardcoded n8n values', () => {
+    const body = buildInstanceBody(n8n.provision, spec);
+    assert.strictEqual(body.machineType, 'zones/us-central1-a/machineTypes/e2-micro');
+    assert.deepStrictEqual(body.tags.items, ['n8n-selfhosted']);
+    assert.deepStrictEqual(body.labels, {
+      'managed-by': 'vishwakarma', service: 'n8n-selfhosted',
+    });
+    assert.match(body.metadata.items[1].value, /^n8n:ssh-ed25519/);
+    assert.strictEqual(body.disks[0].initializeParams.diskSizeGb, '30');
+  });
+
+  it('opens exactly the declared ports in the firewall rule', () => {
+    // A provider that hardcoded 5678 would silently open — or fail to open — the
+    // wrong port for every service that is not n8n.
+    assert.deepStrictEqual(buildFirewallBody(n8n.provision), {
+      name: 'allow-n8n-selfhosted',
+      network: 'global/networks/default',
+      direction: 'INGRESS',
+      targetTags: ['n8n-selfhosted'],
+      allowed: [{ IPProtocol: 'tcp', ports: ['5678'] }],
+    });
+  });
+
+  it('would serve a different service unchanged, given its own provision block', () => {
+    // The point of the manifest boundary: a second VM service needs data, not code.
+    const other = {
+      ...n8n.provision,
+      machine_type: 'e2-small', network_tags: ['other-svc'], ports: [80, 443],
+      http_port: 443, health_path: '/readyz', ssh_user: 'app', disk_gb: 20,
+    };
+    const body = buildInstanceBody(other, { ...spec, zone: 'us-east1-b' });
+    assert.strictEqual(body.machineType, 'zones/us-east1-b/machineTypes/e2-small');
+    assert.deepStrictEqual(body.tags.items, ['other-svc']);
+    assert.match(body.metadata.items[1].value, /^app:ssh-ed25519/);
+    assert.deepStrictEqual(buildFirewallBody(other).allowed, [
+      { IPProtocol: 'tcp', ports: ['80'] },
+      { IPProtocol: 'tcp', ports: ['443'] },
+    ]);
+  });
+});
+
+describe('script provider', () => {
+  it('locks the env file down before writing the secrets into it', () => {
+    const script = buildStartup('n8n-selfhosted', 'echo hi', 'A=1');
+    assert.ok(script.indexOf('umask 077') < script.indexOf('PROVISION_ENV_EOF'));
+    assert.ok(script.includes('chmod 600 /tmp/.env.provision'));
+  });
+
+  it('rejects an env line that is not KEY=value', () => {
+    assert.throws(() => buildStartup('s', 'x', 'rm -rf /'), /KEY=value/);
+  });
+
+  it('injects only secrets the manifest promised to destroy', () => {
+    const values = { ghToken: 'github_pat_' + 'b'.repeat(40) };
+    assert.strictEqual(buildEnv(n8n, values), 'GITHUB_TOKEN=' + values.ghToken);
+  });
+
+  it('refuses to inject a secret with no destruction rule', () => {
+    const manifest = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'ghToken' ? { ...i, wipe_after: 'never' } : i)),
+    };
+    assert.throws(() => buildEnv(manifest, { ghToken: 'x' }), /wipe_after=provision_success/);
   });
 });
 

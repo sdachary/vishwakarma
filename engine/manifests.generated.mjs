@@ -75,7 +75,6 @@ export const MANIFESTS = [
     "requires": {
       "providers": [
         "gcp-vm",
-        "firewall",
         "script"
       ],
       "free_tier_only": true,
@@ -86,15 +85,28 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": true,
+    "provision": {
+      "provider": "gcp-vm",
+      "machine_type": "e2-micro",
+      "image": "projects/ubuntu-os-cloud/global/images/family/ubuntu-2404-lts",
+      "disk_gb": 30,
+      "zone_key": "zone",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "n8n",
+      "secret_env": {
+        "ghToken": "GITHUB_TOKEN"
+      },
+      "ports": [
+        5678
+      ],
+      "network_tags": [
+        "n8n-selfhosted"
+      ],
+      "http_port": 5678,
+      "health_path": "/healthz"
+    },
     "artifacts": {
       "bootstrap": "bootstrap.sh"
-    },
-    "verify": [
-      {
-        "type": "http",
-        "url": "http://{host}:5678/healthz",
-        "expect": 200
-      }
-    ]
+    }
   }
 ];
