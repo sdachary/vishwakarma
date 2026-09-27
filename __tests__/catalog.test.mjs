@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { buildManifests, emit } from '../engine/build.mjs';
 import { MANIFESTS } from '../engine/manifests.generated.mjs';
-import { quote, validateInputs, validateManifest } from '../engine/catalog.mjs';
+import { quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const n8n = MANIFESTS.find((m) => m.id === 'n8n-selfhosted');
@@ -133,6 +133,51 @@ describe('approval gate', () => {
       auto_approvable: false,
     };
     assert.strictEqual(quote([promo, costly], { now: NOW }).autoApprovable, false);
+  });
+});
+
+describe('terms integrity across a price change', () => {
+  // The scenario that matters: a service that was free becomes paid. The order
+  // placed last week must not be re-priced this week.
+  const wasFree = withPricing(n8n, { one_time: 0, recurring: 0, recurring_cadence: null });
+  const nowPaid = { ...wasFree, pricing: { one_time: 299900, recurring: 0 } };
+
+  it('binds an order to the price it was quoted at', () => {
+    const snap = termsSnapshot([wasFree], { now: NOW });
+    assert.strictEqual(snap.one_time_total, 0);
+    assert.strictEqual(snap.auto_approvable, true);
+  });
+
+  it('detects the drift and refuses to silently re-price', () => {
+    const snap = termsSnapshot([wasFree], { now: NOW });
+    const r = reconcile(snap, [nowPaid], { now: NOW });
+    assert.strictEqual(r.action, 'requote');
+    assert.deepStrictEqual(r.drift, [{ kind: 'one_time', quoted: 0, current: 299900 }]);
+  });
+
+  it('lets an unchanged order through', () => {
+    const snap = termsSnapshot([n8n], { now: NOW });
+    assert.strictEqual(reconcile(snap, [n8n], { now: NOW }).action, 'proceed');
+  });
+
+  it('flags a recurring price change as well as a one-time change', () => {
+    const snap = termsSnapshot([n8n], { now: NOW });
+    const dearer = withPricing(n8n, { recurring: 350000 });
+    const r = reconcile(snap, [dearer], { now: NOW, recurring: { 'n8n-selfhosted': true } });
+    assert.ok(r.drift.some((d) => d.kind === 'recurring' && d.current === 350000));
+  });
+
+  it('retains the keys it collected but never the values', () => {
+    const snap = termsSnapshot([n8n], { now: NOW });
+    assert.ok(snap.inputs.some((i) => i.key === 'ghToken' && i.type === 'secret'));
+    const serialised = JSON.stringify(snap);
+    assert.ok(!serialised.includes(VALID.ghToken));
+    assert.ok(!serialised.includes(VALID.sshPubkey));
+  });
+
+  it('cannot be mutated after the fact', () => {
+    const snap = termsSnapshot([n8n], { now: NOW });
+    assert.throws(() => { 'use strict'; snap.one_time_total = 0; }, TypeError);
   });
 });
 

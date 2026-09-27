@@ -164,6 +164,51 @@ export function quote(manifests, opts = {}) {
 }
 
 /**
+ * Bind an order to the terms it was quoted under.
+ *
+ * Prices and limits change — a service that was free becomes paid, a free-tier
+ * quota is tightened. If the engine re-reads the registry at approve time, the
+ * customer is charged a price they never saw. So the quote is snapshotted onto the
+ * order and nothing is ever re-priced silently.
+ *
+ * Deliberately records input KEYS, never values: the snapshot is retained after
+ * provisioning long after every secret has been wiped.
+ */
+export function termsSnapshot(manifests, opts = {}) {
+  const cart = quote(manifests, opts);
+  return Object.freeze({
+    contract: 1,
+    quoted_at: new Date(opts.now ?? Date.now()).toISOString(),
+    lines: Object.freeze(cart.lines.map((l) => Object.freeze({ ...l }))),
+    one_time_total: cart.oneTime,
+    recurring_total: cart.recurring,
+    auto_approvable: cart.autoApprovable,
+    inputs: Object.freeze(
+      cart.inputs.map((i) => Object.freeze({ key: i.key, type: i.type, required: !!i.required })),
+    ),
+  });
+}
+
+/**
+ * Compare a stored quote against the registry as it stands now.
+ *
+ * `requote` is the only safe answer to a price change. Honouring the old price
+ * forever is a liability; silently charging the new one is a bait-and-switch.
+ * The customer re-confirms, and the new terms are snapshotted in turn.
+ */
+export function reconcile(snapshot, manifests, opts = {}) {
+  const cart = quote(manifests, opts);
+  const drift = [];
+  if (cart.oneTime !== snapshot.one_time_total) {
+    drift.push({ kind: 'one_time', quoted: snapshot.one_time_total, current: cart.oneTime });
+  }
+  if (cart.recurring !== snapshot.recurring_total) {
+    drift.push({ kind: 'recurring', quoted: snapshot.recurring_total, current: cart.recurring });
+  }
+  return { drift, action: drift.length ? 'requote' : 'proceed' };
+}
+
+/**
  * Server-side input validation, driven entirely by the manifest. Includes the
  * free-tier region gate: a service declaring allowed_regions cannot accept a
  * value that would land the customer outside them and onto a bill.
