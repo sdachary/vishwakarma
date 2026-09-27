@@ -182,6 +182,10 @@
           "default": false,
           "description": "Provider cost is provably zero inside the allowlisted regions. This is the evidence that makes a zero-cart auto-approve safe."
         },
+        "offer": {
+          "type": "string",
+          "description": "Name of the entry in the provider-offer registry (../baldie) that proves free_tier_only — exactly as spelled there, e.g. \"Google Cloud free tier\". Required when auto_approvable is set: an assertion in this file cannot be checked, but a registry entry has a last_verified date that goes stale, and a stale offer silently returns the service to manual approval. Unknown or unverified names are a build error."
+        },
         "allowed_regions": {
           "type": "array",
           "items": {
@@ -192,7 +196,7 @@
     },
     "auto_approvable": {
       "type": "boolean",
-      "description": "Whether a zero-total order for this service may skip human approval. Requires requires.free_tier_only to be justified; the engine still demands it on EVERY line before auto-approving."
+      "description": "Whether a zero-total order for this service may skip human approval. Requires BOTH requires.free_tier_only and requires.offer, and the engine re-checks the offer's freshness on every quote — so a free tier that quietly ends costs you a human approval, never a surprise bill. Set false when the only evidence is your own assertion."
     },
     "artifacts": {
       "type": "object",

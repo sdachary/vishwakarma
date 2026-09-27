@@ -6,6 +6,8 @@
 // capabilities the engine already implements, which is what makes separate repos
 // safe rather than remote-code-execution-by-config.
 
+import { offerEvidence } from './offers.mjs';
+
 export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'script'];
 export const INPUT_TYPES = [
   'text', 'textarea', 'email', 'number', 'select', 'secret', 'consent',
@@ -35,7 +37,12 @@ const isInt = (v) => Number.isInteger(v);
 // The engine's enforced subset of service-manifest.schema.json. The schema is the
 // published contract for service authors (and what their own CI should check);
 // this is what the runtime actually guarantees.
-export function validateManifest(m) {
+//
+// `opts.offers` is the vendored provider-offer registry. Pass it and the engine
+// also checks that a service declaring an offer can actually point at one that is
+// still verified — so a typo or a dead free tier fails the build instead of
+// waiting for a zero-price order to skip a human on a false claim.
+export function validateManifest(m, opts = {}) {
   const e = [];
   if (!m || typeof m !== 'object') return { ok: false, errors: ['manifest: not an object'] };
 
@@ -92,6 +99,16 @@ export function validateManifest(m) {
   // structural form of "total == 0 is a billing fact, not a provisioning pass".
   if (m.auto_approvable && r.free_tier_only !== true) {
     e.push('auto_approvable: requires requires.free_tier_only — zero price must be backed by zero provider cost');
+  }
+  // free_tier_only is the author's own assertion, so it can rot in place. The
+  // offer name is the one thing that can go stale and be caught, so a service that
+  // skips humans has to say which registry offer is the evidence.
+  if (m.auto_approvable && !r.offer) {
+    e.push('auto_approvable: requires requires.offer — name the provider offer that backs the zero cost');
+  }
+  if (r.offer && opts.offers) {
+    const ev = offerEvidence(opts.offers, r.offer, opts.now ?? Date.now());
+    if (!ev.ok) e.push(`requires.offer: ${r.offer} — ${ev.reason}`);
   }
 
   if ((r.providers || []).some((p) => p.endsWith('-vm'))) validateProvision(m, e);
@@ -180,7 +197,7 @@ function mergeInputs(manifests) {
  * validateManifest — never a client-supplied price.
  */
 export function quote(manifests, opts = {}) {
-  const { contactPref = 'auto', recurring = {}, now = Date.now() } = opts;
+  const { contactPref = 'auto', recurring = {}, now = Date.now(), offers = [] } = opts;
 
   const lines = manifests.map((m) => {
     const takeRecurring = recurring[m.id] ?? !(m.pricing.recurring_optional !== false);
@@ -202,11 +219,15 @@ export function quote(manifests, opts = {}) {
 
   // Auto-approval needs ALL of: a zero one-time total, every line opted in, every
   // line provably free at the provider, and no request for a human conversation.
+  // The provider claim is re-checked HERE, not only at build time, because an offer
+  // can go stale between deploys. No offers passed means no evidence, so the answer
+  // is no — a caller that has not wired the registry yet gets manual approval.
   const autoApprovable =
     oneTime === 0 &&
     lines.length > 0 &&
     contactPref !== 'call' &&
-    manifests.every((m) => m.auto_approvable && m.requires.free_tier_only === true);
+    manifests.every((m) => m.auto_approvable && m.requires.free_tier_only === true &&
+      !!m.requires.offer && offerEvidence(offers, m.requires.offer, now).ok);
 
   return { lines, oneTime, recurring: recurringTotal, inputs, providers, autoApprovable, errors };
 }

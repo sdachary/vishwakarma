@@ -34,6 +34,22 @@ const VALID = {
   backupRepo: 'https://github.com/asharao/backup.git',
 };
 
+// The registry the engine is handed at quote time. Synthetic on purpose: the
+// committed snapshot moves when baldie refreshes, and a test that tracked it would
+// fail on a date rather than on a behaviour.
+const OFFERS = [{ name: 'Example Free Tier', status: 'live', last_verified: '2026-09-25' }];
+
+// A free service carrying the evidence an auto-approvable one now needs. n8n cannot
+// be this: we charge it a setup fee, and the only offer it would rely on (Google
+// Cloud free tier) has never been verified against Google.
+const free = (patch = {}) => ({
+  ...n8n,
+  id: 'free-thing',
+  auto_approvable: true,
+  requires: { ...n8n.requires, offer: 'Example Free Tier' },
+  ...patch,
+});
+
 describe('contract', () => {
   it('the shipped n8n manifest satisfies the engine contract', () => {
     assert.deepStrictEqual(validateManifest(n8n), { ok: true, errors: [] });
@@ -45,10 +61,7 @@ describe('contract', () => {
   });
 
   it('will not let auto_approvable stand without free_tier_only evidence', () => {
-    const r = validateManifest({
-      ...n8n,
-      requires: { ...n8n.requires, free_tier_only: false },
-    });
+    const r = validateManifest(free({ requires: { ...n8n.requires, free_tier_only: false } }));
     assert.ok(r.errors.some((e) => /free_tier_only/.test(e)));
   });
 
@@ -108,52 +121,106 @@ describe('cart', () => {
 });
 
 describe('approval gate', () => {
-  const promo = withPricing(n8n, { promo: { one_time: 0, expires_at: '2026-12-31' } });
+  // A zero cart of a free service: list price plus an unexpired zero promo, which is
+  // how a launch offer reaches a real customer.
+  const atZero = (patch = {}) =>
+    free({ pricing: { ...n8n.pricing, promo: { one_time: 0, expires_at: '2026-12-31' } }, ...patch });
 
-  it('auto-approves a zero cart of promo lines', () => {
-    assert.strictEqual(quote([promo], { now: NOW }).autoApprovable, true);
+  it('auto-approves a zero cart of promo lines backed by a fresh offer', () => {
+    assert.strictEqual(quote([atZero()], { now: NOW, offers: OFFERS }).autoApprovable, true);
+  });
+
+  it('will not skip a human on a free tier the author merely asserted', () => {
+    // n8n is exactly this shape: free_tier_only, no offer evidence. It must not
+    // auto-approve even at a zero total, because nothing is checking the claim.
+    assert.strictEqual(quote([atZero({ requires: { ...n8n.requires } })],
+      { now: NOW, offers: OFFERS }).autoApprovable, false);
+  });
+
+  it('refuses to skip a human when the caller wired no registry in', () => {
+    // Fail closed. A deploy that forgets to pass offers loses automation, not safety.
+    assert.strictEqual(quote([atZero()], { now: NOW }).autoApprovable, false);
+  });
+
+  it('refuses to skip a human on a stale offer, however confident the manifest is', () => {
+    const stale = [{ name: 'Example Free Tier', status: 'live', last_verified: '2026-06-01' }];
+    assert.strictEqual(quote([atZero()], { now: NOW, offers: stale }).autoApprovable, false);
+  });
+
+  it('refuses to skip a human on an offer that was never verified', () => {
+    const unverified = [{ name: 'Example Free Tier', status: 'live' }];
+    assert.strictEqual(quote([atZero()], { now: NOW, offers: unverified }).autoApprovable, false);
+  });
+
+  it('refuses to skip a human on a flagged offer', () => {
+    const flagged = [{ name: 'Example Free Tier', status: 'flagged', last_verified: '2026-09-26' }];
+    assert.strictEqual(quote([atZero()], { now: NOW, offers: flagged }).autoApprovable, false);
+  });
+
+  it('refuses to skip a human on an offer name that is not in the registry', () => {
+    assert.strictEqual(quote([atZero({ requires: { ...n8n.requires, offer: 'Google Cloud' } })],
+      { now: NOW, offers: OFFERS }).autoApprovable, false);
+  });
+
+  it('fails the build on a service whose offer does not exist', () => {
+    const r = validateManifest(free({ requires: { ...n8n.requires, offer: 'Google Cloud' } }),
+      { offers: OFFERS, now: NOW });
+    assert.ok(r.errors.some((e) => /requires.offer: Google Cloud/.test(e)));
+  });
+
+  it('will not let auto_approvable stand without a named offer', () => {
+    const r = validateManifest(free({ requires: { ...n8n.requires } }));
+    assert.ok(r.errors.some((e) => /auto_approvable: requires requires.offer/.test(e)));
+  });
+
+  it('accepts a service that names an offer the registry can back', () => {
+    const r = validateManifest(free(), { offers: OFFERS, now: NOW });
+    assert.deepStrictEqual(r.errors, []);
   });
 
   it('stops auto-approving once the promo expires', () => {
     const later = Date.parse('2027-01-05T00:00:00Z');
-    const cart = quote([promo], { now: later });
+    const cart = quote([atZero()], { now: later, offers: OFFERS });
     assert.strictEqual(cart.oneTime, 599900);
     assert.strictEqual(cart.autoApprovable, false);
   });
 
   it('does not auto-approve a cart that costs money', () => {
-    assert.strictEqual(quote([n8n], { now: NOW }).autoApprovable, false);
+    assert.strictEqual(quote([n8n], { now: NOW, offers: OFFERS }).autoApprovable, false);
   });
 
   it('does not auto-approve when the customer asked to talk to a human', () => {
-    assert.strictEqual(quote([promo], { now: NOW, contactPref: 'call' }).autoApprovable, false);
+    assert.strictEqual(quote([atZero()], { now: NOW, offers: OFFERS, contactPref: 'call' }).autoApprovable, false);
   });
 
   it('does not auto-approve a zero cart that includes a paid-for-resource service', () => {
-    const costly = {
-      ...withPricing(n8n, { promo: { one_time: 0, expires_at: '2026-12-31' } }),
-      id: 'costly',
-      auto_approvable: false,
-    };
-    assert.strictEqual(quote([promo, costly], { now: NOW }).autoApprovable, false);
+    const costly = free({ id: 'costly', auto_approvable: false });
+    assert.strictEqual(quote([atZero(), costly], { now: NOW, offers: OFFERS }).autoApprovable, false);
   });
 });
 
 describe('terms integrity across a price change', () => {
   // The scenario that matters: a service that was free becomes paid. The order
   // placed last week must not be re-priced this week.
-  const wasFree = withPricing(n8n, { one_time: 0, recurring: 0, recurring_cadence: null });
+  const wasFree = {
+    ...n8n,
+    id: 'free-thing',
+    auto_approvable: true,
+    requires: { ...n8n.requires, offer: 'Example Free Tier' },
+    pricing: { currency: 'INR', one_time: 0, recurring: 0, recurring_cadence: null },
+  };
   const nowPaid = { ...wasFree, pricing: { one_time: 299900, recurring: 0 } };
+  const OPTS = { now: NOW, offers: [{ name: 'Example Free Tier', status: 'live', last_verified: '2026-09-25' }] };
 
   it('binds an order to the price it was quoted at', () => {
-    const snap = termsSnapshot([wasFree], { now: NOW });
+    const snap = termsSnapshot([wasFree], OPTS);
     assert.strictEqual(snap.one_time_total, 0);
     assert.strictEqual(snap.auto_approvable, true);
   });
 
   it('detects the drift and refuses to silently re-price', () => {
-    const snap = termsSnapshot([wasFree], { now: NOW });
-    const r = reconcile(snap, [nowPaid], { now: NOW });
+    const snap = termsSnapshot([wasFree], OPTS);
+    const r = reconcile(snap, [nowPaid], OPTS);
     assert.strictEqual(r.action, 'requote');
     assert.deepStrictEqual(r.drift, [{ kind: 'one_time', quoted: 0, current: 299900 }]);
   });

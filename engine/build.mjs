@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateManifest } from './catalog.mjs';
+import { OFFERS } from './offers.generated.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'engine', 'manifests.generated.mjs');
@@ -35,7 +36,9 @@ export function buildManifests(root = ROOT) {
     if (manifest.id !== entry.name) {
       errors.push(`${entry.name}: id "${manifest.id}" must match its directory name`);
     }
-    const result = validateManifest(manifest);
+    // The offers registry goes in so a manifest cannot claim a free tier backed by
+    // an offer that was never in the registry, or has since gone stale.
+    const result = validateManifest(manifest, { offers: OFFERS });
     if (!result.ok) errors.push(...result.errors.map((e) => `${entry.name}: ${e}`));
     manifests.push(manifest);
   }

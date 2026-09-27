@@ -84,7 +84,7 @@ export const MANIFESTS = [
         "us-central1"
       ]
     },
-    "auto_approvable": true,
+    "auto_approvable": false,
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",

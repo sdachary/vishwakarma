@@ -76,7 +76,7 @@
     "allowed_regions": ["us-east1", "us-west1", "us-central1"]
   },
 
-  "auto_approvable": true,
+  "auto_approvable": false,
 
   "provision": {
     "provider": "gcp-vm",
