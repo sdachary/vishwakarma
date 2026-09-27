@@ -1,0 +1,209 @@
+// Pure catalog logic. No fs, no Worker globals — so __tests__/catalog.test.mjs
+// exercises the exact code the Worker runs.
+//
+// The engine executes DATA, never service-repo code. A service is a manifest; the
+// engine owns a fixed provider set. So a service can only be composed from
+// capabilities the engine already implements, which is what makes separate repos
+// safe rather than remote-code-execution-by-config.
+
+export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'oci-vm', 'firewall', 'script'];
+export const INPUT_TYPES = [
+  'text', 'textarea', 'email', 'number', 'select', 'secret', 'consent',
+];
+
+// Order-level inputs live here, once, so a field shared by several services is
+// collected exactly once and a service cannot weaken it.
+export const ORDER_INPUTS = [
+  { key: 'name', type: 'text', label: 'Your name', required: true },
+  { key: 'email', type: 'email', label: 'Email', required: true,
+    pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$' },
+  { key: 'paymentRef', type: 'text', label: 'UPI / bank reference',
+    hint: 'UTR or transaction id, so we can match your payment.',
+    required: true, pattern: '^[\\s\\S]{4,80}$' },
+  { key: 'contactPref', type: 'select', label: 'Contact preference',
+    options: ['auto', 'call'], required: true, default: 'auto' },
+  { key: 'notes', type: 'textarea', label: 'Notes', required: false },
+  // DPDP: the order record itself must carry proof consent was given, so this is
+  // enforced server-side. A client-side checkbox we trust would be theatre.
+  { key: 'consent', type: 'consent', label: 'Privacy consent', required: true },
+];
+
+const ZONE = /^([a-z]+-[a-z]+\d+)-[a-z]$/;
+
+const isInt = (v) => Number.isInteger(v);
+
+// The engine's enforced subset of service-manifest.schema.json. The schema is the
+// published contract for service authors (and what their own CI should check);
+// this is what the runtime actually guarantees.
+export function validateManifest(m) {
+  const e = [];
+  if (!m || typeof m !== 'object') return { ok: false, errors: ['manifest: not an object'] };
+
+  for (const k of ['id', 'contract', 'title', 'pricing', 'inputs', 'requires']) {
+    if (m[k] === undefined) e.push(`${k}: missing`);
+  }
+  if (e.length) return { ok: false, errors: e };
+
+  if (!/^[a-z][a-z0-9-]{2,39}$/.test(m.id)) e.push('id: must be a lowercase slug');
+  if (m.contract !== 1) e.push(`contract: engine implements 1, got ${m.contract}`);
+
+  const p = m.pricing;
+  if (p.currency !== 'INR') e.push('pricing.currency: must be INR');
+  if (!isInt(p.one_time) || p.one_time < 0) e.push('pricing.one_time: integer paise, >= 0');
+  if (p.recurring !== undefined && (!isInt(p.recurring) || p.recurring < 0)) {
+    e.push('pricing.recurring: integer paise, >= 0');
+  }
+  if (p.recurring && !p.recurring_cadence) e.push('pricing.recurring_cadence: required when recurring');
+  if (p.promo && !/^\d{4}-\d{2}-\d{2}$/.test(p.promo.expires_at || '')) {
+    e.push('pricing.promo.expires_at: YYYY-MM-DD, so an expired promo reverts to list price');
+  }
+
+  const seen = new Set();
+  for (const i of m.inputs || []) {
+    if (!i.key || !i.type || !i.label) { e.push('inputs[]: key, type and label are required'); continue; }
+    if (!INPUT_TYPES.includes(i.type)) e.push(`inputs.${i.key}.type: ${i.type} not supported`);
+    if (seen.has(i.key)) e.push(`inputs.${i.key}: declared twice in one manifest`);
+    seen.add(i.key);
+    if (i.type === 'select' && !(i.options || []).length) {
+      e.push(`inputs.${i.key}: select needs options`);
+    }
+    if (i.pattern) {
+      try { new RegExp(i.pattern); } catch { e.push(`inputs.${i.key}.pattern: invalid regex`); }
+    }
+    // A secret with no destruction rule would sit in the order record forever.
+    if (i.type === 'secret' && !i.wipe_after) {
+      e.push(`inputs.${i.key}: secret needs wipe_after (provision_success | never)`);
+    }
+  }
+
+  const r = m.requires || {};
+  if (!(r.providers || []).length) e.push('requires.providers: at least one');
+  for (const p of r.providers || []) {
+    if (!IMPLEMENTED_PROVIDERS.includes(p)) {
+      e.push(`requires.providers: ${p} is not implemented by the engine`);
+    }
+  }
+  if (r.allowed_regions && !r.allowed_regions.length) e.push('requires.allowed_regions: empty');
+  if (r.allowed_regions && r.allowed_regions.some((x) => !/^[a-z]+-[a-z]+\d+$/.test(x))) {
+    e.push('requires.allowed_regions: e.g. us-central1 (region, not zone)');
+  }
+
+  // The dangerous flag cannot be set without the evidence flag. This is the
+  // structural form of "total == 0 is a billing fact, not a provisioning pass".
+  if (m.auto_approvable && r.free_tier_only !== true) {
+    e.push('auto_approvable: requires requires.free_tier_only — zero price must be backed by zero provider cost');
+  }
+
+  return { ok: e.length === 0, errors: e };
+}
+
+// Promo is honoured only while unexpired. Past the date the line reverts to list
+// price, which pushes the order to manual approval rather than silently free.
+function effectiveOneTime(m, now) {
+  const promo = m.pricing.promo;
+  if (!promo) return m.pricing.one_time;
+  const expires = Date.parse(`${promo.expires_at}T23:59:59Z`);
+  return Number.isNaN(expires) || now <= expires ? promo.one_time : m.pricing.one_time;
+}
+
+function mergeInputs(manifests) {
+  const byKey = new Map();
+  const put = (input) => {
+    const prev = byKey.get(input.key);
+    if (!prev) { byKey.set(input.key, { ...input }); return null; }
+    if (prev.type !== input.type) return `inputs.${input.key}: type conflict between services`;
+    return null;
+  };
+  const errors = [];
+  for (const i of ORDER_INPUTS) put(i);
+  for (const m of manifests) for (const i of m.inputs || []) {
+    const err = put(i);
+    if (err) errors.push(err);
+    else if (byKey.get(i.key)) {
+      // required is the OR of every service that needs the field
+      byKey.get(i.key).required = byKey.get(i.key).required || !!i.required;
+    }
+  }
+  return { inputs: [...byKey.values()], errors };
+}
+
+/**
+ * Build a cart. The caller supplies manifests that have already passed
+ * validateManifest — never a client-supplied price.
+ */
+export function quote(manifests, opts = {}) {
+  const { contactPref = 'auto', recurring = {}, now = Date.now() } = opts;
+
+  const lines = manifests.map((m) => {
+    const takeRecurring = recurring[m.id] ?? !(m.pricing.recurring_optional !== false);
+    return {
+      id: m.id,
+      title: m.title,
+      oneTime: effectiveOneTime(m, now),
+      recurring: takeRecurring ? (m.pricing.recurring || 0) : 0,
+      recurringCadence: m.pricing.recurring_cadence || null,
+      promo: m.pricing.promo ? m.pricing.promo.one_time === effectiveOneTime(m, now) : false,
+      providers: m.requires.providers,
+    };
+  });
+
+  const oneTime = lines.reduce((s, l) => s + l.oneTime, 0);
+  const recurringTotal = lines.reduce((s, l) => s + l.recurring, 0);
+  const { inputs, errors } = mergeInputs(manifests);
+  const providers = [...new Set(manifests.flatMap((m) => m.requires.providers))];
+
+  // Auto-approval needs ALL of: a zero one-time total, every line opted in, every
+  // line provably free at the provider, and no request for a human conversation.
+  const autoApprovable =
+    oneTime === 0 &&
+    lines.length > 0 &&
+    contactPref !== 'call' &&
+    manifests.every((m) => m.auto_approvable && m.requires.free_tier_only === true);
+
+  return { lines, oneTime, recurring: recurringTotal, inputs, providers, autoApprovable, errors };
+}
+
+/**
+ * Server-side input validation, driven entirely by the manifest. Includes the
+ * free-tier region gate: a service declaring allowed_regions cannot accept a
+ * value that would land the customer outside them and onto a bill.
+ */
+export function validateInputs(manifests, values = {}) {
+  const { inputs } = mergeInputs(manifests);
+  const errors = [];
+  const str = (k) => (typeof values[k] === 'string' ? values[k].trim() : '');
+
+  for (const i of inputs) {
+    if (i.type === 'consent') {
+      if (i.required && values.consent !== true) errors.push('consent: please accept the privacy notice');
+      continue;
+    }
+    const v = str(i.key);
+    if (!v) {
+      if (i.required) errors.push(`${i.key}: ${i.hint || 'required'}`);
+      continue;
+    }
+    if (i.pattern && !new RegExp(i.pattern).test(v)) errors.push(`${i.key}: ${i.hint || 'invalid format'}`);
+    if (i.type === 'select' && (i.options || []).length && !i.options.includes(v)) {
+      errors.push(`${i.key}: must be one of ${i.options.join(', ')}`);
+    }
+  }
+
+  // Free-tier region gate: a service declaring allowed_regions cannot accept a
+  // value that would place the customer outside them and onto a bill. This is
+  // the one non-recoverable mistake the platform can make, so it is enforced
+  // here rather than trusted to the provider.
+  for (const m of manifests) {
+    const allowed = m.requires.allowed_regions;
+    if (!allowed || !allowed.length) continue;
+    for (const [key, raw] of Object.entries(values)) {
+      if (typeof raw !== 'string') continue;
+      const match = raw.trim().match(ZONE);
+      if (match && !allowed.includes(match[1])) {
+        errors.push(`${key}: Always Free is only in ${allowed.join(', ')} — ${match[1]} would be billed`);
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}

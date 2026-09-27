@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vishwakarma.dev/contract/service-manifest.schema.json",
+  "title": "Vishwakarma service manifest",
+  "description": "Declarative contract for a service in the cart. A service ships DATA only. The engine never executes code from a service repo, so guardrails are structural: a service can only be composed from capabilities the engine already implements. Adding a service must never require engine code.",
+  "type": "object",
+  "required": ["id", "contract", "title", "pricing", "inputs", "requires", "auto_approvable"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{2,39}$",
+      "description": "Stable slug. Must match the containing directory name."
+    },
+    "contract": {
+      "type": "integer",
+      "enum": [1],
+      "description": "Manifest contract version. The engine refuses a version it does not implement rather than misreading it."
+    },
+    "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+    "blurb": { "type": "string", "maxLength": 200 },
+
+    "pricing": {
+      "type": "object",
+      "required": ["currency", "one_time"],
+      "additionalProperties": false,
+      "description": "Amounts in the currency's minor unit (paise for INR). Never floats.",
+      "properties": {
+        "currency": { "type": "string", "enum": ["INR"] },
+        "one_time": { "type": "integer", "minimum": 0 },
+        "recurring": { "type": "integer", "minimum": 0, "default": 0 },
+        "recurring_cadence": { "type": ["string", "null"], "enum": ["monthly", "quarterly", null] },
+        "recurring_optional": {
+          "type": "boolean",
+          "default": true,
+          "description": "When true the customer may decline the recurring line, turning the old 'plan' choice into a checkbox."
+        },
+        "promo": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "description": "A zero-price promotion. Expires: an expired promo reverts to list price and routes to manual approval.",
+          "properties": {
+            "one_time": { "type": "integer", "minimum": 0 },
+            "expires_at": { "type": "string", "format": "date" }
+          }
+        }
+      }
+    },
+
+    "inputs": {
+      "type": "array",
+      "description": "Service-SPECIFIC inputs only. Order-level inputs (email, payment_ref, consent, contact_pref) are defined once by the engine and merged in, so a shared field is never collected twice.",
+      "items": {
+        "type": "object",
+        "required": ["key", "type", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]{1,39}$" },
+          "type": {
+            "type": "string",
+            "enum": ["text", "textarea", "email", "number", "select", "secret", "consent"]
+          },
+          "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "hint": { "type": "string", "maxLength": 200 },
+          "required": { "type": "boolean", "default": false },
+          "options": { "type": "array", "items": { "type": "string" } },
+          "pattern": {
+            "type": "string",
+            "description": "Server-side validation regex. The engine enforces this, so a service cannot declare a field and then accept anything."
+          },
+          "wipe_after": {
+            "type": "string",
+            "enum": ["provision_success", "never"],
+            "description": "secret only. Engine encrypts the value at rest and destroys it from the order record once provisioning succeeds."
+          }
+        }
+      }
+    },
+
+    "requires": {
+      "type": "object",
+      "required": ["providers"],
+      "additionalProperties": false,
+      "description": "The engine's fixed provider set. A service cannot require a provider the engine does not implement.",
+      "properties": {
+        "providers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["gcp-vm", "oci-vm", "firewall", "script"] }
+        },
+        "free_tier_only": {
+          "type": "boolean",
+          "default": false,
+          "description": "Provider cost is provably zero inside the allowlisted regions. This is the evidence that makes a zero-cart auto-approve safe."
+        },
+        "allowed_regions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "auto_approvable": {
+      "type": "boolean",
+      "description": "Whether a zero-total order for this service may skip human approval. Requires requires.free_tier_only to be justified; the engine still demands it on EVERY line before auto-approving."
+    },
+
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Paths within the service directory. The engine fetches these and feeds them to a provider; it never imports them as code.",
+      "properties": {
+        "bootstrap": { "type": "string" }
+      }
+    },
+
+    "verify": {
+      "type": "array",
+      "description": "Health checks run after provisioning. Failing them marks the order failed rather than ready.",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "enum": ["http"] },
+          "url": { "type": "string" },
+          "expect": { "type": "integer" }
+        }
+      }
+    }
+  }
+}
