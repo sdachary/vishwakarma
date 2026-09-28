@@ -5,6 +5,15 @@
 //
 // GCP REST from a Worker: sign a service-account JWT with WebCrypto, no
 // googleapis SDK — nothing to install, nothing to keep updated.
+//
+// `sa` is always the CUSTOMER's service account (`{client_email, private_key}`),
+// authorised by them in their own project. There is deliberately no operator SA,
+// no shared project, and no GCP_SA_JSON anywhere in this engine — a single
+// operator credential across customers is the model this replaced.
+// Nothing supplies `sa` yet: the n8n manifest takes the customer's project ID and
+// PAT but no service-account input, and no production caller invokes
+// createInstance. P1 wires the credential in; until then these exports are
+// exercised only by tests. Do not "fix" this by reading an SA from env.
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/compute';
