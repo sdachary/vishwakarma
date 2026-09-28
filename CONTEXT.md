@@ -74,6 +74,8 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 
 Significant decisions and changes from past sessions:
 
+- 2026-09-27: **Payment gate restored (`a8c3675`)** — `POST /api/provision` fired `triggerGitHubAction('provision-client')` on the request (GitHub Actions → Terraform → real OCI VMs in the customer's tenancy) with no payment check and no approval route anywhere in the worker. Orders are now held as `pending_approval`; the new admin-guarded `POST /api/provision/approve` is the only thing that starts a build and refuses anything not held, so a double-click cannot run Terraform twice. `paymentRef` is optional at request time (the customer is requesting, not paying) and the admin records the matched reference at approval. Invariant locked by `__tests__/payment-gate.test.mjs`. Interim gate only — P1's order/payment state machine supersedes it.
+
 - 2026-09-06: **`/api/auth` canonicalized (6715c86)** — shared Better-Auth proxy standardized on `/api/auth` for all apps (was `/auth/v2`). Docs sweep: removed stale monorepo-era docs (platform/, FEATURES, CHECKPOINT, credential-portal/SSH-retrieval).
 - 2026-09-03: **Email via shared mail-relay (8e124a5)** — Resend dropped; mail sent through oradb mail-relay (Gmail SMTP).
 - 2026-08-12: **CF deployment cleanup fixed (355edc8)** — `cloudflare-cleanup.yml` DELETE on aliased deployments failed ("cannot delete an aliased deployment without `?force=true`"). Appended `?force=true` to the delete URL; verified live. Daily 1AM cron now purges old deployments correctly.
