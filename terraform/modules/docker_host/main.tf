@@ -218,40 +218,16 @@ resource "oci_core_instance" "this" {
   }
 }
 
-resource "oci_core_security_list" "docker_ports" {
-  count = var.vcn_ocid != "" ? 1 : 0
-
-  compartment_id = var.compartment_ocid
-  vcn_id         = var.vcn_ocid
-  display_name  = "${var.instance_name}-docker-access"
-
-  ingress_security_rules {
-    protocol  = "6"
-    source    = "0.0.0.0/0"
-    tcp_options {
-      min_port = var.docker_port
-      max_port = var.docker_port
-    }
-  }
-
-  ingress_security_rules {
-    protocol  = "6"
-    source    = "0.0.0.0/0"
-    tcp_options {
-      min_port = 2376
-      max_port = 2376
-    }
-  }
-
-  egress_security_rules {
-    protocol  = "all"
-    destination = "0.0.0.0/0"
-  }
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
+# Removed 2026-09-28: oci_core_security_list.docker_ports
+#
+# It opened the Docker API (tcp 2375, plus 2376) to 0.0.0.0/0 — unauthenticated
+# remote root on any host it was ever attached to. No `security_list_ids` existed
+# anywhere in this tree, so it was never actually attached: dead, and a loaded gun
+# for the next person to wire up. The container host is managed over SSH and
+# Tailscale, which is why nothing ever needed the TCP API open.
+#
+# If remote Docker access is ever genuinely required, add a rule restricted to a
+# real client CIDR (or a Tailscale ACL). Do not reinstate this as 0.0.0.0/0.
 
 resource "oci_core_network_security_group_security_rule" "docker_ingress" {
   count = var.nsg_ocid != "" && length(var.allowed_cidr_blocks) > 0 ? length(var.allowed_cidr_blocks) : 0

@@ -313,6 +313,13 @@ jobs:
           DOMAIN=$(terraform output -raw domain)
           NC_URL=$(terraform output -raw nextcloud_url)
 
+          # These two are born here, not in the earlier mask block, so they have to
+          # be masked here. A mask registered against an empty variable is a no-op,
+          # which is why both values used to land in the run log unmasked.
+          echo "::add-mask::$SSH_KEY"
+          echo "::add-mask::$PIHOLE_PASS"
+          echo "::add-mask::$(echo "$SSH_KEY" | base64 -w 0)"
+
           echo "public_ip=${PUBLIC_IP}"                              >> "$GITHUB_OUTPUT"
           echo "nextcloud_url=${NC_URL}"                            >> "$GITHUB_OUTPUT"
           echo "domain=${DOMAIN}"                                   >> "$GITHUB_OUTPUT"
