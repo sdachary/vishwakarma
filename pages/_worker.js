@@ -1177,6 +1177,7 @@ if (path === '/api/provision' && method === 'POST') {
         const useCaseId = body.useCaseId || 'personal-cloud';
         const projectName = body.projectName || generateProjectName(useCaseId, body.companyName, body.email);
         const services = body.services || ['vm', 'nextcloud'];
+        const needsServerNow = services.some(s => !SERVERLESS_LIST.includes(s));
 
         const clientData = {
           id: clientId,
@@ -1193,8 +1194,11 @@ if (path === '/api/provision' && method === 'POST') {
           useCaseId,
           projectName,
           services,
-          status: 'provisioning',
-          deploymentLogs: [{ timestamp: new Date().toISOString(), level: 'info', message: `📦 Provisioning started — ${useCaseId} stack (${services.length} services)` }],
+          paymentRef: body.paymentRef || null,
+          // A request is NOT a build. Nothing exists until an admin matches the
+          // payment reference — see /api/provision/approve.
+          status: 'pending_approval',
+          deploymentLogs: [{ timestamp: new Date().toISOString(), level: 'info', message: `⏸️ Request received — ${useCaseId} stack (${services.length} services), awaiting payment confirmation` }],
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
@@ -1214,40 +1218,30 @@ if (path === '/api/provision' && method === 'POST') {
           await env.RESOURCES.put('clients_index', JSON.stringify(index));
         }
 
-        const needsServerNow = services.some(s => !SERVERLESS_LIST.includes(s));
-
         if (needsServerNow) {
-          // Trigger GitHub Actions → Terraform → OCI
-         await triggerGitHubAction('provision-client', {
-             clientId,
-             email: body.email,
-             companyName: body.companyName,
-             storageSize: body.storageSize || 150,
-             region: body.region || 'ap-hyderabad-1',
-             adminPassword,
-             ociTenancyOcid: body.ociTenancyOcid,
-             ociUserOcid: body.ociUserOcid,
-             ociFingerprint: body.ociFingerprint,
-             ociPrivateKey: pemB64,
-             // v2 additions
-             useCaseId,
-             projectName,
-             services: JSON.stringify(services),
-           }, env);
-           
-           // Send provisioning confirmation email
-           sendEmail({
-             to: body.email,
-             subject: '✅ Vishwakarma — Provisioning Started',
-             html: `<p>Hi ${body.companyName},</p>
-<p>Your Vishwakarma infrastructure provisioning has started (request ID: <code>${clientId}</code>).</p>
+          // Terraform is deliberately NOT triggered here. The build starts only
+          // once an admin has matched the payment reference via
+          // /api/provision/approve. Triggering on request meant unpaid orders
+          // created real VMs in a customer's OCI account — the one mistake we
+          // cannot take back.
+          // The customer is REQUESTING, not presenting proof of payment, so a
+          // reference is optional here and matched at approval time instead.
+          const refLine = body.paymentRef
+            ? `<p>We are confirming your payment reference <code>${body.paymentRef}</code> against our records.</p>`
+            : '<p>We confirm your payment against our records, then start provisioning.</p>';
+          sendEmail({
+            to: body.email,
+            subject: '📋 Vishwakarma — Request received',
+            html: `<p>Hi ${body.companyName},</p>
+<p>We have your request.</p>
+${refLine}
+<p>Nothing is created in your account until that matches, and we will email you the moment it does. Nothing further is needed from you.</p>
+<p><strong>Request ID:</strong> <code>${clientId}</code></p>
 <p><strong>Stack:</strong> ${useCaseId} (${services.length} services)</p>
-<p><strong>Status:</strong> Provisioning in progress (typically 5-15 min)</p>
-<p>You'll receive another email with credentials once deployment completes.</p>
 <hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
-           }, env).catch(e => console.warn('Email send failed:', e));
+          }, env).catch(e => console.warn('Email send failed:', e));
 
-           return j({ success: true, clientId, status: 'provisioning' });
+          return j({ success: true, clientId, status: 'pending_approval' });
         } else {
           // Serverless only! Skip Terraform. Clients sign in to view credentials.
           clientData.status = 'deployed';
@@ -1272,6 +1266,63 @@ if (path === '/api/provision' && method === 'POST') {
 
           return j({ success: true, clientId, status: 'deployed' });
         }
+      }
+
+      // POST /api/provision/approve — an admin matched the payment reference, so
+      // this held order may now build. The only path that fires Terraform.
+      if (method === 'POST' && path === '/api/provision/approve') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const body = await request.json();
+        if (!body.clientId) return errorJson('VALIDATION_ERROR', 'Missing required field: clientId', {}, 400, corsHeaders);
+
+        const client = await env.RESOURCES.get(`client:${body.clientId}`, 'json');
+        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
+        // Refuse anything not held. A double-click must not run Terraform twice,
+        // and a stale tab must not re-trigger an order that is already building.
+        if (client.status !== 'pending_approval') {
+          return errorJson('BAD_REQUEST', `Client is ${client.status}, not pending_approval`, {}, 409, corsHeaders);
+        }
+
+        // The workflow needs the plaintext admin password and OCI key, which live
+        // in KV only encrypted. Decrypt for the dispatch payload, never to store.
+        const adminPassword = await decryptValue(client.adminPasswordEnc, env);
+        const ociPrivateKey = await decryptValue(client.ociPrivateKeyEnc, env);
+        if (!adminPassword || !ociPrivateKey) {
+          return errorJson('SERVER_ERROR', 'Stored credentials could not be decrypted', {}, 500, corsHeaders);
+        }
+
+        const now = new Date().toISOString();
+        const matchedRef = body.paymentRef || client.paymentRef || null;
+        await env.RESOURCES.put(`client:${body.clientId}`, JSON.stringify({
+          ...client,
+          status: 'provisioning',
+          approvedAt: now,
+          matchedPaymentRef: matchedRef,
+          deploymentLogs: [...(client.deploymentLogs || []), {
+            timestamp: now,
+            level: 'info',
+            message: `✅ Payment confirmed${matchedRef ? ` (ref ${matchedRef})` : ''} — provisioning started`,
+          }],
+          updatedAt: now,
+        }));
+
+        await triggerGitHubAction('provision-client', {
+          clientId: body.clientId,
+          email: client.email,
+          companyName: client.companyName,
+          storageSize: client.storageSize,
+          region: client.region,
+          adminPassword,
+          ociTenancyOcid: client.ociTenancyOcid,
+          ociUserOcid: client.ociUserOcid,
+          ociFingerprint: client.ociFingerprint,
+          ociPrivateKey,
+          useCaseId: client.useCaseId,
+          projectName: client.projectName,
+          services: JSON.stringify(client.services || []),
+        }, env);
+
+        return j({ success: true, clientId: body.clientId, status: 'provisioning' });
       }
 
       // POST /api/clients/:id/complete — callback from GitHub Actions after Terraform

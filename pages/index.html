@@ -779,7 +779,7 @@ async function loadClients() {
 function renderStats() {
   animateCountUp(document.getElementById('stat-total'), clients.length, 800);
   animateCountUp(document.getElementById('stat-active'), clients.filter(c => c.status === 'deployed').length, 800);
-  animateCountUp(document.getElementById('stat-running'), clients.filter(c => ['provisioning','reprovisioning'].includes(c.status)).length, 800);
+  animateCountUp(document.getElementById('stat-running'), clients.filter(c => ['pending_approval','provisioning','reprovisioning'].includes(c.status)).length, 800);
   const badge = document.getElementById('nav-env-count');
   if (badge) badge.textContent = clients.length;
 }
@@ -827,6 +827,7 @@ function filterClients() { renderTable(); }
 
 function getStatusBadge(s) {
   if (s === 'deployed') return '<span class="badge badge-active">Active</span>';
+  if (s === 'pending_approval') return '<span class="badge badge-provisioning">Awaiting payment</span>';
   if (['provisioning','reprovisioning'].includes(s)) return '<span class="badge badge-provisioning">Provisioning</span>';
   if (s === 'failed') return '<span class="badge badge-error">Error</span>';
   return '<span class="badge badge-inactive">Inactive</span>';
