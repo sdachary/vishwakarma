@@ -30,7 +30,11 @@ function kv() {
   }
 }
 
-const ENV = () => ({ RESOURCES: kv(), ADMIN_PASSWORD: 'test-admin-pw' })
+// AES-256-GCM key, base64 of 32 bytes — the shape getEncryptionKey() expects.
+// Needed because the order route encrypts secret inputs before storing them.
+const ENCRYPTION_KEY = Buffer.from('v'.repeat(32), 'utf8').toString('base64')
+
+const ENV = () => ({ RESOURCES: kv(), ADMIN_PASSWORD: 'test-admin-pw', ENCRYPTION_KEY })
 
 /**
  * A complete, valid submission for the single shipped service. Every value
@@ -105,6 +109,37 @@ describe('POST /api/order', () => {
     // metadata — that is a label, not a leak. What must not survive is the value.
     assert.ok(!('ghToken' in record.values), 'the secret value is stripped from the order')
     assert.ok(record.values.name, 'non-secret values are still stored')
+  })
+
+  it('keeps the secret encrypted, so an approved order can still be built', async () => {
+    // stripSecrets() used to discard the token outright, which made every paid
+    // order unfulfillable: the credential CI needs was gone before approval. The
+    // fix is to keep it — as ciphertext only.
+    const TOKEN = 'ghp_' + 'B'.repeat(36)
+    const { raw, record } = await submit(ENV())
+
+    assert.ok(record.secretsEnc, 'the secret is retained, not thrown away')
+    assert.ok(!raw.includes(TOKEN), '…but only ever as ciphertext')
+    assert.strictEqual(record.secretsEnc.split(':').length, 3, 'ciphertext:tag:iv, as encryptValue writes it')
+
+    // And it must round-trip, or retaining it is pointless.
+    const [ct, tag, iv] = record.secretsEnc.split(':')
+    const bytes = (b64) => Uint8Array.from(Buffer.from(b64, 'base64'))
+    const combined = new Uint8Array(bytes(ct).length + bytes(tag).length)
+    combined.set(bytes(ct))
+    combined.set(bytes(tag), bytes(ct).length)
+    const key = await crypto.subtle.importKey('raw', bytes(ENCRYPTION_KEY), { name: 'AES-GCM' }, false, ['decrypt'])
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(iv) }, key, combined)
+
+    const secrets = JSON.parse(new TextDecoder().decode(plain))
+    assert.deepStrictEqual(secrets, { ghToken: TOKEN })
+
+    // Regression pin for the layout bug: encryptValue used to slice the tag off
+    // the end of iv||output, packing the 12-byte IV into the ciphertext and
+    // making every value unreadable. Ciphertext must be exactly the plaintext
+    // length, not plaintext+12.
+    const plaintext = JSON.stringify({ ghToken: TOKEN })
+    assert.strictEqual(bytes(ct).length, plaintext.length, 'the IV is not packed into the ciphertext')
   })
 
   it('refuses a free-tier zone the customer would get billed for', async () => {

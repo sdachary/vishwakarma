@@ -42,13 +42,14 @@ async function encryptValue(plaintext, env) {
   const key = await getEncryptionKey(env);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encoded = new TextEncoder().encode(plaintext);
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
-  const combined = new Uint8Array(iv.length + encrypted.byteLength);
-  combined.set(iv);
-  combined.set(new Uint8Array(encrypted), iv.length);
-  const tagStart = combined.length - 16;
-  const tag = combined.slice(tagStart);
-  const ciphertext = combined.slice(0, tagStart);
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded));
+  // AES-GCM output is ciphertext||tag. Slice the tag off the END of the output
+  // itself — it used to be sliced off the end of iv||output, which silently
+  // packed the 12-byte IV into the ciphertext and made every write unreadable:
+  // decryptValue() prepends the IV again, so no value ever round-tripped. Nothing
+  // encrypted under the old layout is recoverable, so the format is fixed freely.
+  const tag = encrypted.slice(-16);
+  const ciphertext = encrypted.slice(0, -16);
   return btoa(String.fromCharCode(...ciphertext)) + ':' + btoa(String.fromCharCode(...tag)) + ':' + btoa(String.fromCharCode(...iv));
 }
 
@@ -838,6 +839,18 @@ function stripSecrets(values) {
   return out;
 }
 
+// stripSecrets threw the secrets away, which made every paid order impossible to
+// fulfil — the token CI needs was gone before anyone could approve or build. So
+// keep them, encrypted, in one `secretsEnc` blob, following the same *Enc
+// convention as client credentials. The order record holds ciphertext only; the
+// fulfilment route hands CI the ciphertext and the runner holds the key.
+async function encryptOrderSecrets(values, env) {
+  const secretKeys = MANIFESTS.flatMap((m) => m.inputs.filter((i) => i.type === 'secret').map((i) => i.key));
+  const secrets = {};
+  for (const k of secretKeys) if (values && values[k]) secrets[k] = values[k];
+  return Object.keys(secrets).length ? await encryptValue(JSON.stringify(secrets), env) : null;
+}
+
 // Paise to a currency string. Zero-decimal currencies (JPY) must not get ".00".
 function fmtMoney(paise, currency = 'INR') {
   const minor = { JPY: 0, KRW: 0 }[currency] ?? 2;
@@ -1117,6 +1130,9 @@ export default {
           consentAt: now,
           // Secrets are stored separately and only for provisionable services.
           values: stripSecrets(values),
+          // …and kept encrypted rather than discarded, so an approved order can
+          // actually be built. Wiped per the input's own wipe_after rule.
+          secretsEnc: await encryptOrderSecrets(values, env),
           createdAt: new Date(now).toISOString(),
           updatedAt: new Date(now).toISOString(),
         };
