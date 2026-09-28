@@ -93,13 +93,18 @@ describe('contract', () => {
 
 describe('cart', () => {
   it('charges the one-time setup fee and offers Care as an optional line', () => {
+    // Read the price off the manifest rather than hardcoding it — this asserts
+    // cart arithmetic, not the price, which is an owner decision that changes.
+    const SETUP = n8n.pricing.one_time;
+    const CARE = n8n.pricing.recurring;
+
     const setup = quote([n8n], { now: NOW });
-    assert.strictEqual(setup.oneTime, 599900);
+    assert.strictEqual(setup.oneTime, SETUP);
     assert.strictEqual(setup.recurring, 0);
 
     const withCare = quote([n8n], { now: NOW, recurring: { 'n8n-selfhosted': true } });
-    assert.strictEqual(withCare.oneTime, 599900);
-    assert.strictEqual(withCare.recurring, 300000);
+    assert.strictEqual(withCare.oneTime, SETUP);
+    assert.strictEqual(withCare.recurring, CARE);
   });
 
   it('collects a shared field once, not once per service', () => {
@@ -181,7 +186,7 @@ describe('approval gate', () => {
   it('stops auto-approving once the promo expires', () => {
     const later = Date.parse('2027-01-05T00:00:00Z');
     const cart = quote([atZero()], { now: later, offers: OFFERS });
-    assert.strictEqual(cart.oneTime, 599900);
+    assert.strictEqual(cart.oneTime, n8n.pricing.one_time);
     assert.strictEqual(cart.autoApprovable, false);
   });
 

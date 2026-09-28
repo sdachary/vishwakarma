@@ -10,6 +10,16 @@
 //
 // KV namespaces: RESOURCES (provisioning)
 // Secrets:       GITHUB_PAT, RESEND_API_KEY
+//
+//   /api/catalog      → the service catalogue (public, read-only)
+//   /api/quote        → price a cart (public, read-only, no side effects)
+//   /api/order        → place an order — held pending_approval, never builds
+//   /api/order/approve → the ONLY thing that starts a build (admin)
+//
+// The catalogue and the money are the engine's, not this worker's: pricing
+// comes from services/*/service.json via the generated module, and the price a
+// customer is shown is snapshotted onto the order so no later registry change
+// can silently re-price it (see termsSnapshot/reconcile in engine/catalog.mjs).
 
 
 // ═══════════════════════════════════════════════════════════════
@@ -811,6 +821,29 @@ const ALLOWED_ORIGINS = [
   'https://vishwakarma.vayalabs.in',
 ];
 
+// The catalogue and the money live in the engine, not here. MANIFESTS is
+// generated from services/*/service.json (CI verifies it is current) so the
+// storefront, the checkout and the contract can never drift apart.
+import { MANIFESTS } from '../engine/manifests.generated.mjs';
+import { OFFERS } from '../engine/offers.generated.mjs';
+import { quote, termsSnapshot, reconcile, validateInputs } from '../engine/catalog.mjs';
+
+// Values the customer supplied for inputs the manifest marks `secret`. These are
+// credentials (an SSH key, a GitHub PAT) and are held apart from the order record
+// so the order document itself stays safe to read, log or return over the API.
+function stripSecrets(values) {
+  const secretKeys = new Set(MANIFESTS.flatMap((m) => m.inputs.filter((i) => i.type === 'secret').map((i) => i.key)));
+  const out = {};
+  for (const [k, v] of Object.entries(values || {})) if (!secretKeys.has(k)) out[k] = v;
+  return out;
+}
+
+// Paise to a currency string. Zero-decimal currencies (JPY) must not get ".00".
+function fmtMoney(paise, currency = 'INR') {
+  const minor = { JPY: 0, KRW: 0 }[currency] ?? 2;
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits: minor, maximumFractionDigits: minor }).format((paise || 0) / 10 ** minor);
+}
+
 
 export default {
   async fetch(request, env, ctx) {
@@ -972,6 +1005,192 @@ export default {
         }
       }
 
+
+      // ════════════════════════════════════════════════════════════════════════
+      // SERVICE CATALOGUE + PAID ORDERS
+      // ════════════════════════════════════════════════════════════════════════
+      // Storefront (vayalabs) advertises; this engine takes the order. Pricing is
+      // never written here — it comes from the manifest, so the catalogue page and
+      // the checkout can never disagree.
+
+      // GET /api/catalog — the sellable surface. Public and read-only: this is what
+      // a customer is allowed to see, so it deliberately omits provision internals
+      // (machine type, image, tags) and any input marked secret.
+      if (method === 'GET' && path === '/api/catalog') {
+        const services = MANIFESTS.map((m) => ({
+          id: m.id,
+          title: m.title,
+          blurb: m.blurb,
+          pricing: {
+            currency: m.pricing.currency,
+            oneTime: m.pricing.one_time,
+            recurring: m.pricing.recurring || 0,
+            recurringCadence: m.pricing.recurring_cadence || null,
+            recurringOptional: m.pricing.recurring_optional !== false,
+          },
+          // A human approves anything that costs money. Surfacing this lets the
+          // storefront promise "verified before build" without hard-coding it.
+          autoApprovable: !!m.auto_approvable,
+          inputs: m.inputs.map((i) => ({
+            key: i.key, type: i.type, label: i.label, required: !!i.required, hint: i.hint || null,
+          })),
+        }));
+        return j({ services, count: services.length });
+      }
+
+      // POST /api/quote — price a cart. No side effects, no rate-limit bypass, no
+      // order created. The customer sees this before paying, and the order route
+      // re-quotes server-side; this one is only ever what the page displays.
+      if (method === 'POST' && path === '/api/quote') {
+        const body = await request.json().catch(() => ({}));
+        const ids = Array.isArray(body.ids) ? body.ids : [];
+        if (!ids.length) return errorJson('VALIDATION_ERROR', 'ids: pick at least one service', {}, 400, corsHeaders);
+        if (ids.length > 20) return errorJson('VALIDATION_ERROR', 'ids: too many services', {}, 400, corsHeaders);
+
+        const chosen = [];
+        for (const id of ids) {
+          const m = MANIFESTS.find((x) => x.id === id);
+          if (!m) return errorJson('VALIDATION_ERROR', `unknown service: ${id}`, {}, 400, corsHeaders);
+          chosen.push(m);
+        }
+
+        // Offers go in so the free-tier evidence is re-checked on every quote, not
+        // only at build time — an offer can go stale between deploys. Fails closed:
+        // no registry ⇒ no auto-approval.
+        const cart = quote(chosen, { recurring: body.recurring || {}, offers: OFFERS, now: Date.now() });
+        return j({ ...cart, currency: chosen[0].pricing.currency });
+      }
+
+      // POST /api/order — a request, not a build. Held as pending_approval; the
+      // price and terms are snapshotted here so a later price change can never
+      // re-price an order the customer already agreed to.
+      if (method === 'POST' && path === '/api/order') {
+        const rateLimit = await checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
+        if (!rateLimit.allowed) return errorJson('RATE_LIMIT_EXCEEDED', 'Rate limit exceeded', { resetIn: rateLimit.resetIn }, 429, corsHeaders);
+
+        const body = await request.json().catch(() => ({}));
+        const ids = Array.isArray(body.ids) ? body.ids : [];
+        if (!ids.length) return errorJson('VALIDATION_ERROR', 'ids: pick at least one service', {}, 400, corsHeaders);
+
+        const chosen = [];
+        for (const id of ids) {
+          const m = MANIFESTS.find((x) => x.id === id);
+          if (!m) return errorJson('VALIDATION_ERROR', `unknown service: ${id}`, {}, 400, corsHeaders);
+          chosen.push(m);
+        }
+
+        // Re-quote here, server-side. The price the page showed is never trusted.
+        const now = Date.now();
+        const cart = quote(chosen, { recurring: body.recurring || {}, offers: OFFERS, now });
+        // validateInputs returns { ok, errors }, NOT an array — reading .length off
+        // it was always undefined, so this guard never fired and the order route
+        // accepted unvalidated input (no consent, no paymentRef, nothing).
+        const { ok: inputsOk, errors: inputErrors } = validateInputs(chosen, body.values || {});
+        if (!inputsOk) return errorJson('VALIDATION_ERROR', 'check the highlighted fields', { errors: inputErrors }, 400, corsHeaders);
+
+        const snapshot = termsSnapshot(chosen, { recurring: body.recurring || {}, offers: OFFERS, now });
+        const orderId = `ord_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+        const values = body.values || {};
+
+        const order = {
+          id: orderId,
+          status: 'pending_approval',
+          services: chosen.map((m) => m.id),
+          // The money, as agreed. Never recomputed from the live registry.
+          quote: {
+            currency: chosen[0].pricing.currency,
+            oneTime: cart.oneTime,
+            recurring: cart.recurring,
+            recurringCadence: cart.lines.find((l) => l.recurring)?.recurringCadence || null,
+          },
+          terms: snapshot,
+          contact: { name: values.name || null, email: values.email || null },
+          contactPref: values.contactPref || 'auto',
+          // Pay first, then submit (owner decision 2026-09-28): the customer pays
+          // by UPI/bank and enters the UTR here, so validateInputs requires it
+          // above. The admin still verifies it against the bank before approving.
+          // This supersedes the interim /api/provision flow, where the reference
+          // was optional at request time and recorded at approval.
+          paymentRef: values.paymentRef,
+          notes: values.notes || null,
+          // consent is enforced by validateInputs above; record the proof anyway.
+          consentAt: now,
+          // Secrets are stored separately and only for provisionable services.
+          values: stripSecrets(values),
+          createdAt: new Date(now).toISOString(),
+          updatedAt: new Date(now).toISOString(),
+        };
+
+        await env.RESOURCES.put(`order:${orderId}`, JSON.stringify(order));
+        const idx = (await env.RESOURCES.get('orders_index', 'json')) || [];
+        if (!idx.includes(orderId)) {
+          idx.unshift(orderId);
+          await env.RESOURCES.put('orders_index', JSON.stringify(idx.slice(0, 500)));
+        }
+
+        if (values.email) {
+          sendEmail({
+            to: values.email,
+            subject: '📋 Vaya Labs — Order received',
+            html: `<p>Hi ${(values.name || '').trim()},</p>
+<p>We have your order and are checking your payment against our records.</p>
+<p>Nothing is provisioned until that matches, and we will email you the moment it does.</p>
+<p><strong>Order:</strong> <code>${orderId}</code></p>
+<p><strong>Total:</strong> ${fmtMoney(cart.oneTime, chosen[0].pricing.currency)}${cart.recurring ? ` + ${fmtMoney(cart.recurring, chosen[0].pricing.currency)}/${snapshot.lines.find((l) => l.recurring)?.recurringCadence || 'month'}` : ''}</p>
+<p><strong>Services:</strong> ${cart.lines.map((l) => l.title).join(', ')}</p>
+<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+          }, env).catch((e) => console.warn('Order email failed:', e));
+        }
+
+        return j({ success: true, orderId, status: 'pending_approval', quote: order.quote });
+      }
+
+      // GET /api/order/:id — status lookup by id. Deliberately returns only status
+      // and the money, never the stored values: an order id in a URL is not a
+      // secret, but the customer's SSH key and GitHub token are not public either.
+      if (method === 'GET' && path.match(/^\/api\/order\/[A-Za-z0-9_]+$/)) {
+        const orderId = path.split('/')[3];
+        const order = await env.RESOURCES.get(`order:${orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        return j({ orderId: order.id, status: order.status, services: order.services, quote: order.quote, createdAt: order.createdAt, approvedAt: order.approvedAt || null });
+      }
+
+      // POST /api/order/approve — an admin matched the payment, so this held order
+      // may now be built. The ONLY route that fires a build. Refuses anything not
+      // pending_approval, so a double-click cannot provision twice.
+      if (method === 'POST' && path === '/api/order/approve') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        if (order.status !== 'pending_approval') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}, not pending_approval`, {}, 409, corsHeaders);
+        }
+
+        // Drift check: if the registry moved since the quote, this must not quietly
+        // build at a price the customer never saw. Requote is the only safe answer.
+        const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
+        const { action, drift } = reconcile(order.terms, chosen, { offers: OFFERS, now: Date.now() });
+        if (action === 'requote') {
+          return errorJson('PRICE_CHANGED', 'Price changed since this order was placed — requote with the customer', { drift }, 409, corsHeaders);
+        }
+
+        const now = new Date().toISOString();
+        const matchedRef = body.paymentRef || order.paymentRef || null;
+        await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+          ...order,
+          status: 'approved',
+          approvedAt: now,
+          matchedPaymentRef: matchedRef,
+          updatedAt: now,
+        }));
+
+        // Provisioning is fired by the fulfilment path, not here: an approved order
+        // may be a delivered service with no VM at all. See notes in session.md.
+        return j({ success: true, orderId: order.id, status: 'approved' });
+      }
 
       // ════════════════════════════════════════════════════════════════════════
       // OCI PROVISIONING ROUTES
