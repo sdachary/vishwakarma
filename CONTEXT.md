@@ -30,6 +30,9 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 | Database | Supabase direct client | Shared Supabase instance with bepara/others; `vishwakarma` schema |
 | Auth | Better-Auth (self-hosted) | Replaced GoTrue + DEV_AUTH shared token + KV portal tokens. Unified auth across all apps via JWKS |
 | Secrets storage | OCI keys AES-256-GCM encrypted at rest | DPDP Act 2023 S.8(5) compliance — Phase 24A complete |
+| Automation setup price | **₹9,999 setup + ₹4,999 first workflow = ₹14,998** one-time, + ₹3,000/mo Care optional | 2026-09-28. Raised from ₹5,999 after market analysis: the closest live comparable is EUR 300 (~₹29,000) for near-identical scope, and ₹5,999 bought 1.7–3.5 hours at India market rates. Split in two so the entry number reads lower while the total still clears the 2x floor on ~9 hours of work. **₹13,998 is the hard floor** — set by the arithmetic, not taste. Full reasoning in `wiki/pricing-and-terms-market-analysis.md`. Change the manifest, not the tests. |
+| Payment flow | **Pay first, then submit** — customer pays by UPI/bank, enters the UTR, admin verifies before approving | 2026-09-28. Supersedes the interim `/api/provision` flow where the reference was optional at request time. `ORDER_INPUTS.paymentRef` is `required: true` and is enforced by `validateInputs`. |
+| Free-tier claims | Engine gates auto-approval; the *storefront copy* carries the "as it stands" wording | A rotted free tier can only ever cost a human approval — `offerEvidence()` fails closed. So this is a copy problem, not an engine problem. Do not "fix" the engine. |
 
 ---
 

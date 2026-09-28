@@ -7,10 +7,10 @@ export const MANIFESTS = [
     "id": "n8n-selfhosted",
     "contract": 1,
     "title": "Self-hosted n8n on your GCP",
-    "blurb": "Managed n8n on an Always Free e2-micro in a Google Cloud project you own and can delete at any time.",
+    "blurb": "Self-hosted n8n on an Always Free e2-micro in a Google Cloud project you own and can delete at any time.",
     "pricing": {
       "currency": "INR",
-      "one_time": 599900,
+      "one_time": 1499800,
       "recurring": 300000,
       "recurring_cadence": "monthly",
       "recurring_optional": true
