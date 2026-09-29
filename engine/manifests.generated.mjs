@@ -44,26 +44,26 @@ export const MANIFESTS = [
       },
       {
         "key": "machine",
-        "type": "select",
-        "label": "How much power do you need?",
+        "type": "radio",
+        "label": "Machine",
         "group": "Your GCP project",
-        "hint": "n8n needs roughly 1GB of memory to run. The free box is fine for a few workflows. If yours is heavier — many workflows, long-running ones, or lots of data — pick a bigger one; Google will bill that to your own card, separately from our fee.",
+        "hint": "Only the free-tier 1GB e2-micro option is offered until paid-machine pricing is final.",
         "required": true,
         "options": [
-          "e2-micro",
-          "e2-small",
-          "e2-medium"
+          "e2-micro"
         ],
         "default": "e2-micro",
         "option_prices": {
-          "e2-micro": 1499800,
-          "e2-small": 1699800,
-          "e2-medium": 1999800
+          "e2-micro": 1499800
         },
         "option_notes": {
-          "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1.",
-          "e2-small": "2GB memory — beyond the free tier, so Google charges your own card. See Google's current Compute Engine pricing.",
-          "e2-medium": "4GB memory — beyond the free tier, so Google charges your own card. See Google's current Compute Engine pricing."
+          "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1."
+        },
+        "option_details": {
+          "e2-micro": {
+            "benefit": "Lowest ongoing cloud cost; enough for a few n8n workflows.",
+            "tradeoff": "Not for heavy workflows; regions outside the free tier still bill your card."
+          }
         }
       },
       {

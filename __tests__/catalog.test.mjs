@@ -144,17 +144,42 @@ describe('cart', () => {
 // invariant worth protecting is that a customer cannot reach a cheaper price than the
 // option they get — everything else here is arithmetic.
 describe('option pricing', () => {
-  const priceOf = (v) => quote([n8n], { now: NOW, values: { machine: v } }).oneTime;
-  const table = n8n.inputs.find((i) => i.key === 'machine').option_prices;
+  // The live catalogue is temporarily restricted to the approved free-tier option.
+  // Synthetic variants preserve coverage for the generic option-pricing code path
+  // without advertising an unapproved paid option.
+  const withMachineOptions = (manifest, options, prices) => ({
+    ...manifest,
+    inputs: manifest.inputs.map((i) => (i.key === 'machine' ? {
+      ...i,
+      options,
+      option_prices: prices,
+      option_notes: Object.fromEntries(options.map((option) => [
+        option,
+        i.option_notes?.[option] ?? `${option} note`,
+      ])),
+    } : i)),
+  });
+  const pricedVariant = withMachineOptions(n8n, ['e2-micro', 'e2-medium'], {
+    'e2-micro': 100,
+    'e2-medium': 200,
+  });
+  const priceOf = (manifest, v) => quote([manifest], { now: NOW, values: { machine: v } }).oneTime;
+  const table = pricedVariant.inputs.find((i) => i.key === 'machine').option_prices;
 
   // A value set that satisfies every required input, so a test about cost is not also
   // a test about which fields happen to be filled in.
   const complete = (patch) => ({ ...VALID, ...patch });
 
+  it('currently offers only the approved free-tier machine', () => {
+    const machine = n8n.inputs.find((i) => i.key === 'machine');
+    assert.deepStrictEqual(machine.options, ['e2-micro']);
+    assert.deepStrictEqual(Object.keys(machine.option_prices), ['e2-micro']);
+    assert.strictEqual(validateInputs([n8n], complete({ machine: 'e2-medium' })).ok, false);
+  });
+
   it('charges the price of the option actually chosen', () => {
-    assert.strictEqual(priceOf('e2-micro'), table['e2-micro']);
-    assert.strictEqual(priceOf('e2-small'), table['e2-small']);
-    assert.strictEqual(priceOf('e2-medium'), table['e2-medium']);
+    assert.strictEqual(priceOf(pricedVariant, 'e2-micro'), table['e2-micro']);
+    assert.strictEqual(priceOf(pricedVariant, 'e2-medium'), table['e2-medium']);
   });
 
   it('falls back to list price when nothing is chosen yet', () => {
@@ -170,19 +195,16 @@ describe('option pricing', () => {
   });
 
   it('ignores a price arriving in the request body', () => {
-    // The dangerous shape: a client posting {machine:'e2-small', one_time:1}. The
+    // The dangerous shape: a client posting {machine:'e2-medium', one_time:1}. The
     // option is what is priced; there is no field for the client to put a number in.
-    const cart = quote([n8n], { now: NOW, values: { machine: 'e2-small', one_time: 1 } });
-    assert.strictEqual(cart.oneTime, table['e2-small']);
+    const cart = quote([pricedVariant], { now: NOW, values: { machine: 'e2-medium', one_time: 1 } });
+    assert.strictEqual(cart.oneTime, table['e2-medium']);
   });
 
   it('requires a price for every option of a customer-driven machine type', () => {
     // A machine type with no price would build for the base fee — the underpay this
     // whole feature exists to make impossible.
-    const unpriced = {
-      ...n8n,
-      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, option_prices: { 'e2-micro': 1 } } : i)),
-    };
+    const unpriced = withMachineOptions(n8n, ['e2-micro', 'e2-medium'], { 'e2-micro': 1 });
     const errs = validateManifest(unpriced).errors.join(' ');
     assert.match(errs, /option_prices/);
   });
@@ -195,11 +217,44 @@ describe('option pricing', () => {
     assert.match(validateManifest(dangling).errors.join(' '), /option_notes/);
   });
 
+  it('supports exclusive radio choices and single checkboxes', () => {
+    const radio = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, type: 'radio' } : i)),
+    };
+    assert.strictEqual(validateManifest(radio).errors.length, 0);
+    assert.strictEqual(quote([radio], { now: NOW, values: { machine: 'e2-micro' } }).oneTime, n8n.pricing.one_time);
+
+    const checkbox = { key: 'backup', type: 'checkbox', label: 'Backup', required: false };
+    assert.deepStrictEqual(validateInputs([n8n], { ...VALID, backup: true }).ok, true);
+    assert.strictEqual(validateInputs([{ ...n8n, inputs: [...n8n.inputs, checkbox] }], { ...VALID, backup: 'yes' }).ok, false);
+  });
+
+  it('requires option details to name a real option with usable text', () => {
+    const badOption = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? {
+        ...i,
+        option_details: { 'e2-gigantic': { benefit: 'Big', tradeoff: 'Costly' } },
+      } : i)),
+    };
+    assert.match(validateManifest(badOption).errors.join(' '), /option_details/);
+
+    const badText = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? {
+        ...i,
+        option_details: { 'e2-micro': { benefit: ' ', tradeoff: 'Costly' } },
+      } : i)),
+    };
+    assert.match(validateManifest(badText).errors.join(' '), /benefit/);
+  });
+
   it('warns instead of refusing when the requirement exceeds the free tier', () => {
     // Owner decision 2026-09-28: comply, disclose, do not veto. Uses a complete value
     // set so `ok` reflects the over-free-tier question and nothing else.
     const full = complete({ machine: 'e2-medium', zone: 'asia-south1-a' });
-    const big = validateInputs([n8n], full);
+    const big = validateInputs([pricedVariant], full);
     assert.strictEqual(big.ok, true, 'an over-free-tier request must still be accepted');
     assert.ok(big.warnings.some((w) => /e2-medium/.test(w)), 'the paid box must be disclosed');
     assert.ok(big.warnings.some((w) => /asia-south1/.test(w)), 'the paid region must be disclosed');

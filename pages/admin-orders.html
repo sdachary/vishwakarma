@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Order approvals — Vaya Labs</title>
+<style>
+:root{--bg:#fafafa;--surface:#fff;--border:#e4e4e7;--ink:#18181b;--ink2:#3f3f46;--ink3:#71717a;--teal:#0d9488;--amber:#92400e;--amber-bg:#fffbeb;--red:#b91c1c;--red-bg:#fef2f2;--green:#15803d;--green-bg:#f0fdf4;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 system-ui,-apple-system,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+h1{font-size:28px;margin:0}
+.sub{color:var(--ink3);margin:4px 0 0;max-width:72ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.tabs button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.v{font-weight:600}
+.mono{font-family:var(--mono);font-size:13px;word-break:break-all}
+.amount{font-size:24px}
+.warn{background:var(--amber-bg);border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin:10px 0}
+.error{background:var(--red-bg);border:1px solid #fecaca;color:var(--red);border-radius:8px;padding:10px 12px;margin:10px 0}
+.ok{background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green);border-radius:8px;padding:10px 12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+input[type=text]{width:min(360px,100%);padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit}
+button.action{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:11px 16px;cursor:pointer}
+button.secondary{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.status{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.pending_approval{background:var(--amber-bg);color:var(--amber)}
+.approved{background:#eff6ff;color:#1d4ed8}
+.provisioning{background:#fdf4ff;color:#86198f}
+.handed_over{background:var(--green-bg);color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Order approvals</h1>
+      <p class="sub">Match the customer’s UTR against the bank statement, verify the amount, then approve and provision. Approval is the money decision; provisioning is the infrastructure decision.</p>
+    </div>
+    <button id="refresh" class="secondary" type="button">Refresh</button>
+  </header>
+  <div id="gate" class="card">Checking administrator access…</div>
+  <div id="app" hidden>
+    <div class="tabs" role="tablist" aria-label="Order status">
+      <button type="button" role="tab" data-status="pending_approval" aria-pressed="true">Needs verification</button>
+      <button type="button" role="tab" data-status="approved" aria-pressed="false">Approved</button>
+      <button type="button" role="tab" data-status="provisioning" aria-pressed="false">Provisioning</button>
+      <button type="button" role="tab" data-status="handed_over" aria-pressed="false">Handed over</button>
+      <button type="button" role="tab" data-status="all" aria-pressed="false">All</button>
+    </div>
+    <div id="notice" aria-live="polite"></div>
+    <div id="orders"></div>
+  </div>
+</div>
+<script type="module">
+const $ = (s, r = document) => r.querySelector(s);
+const money = (paise, cur = 'INR') => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: cur, maximumFractionDigits: 2,
+}).format((paise || 0) / 100);
+let status = 'pending_approval';
+
+const el = (tag, attrs = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of [].concat(kids)) if (c != null) n.append(c);
+  return n;
+};
+
+const notice = (kind, text) => {
+  const box = $('#notice');
+  box.textContent = '';
+  if (text) box.append(el('div', { class: kind, text }));
+};
+
+async function api(path, body) {
+  const res = await fetch(path, body ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  } : undefined);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error?.message || `Request failed (${res.status})`);
+  return data;
+}
+
+function orderCard(order) {
+  const card = el('article', { class: 'card' });
+  const verifiedRef = el('input', { type: 'text', value: order.paymentRef || '', 'aria-label': `Verified payment reference for ${order.id}` });
+  const approveBtn = el('button', { class: 'action', text: 'Verify payment & approve' });
+  const provisionBtn = el('button', { class: 'action', text: 'Provision now' });
+  const refreshBtn = el('button', { class: 'secondary', text: 'Refresh this order' });
+
+  card.append(
+    el('div', { class: 'row' }, [
+      el('span', { class: 'status ' + order.status, text: order.status.replaceAll('_', ' ') }),
+      el('span', { class: 'mono', text: order.id }),
+      el('span', { class: 'k', text: new Date(order.createdAt || Date.now()).toLocaleString() }),
+    ]),
+    el('div', { class: 'grid' }, [
+      el('div', {}, [el('div', { class: 'k', text: 'Amount due' }), el('div', { class: 'amount', text: money(order.quote?.oneTime, order.quote?.currency) })]),
+      el('div', {}, [el('div', { class: 'k', text: 'Customer UTR' }), el('div', { class: 'mono', text: order.paymentRef || 'missing' })]),
+      el('div', {}, [el('div', { class: 'k', text: 'Customer' }), el('div', { class: 'v', text: order.contact?.name || '—' }), el('div', { text: order.contact?.email || '' })]),
+      el('div', {}, [el('div', { class: 'k', text: 'Target' }), el('div', { class: 'mono', text: [order.selection?.project, order.selection?.zone, order.selection?.machine].filter(Boolean).join(' · ') || '—' }), el('div', { class: 'mono', text: order.selection?.hostname || '' })]),
+    ]),
+  );
+
+  if ((order.costWarnings || []).length) {
+    card.append(el('div', { class: 'warn' }, [
+      el('strong', { text: 'Provider charges disclosed to the customer: ' }),
+      ...order.costWarnings.map((w, i) => el('div', { text: `${i + 1}. ${w}` })),
+    ]));
+  }
+  if (order.lastError) card.append(el('div', { class: 'error', text: `Last error: ${order.lastError}` }));
+  if (order.provisioned) {
+    card.append(el('div', { class: 'ok', text: `Provisioned: ${order.provisioned.instance || ''} · ${order.provisioned.hostname || ''}`.trim() }));
+  }
+
+  if (order.status === 'pending_approval') {
+    approveBtn.addEventListener('click', async () => {
+      const ref = verifiedRef.value.trim();
+      if (ref.length < 4) { notice('error', 'Enter the verified bank reference before approving.'); return; }
+      if (!confirm(`Approve ${order.id} for ${money(order.quote?.oneTime, order.quote?.currency)} with reference ${ref}?`)) return;
+      approveBtn.disabled = true;
+      try {
+        await api('/api/order/approve', { orderId: order.id, paymentRef: ref });
+        notice('ok', `${order.id} approved. Provisioning is still a separate step.`);
+        await load({ clearNotice: false });
+      } catch (e) {
+        notice('error', e.message);
+        approveBtn.disabled = false;
+      }
+    });
+    card.append(
+      el('div', { class: 'row' }, [el('label', { class: 'k', text: 'Verified reference' }), verifiedRef]),
+      el('div', { class: 'row' }, [approveBtn]),
+    );
+  }
+
+  if (order.status === 'approved' || order.status === 'provisioning') {
+    provisionBtn.addEventListener('click', async () => {
+      if (!confirm(`Start provisioning ${order.id} in ${order.selection?.project || 'the customer project'}? This creates real cloud infrastructure.`)) return;
+      provisionBtn.disabled = true;
+      try {
+        const result = await api('/api/order/fulfil', { orderId: order.id });
+        notice('ok', result.status === 'handed_over'
+          ? `${order.id} is live at ${result.provisioned?.hostname || 'the customer hostname'}.`
+          : `${order.id}: cloud-init is still installing. Re-run provisioning if it does not finish.`);
+        await load({ clearNotice: false });
+      } catch (e) {
+        notice('error', e.message);
+        provisionBtn.disabled = false;
+      }
+    });
+    card.append(el('div', { class: 'row' }, [provisionBtn]));
+  }
+
+  refreshBtn.addEventListener('click', load);
+  card.append(el('div', { class: 'row' }, [refreshBtn]));
+  return card;
+}
+
+async function load({ clearNotice = true } = {}) {
+  if (clearNotice) notice('', '');
+  const box = $('#orders');
+  box.textContent = 'Loading orders…';
+  try {
+    const data = await api(`/api/orders?status=${encodeURIComponent(status)}`);
+    box.textContent = '';
+    if (!data.orders.length) {
+      box.append(el('div', { class: 'card', text: 'No orders in this queue.' }));
+      return;
+    }
+    for (const order of data.orders) box.append(orderCard(order));
+  } catch (e) {
+    box.textContent = '';
+    notice('error', e.message);
+  }
+}
+
+async function boot() {
+  try {
+    const res = await fetch('/api/auth/check-admin');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.is_admin) throw new Error('not admin');
+  } catch {
+    $('#gate').innerHTML = '';
+    $('#gate').append(el('div', {}, [
+      el('strong', { text: 'Restricted area. ' }),
+      document.createTextNode('Sign in with an administrator account, then reopen this page. '),
+      el('a', { href: '/provision', text: 'Go to sign-in' }),
+    ]));
+    return;
+  }
+  $('#gate').hidden = true;
+  $('#app').hidden = false;
+  for (const tab of document.querySelectorAll('.tabs button')) {
+    tab.addEventListener('click', () => {
+      status = tab.dataset.status;
+      for (const other of document.querySelectorAll('.tabs button')) {
+        other.setAttribute('aria-pressed', String(other === tab));
+      }
+      load();
+    });
+  }
+  $('#refresh').addEventListener('click', load);
+  await load();
+}
+
+boot();
+</script>
+</body>
+</html>

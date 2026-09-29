@@ -161,15 +161,15 @@ describe('POST /api/order/fulfil', () => {
     assert.strictEqual(record().secretsEnc, null, 'secrets are wiped once the build succeeds')
   })
 
-  it('builds the box the customer actually paid for', async () => {
+  it('builds the selected box and zone, not a default', async () => {
     // The option is priced and quoted from the customer's pick, so it has to be the
-    // same pick that reaches Google. A default-everywhere build means a customer who
-    // paid for 4GB silently gets the 1GB free-tier box — their money, our mistake,
-    // and nothing in the request or response would show it happened.
+    // same pick that reaches Google. A default-everywhere build means the customer
+    // could pay for one zone and receive another, with nothing in the request or
+    // response showing what happened.
     const env = ENV()
     const placed = await (await post('/api/order', {
       ids: ['n8n-selfhosted'],
-      values: { ...VALUES, machine: 'e2-medium', zone: 'asia-south1-a' },
+      values: { ...VALUES, machine: 'e2-micro', zone: 'asia-south1-a' },
     }, env)).json()
     await post('/api/order/approve', { orderId: placed.orderId }, env)
     const res = await post('/api/order/fulfil', { orderId: placed.orderId }, env)
@@ -178,18 +178,18 @@ describe('POST /api/order/fulfil', () => {
     const create = createsInstance()[0]
     assert.ok(create, 'an instance is created')
     const spec = JSON.parse(create.body)
-    assert.strictEqual(spec.machineType, 'zones/asia-south1-a/machineTypes/e2-medium',
-      'Google is asked for the exact box and zone that were paid for')
+    assert.strictEqual(spec.machineType, 'zones/asia-south1-a/machineTypes/e2-micro',
+      'Google is asked for the exact box and zone that were selected')
   })
 
   it('scales the memory ceiling to the box, not to the free tier', async () => {
-    // A hardcoded 768M was tuned for the 1GB e2-micro. Sold unchanged, a customer
-    // paying for the 4GB option gets throttled to a quarter of it and the systemd
-    // unit description still claims to be an Always Free e2-micro.
+    // A hardcoded 768M was tuned for the 1GB e2-micro. The startup script must read
+    // the selected box's RAM instead, so a future paid option receives the memory its
+    // price implies rather than the old 1GB ceiling.
     const env = ENV()
     const placed = await (await post('/api/order', {
       ids: ['n8n-selfhosted'],
-      values: { ...VALUES, machine: 'e2-medium' },
+      values: { ...VALUES, machine: 'e2-micro' },
     }, env)).json()
     await post('/api/order/approve', { orderId: placed.orderId }, env)
     await post('/api/order/fulfil', { orderId: placed.orderId }, env)
@@ -200,7 +200,8 @@ describe('POST /api/order/fulfil', () => {
     assert.ok(/MemoryMax=\$\{MEM_MAX_M\}M/.test(script),
       'the ceiling is computed from the machine instead of pinned to 768M')
     assert.ok(!/MemoryMax=768M/.test(script), 'the 1GB ceiling is not hardcoded any more')
-    assert.ok(!/e2-micro/.test(script), 'the script does not claim to be a free-tier-only box')
+    assert.ok(!/Description=vishwakarma — n8n .* \(GCP e2-micro Always Free\)/.test(script),
+      'the service description does not claim to be a free-tier-only box')
   })
 
   it('never opens a port, because a tunnel service dials out', async () => {

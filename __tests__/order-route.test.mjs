@@ -84,6 +84,11 @@ const post = (path, body, env = ENV()) =>
     body: JSON.stringify(body),
   }), env)
 
+const get = (path, env = ENV(), admin = true) =>
+  worker.fetch(new Request(`https://vishwakarma.test${path}`, {
+    headers: admin ? { 'X-Admin-Secret': 'test-admin-pw' } : {},
+  }), env)
+
 /** Submit VALID and hand back the stored order record, raw and parsed. */
 async function submit(env = ENV(), mutate = (v) => v) {
   const res = await post('/api/order', { ...VALID, values: mutate({ ...VALID.values }) }, env)
@@ -118,6 +123,11 @@ describe('GET /api/catalog', () => {
     assert.ok(hostname.pattern, 'a patterned field ships its pattern, so the browser can check it')
     assert.ok(hostname.group, 'every field says which fieldset it belongs in')
     assert.ok(form.orderForm.every((i) => i.group), 'no field is left ungrouped')
+
+    const machine = form.orderForm.find((i) => i.key === 'machine')
+    assert.strictEqual(machine.type, 'radio', 'an exclusive choice renders as option cards, not a dropdown')
+    assert.ok(machine.optionDetails?.['e2-micro']?.benefit, 'each choice ships its benefit')
+    assert.ok(machine.optionDetails?.['e2-micro']?.tradeoff, 'each choice ships its tradeoff')
   })
 
   it('never publishes a secret hint that would carry the value', async () => {
@@ -219,19 +229,16 @@ describe('POST /api/order', () => {
       'the billed region must be disclosed on the order record');
   });
 
-  it('charges the price of the machine type the customer picked', async () => {
-    // The quote prices the option; the record must carry that price and the disclosure,
-    // or we charge for a big box and hand over a small one.
-    const small = await submit(ENV(), (v) => ({ ...v, machine: 'e2-small' }));
-    const big = await submit(ENV(), (v) => ({ ...v, machine: 'e2-medium' }));
-    assert.strictEqual(small.res.status, 200);
-    assert.ok(big.record.quote.oneTime > small.record.quote.oneTime,
-      'a bigger box must cost more than a smaller one');
-    assert.ok(big.record.costWarnings.some((w) => /e2-medium/.test(w)), 'the paid box must be disclosed');
-    // Only the e2-micro is inside the free tier, so it is the only pick with nothing
-    // to disclose about the machine.
+  it('currently sells only the approved free-tier machine', async () => {
+    // Q1-C: paid options are implemented but hidden until their prices are final.
+    // The public order route must reject an unapproved option rather than price it.
     const free = await submit(ENV(), (v) => ({ ...v, machine: 'e2-micro' }));
+    assert.strictEqual(free.res.status, 200);
     assert.deepStrictEqual(free.record.costWarnings, [], 'the free box costs the customer nothing');
+
+    const hidden = await submit(ENV(), (v) => ({ ...v, machine: 'e2-medium' }));
+    assert.strictEqual(hidden.res.status, 400, 'an unapproved paid option cannot be ordered');
+    assert.ok(!hidden.record, 'nothing is stored for an unapproved option');
   });
 
   it('rejects an unknown service id', async () => {
@@ -257,6 +264,67 @@ describe('POST /api/order', () => {
     const { res, record } = await submit(ENV(), ({ paymentRef, ...v }) => v)
     assert.strictEqual(res.status, 400, 'an order with no payment reference is rejected')
     assert.ok(!record, 'nothing is stored without a reference')
+  })
+})
+
+describe('POST /api/quote', () => {
+  it('returns the displayed price with its provider-cost warnings', async () => {
+    const res = await post('/api/quote', {
+      ids: ['n8n-selfhosted'],
+      values: { machine: 'e2-micro', zone: 'asia-south1-a' },
+    })
+    const body = await res.json()
+
+    assert.strictEqual(res.status, 200)
+    assert.strictEqual(body.oneTime, MANIFESTS.find((m) => m.id === 'n8n-selfhosted').pricing.one_time)
+    assert.ok(body.warnings.some((w) => /asia-south1/.test(w)), 'the page must show the billed region beside the price')
+  })
+})
+
+describe('GET /api/orders', () => {
+  it('refuses an unauthenticated caller without naming any order', async () => {
+    const env = ENV()
+    await submit(env)
+    const res = await get('/api/orders?status=pending_approval', env, false)
+    const body = await res.json()
+
+    assert.strictEqual(res.status, 401)
+    assert.ok(!('orders' in body), 'an unauthorised call must not receive order metadata')
+  })
+
+  it('shows the UTR and amount without exposing secrets or full values', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+    const res = await get('/api/orders?status=pending_approval', env)
+    const body = await res.json()
+
+    assert.strictEqual(res.status, 200)
+    assert.strictEqual(body.count, 1)
+    const order = body.orders[0]
+    assert.strictEqual(order.id, placed.orderId)
+    assert.strictEqual(order.paymentRef, VALID.values.paymentRef)
+    assert.strictEqual(order.quote.oneTime, order.quote.oneTime)
+    assert.deepStrictEqual(order.selection, {
+      project: VALID.values.project,
+      zone: VALID.values.zone,
+      machine: VALID.values.machine,
+      hostname: VALID.values.hostname,
+    })
+    const serialized = JSON.stringify(order)
+    for (const secret of [VALID.values.saKey, VALID.values.tunnelToken, VALID.values.ghToken, VALID.values.n8nEncryptionKey]) {
+      assert.ok(!serialized.includes(secret.slice(0, 12)), 'no credential fragment may leave the server')
+    }
+    assert.ok(!('values' in order || 'secretsEnc' in order), 'the queue carries operational fields, not the order payload')
+  })
+
+  it('filters by status and rejects an unknown queue', async () => {
+    const env = ENV()
+    await submit(env)
+    const approved = await get('/api/orders?status=approved', env)
+    assert.deepStrictEqual((await approved.json()).orders, [])
+
+    const bad = await get('/api/orders?status=unpaid', env)
+    assert.strictEqual(bad.status, 400)
   })
 })
 

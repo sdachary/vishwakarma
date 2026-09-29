@@ -110,6 +110,20 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
    helps you fill the field in, this one tells you what it will cost you elsewhere. */
 .opt-note{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink3)}
 
+/* Exclusive choices render as cards rather than a dropdown when the manifest says
+   so: a customer choosing between machines should see the price, benefit and
+   tradeoff without opening a menu first. */
+.choices{display:grid;gap:10px}
+.choice{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--border2);border-radius:10px;padding:12px;cursor:pointer;background:var(--bg)}
+.choice:has(input:checked){border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-lt)}
+.choice input{margin-top:4px;accent-color:var(--teal)}
+.choice .opt{font-weight:600}
+.choice .price{margin-left:auto;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.choice .why{font-size:12.5px;color:var(--ink2);line-height:1.5;margin-top:4px}
+.choice .trade{font-size:12.5px;color:var(--ink3);line-height:1.5;margin-top:2px}
+.warn{font-size:13px;color:var(--amber);background:var(--amber-lo);border:1px solid currentColor;border-radius:8px;padding:10px 12px;margin-top:12px;line-height:1.5}
+.warn[hidden]{display:none}
+
 /* consent */
 .consent{display:flex;gap:11px;align-items:flex-start;cursor:pointer}
 .consent input{width:17px;height:17px;margin:2px 0 0;flex:none;accent-color:var(--teal)}
@@ -235,6 +249,39 @@ function field(input) {
   let noteEl = null; // the provider-cost line for a priced option, if this field has one
   if (input.type === 'consent') {
     control = el('input', { type: 'checkbox', id, name: input.key, required: true });
+  } else if (input.type === 'radio') {
+    const group = el('div', { class: 'choices', role: 'radiogroup', 'aria-label': input.label });
+    for (const opt of input.options || []) {
+      const detail = input.optionDetails?.[opt] || {};
+      const price = input.optionPrices?.[opt];
+      const choice = el('input', {
+        type: 'radio', id: `${id}-${opt}`, name: input.key, value: opt,
+        required: input.required, checked: opt === input.default,
+      });
+      const body = el('div', {}, [
+        el('div', { class: 'opt', text: opt }),
+        detail.benefit ? el('div', { class: 'why', text: `Good: ${detail.benefit}` }) : null,
+        detail.tradeoff ? el('div', { class: 'trade', text: `Trade-off: ${detail.tradeoff}` }) : null,
+      ]);
+      group.append(el('label', { class: 'choice', for: `${id}-${opt}` }, [
+        choice,
+        body,
+        price == null ? null : el('span', { class: 'price', text: money(price) }),
+      ]));
+    }
+    // One widget, many controls: expose the group for validation and quoting, and
+    // keep the provider-cost line synced to whichever card is checked.
+    control = group;
+    if (input.optionNotes) {
+      const sync = () => {
+        const checked = group.querySelector('input:checked');
+        noteEl.textContent = (checked && input.optionNotes[checked.value]) || '';
+      };
+      noteEl = el('p', { class: 'opt-note' });
+      group.addEventListener('change', sync);
+      sync();
+    }
+    wrap.append(group);
   } else if (input.type === 'select') {
     control = el('select', { id, name: input.key, required: input.required });
     for (const opt of input.options || []) {
@@ -255,6 +302,11 @@ function field(input) {
       control.addEventListener('change', sync);
       sync();
     }
+  } else if (input.type === 'checkbox') {
+    control = el('input', {
+      type: 'checkbox', id, name: input.key, required: input.required,
+      checked: input.default === true,
+    });
   } else if (input.type === 'textarea') {
     control = el('textarea', {
       id, name: input.key, required: input.required,
@@ -345,10 +397,11 @@ function render(service, form) {
     'Backups and keys': 'The one key that cannot be replaced. Write it down somewhere that is not this browser.',
     'Payment': 'We build nothing until this matches our bank statement.',
   };
-  for (const g of GROUP_ORDER) {
+  const visibleGroups = GROUP_ORDER.filter((g) => grouped.has(g));
+  for (const g of visibleGroups) {
     if (!grouped.has(g)) continue;
     const fs = el('fieldset');
-    fs.append(el('legend', { text: g }));
+    fs.append(el('legend', { text: `Step ${visibleGroups.indexOf(g) + 1} of ${visibleGroups.length} — ${g}` }));
     if (NOTES[g]) fs.append(el('p', { class: 'legend-note', text: NOTES[g] }));
     const box = el('div', { class: 'fields' });
     for (const input of grouped.get(g)) {
@@ -362,10 +415,10 @@ function render(service, form) {
               document.createTextNode('I agree to the '),
               el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
               document.createTextNode(' and to Vaya Labs storing what I typed here in order to build and hand over this service. Credentials are deleted once it is live.'),
-              // The price we quote is our own fee for the setup. Anything Google charges —
-              // a bigger machine, a region outside the free tier, a static IP — is billed
-              // by Google to my own card, not by us and not through this order. Saying so
-              // in the consent is what keeps that from being a surprise later.
+              // The price we quote is our own fee for the setup. Google may still bill
+              // the customer directly — for example, for a region outside the free
+              // tier — not by us and not through this order. Saying so in the
+              // consent is what keeps that from being a surprise later.
               el('span', { class: 'consent-cost' }, [
                 document.createTextNode(' I understand the amount shown is Vaya Labs\' fee for the setup. Cloud and hosting charges from Google are billed by Google directly to my own account, are not included in that amount, and may continue after handover — I can see the current rates at '),
                 el('a', { href: 'https://cloud.google.com/compute/all-pricing', target: '_blank', rel: 'noopener' }, 'Google Cloud pricing'),
@@ -400,11 +453,13 @@ function render(service, form) {
       el('span', { class: 'v', text: `${money(price.recurring)} / ${price.cadence}` }),
     ]));
   }
+  const warnBox = el('div', { class: 'warn', hidden: true, role: 'note' });
   summary.append(
     el('div', { class: 'total' }, [
       el('span', { class: 'k', text: 'Due now' }),
       el('span', { class: 'v', text: money(price.oneTime) }),
     ]),
+    warnBox,
   );
 
   const rail = el('aside', { class: 'rail' }, [
@@ -433,56 +488,106 @@ function render(service, form) {
     priceNodes.setup.textContent = money(paise);
     priceNodes.due.textContent = money(paise);
   };
+  const setQuote = (cart) => {
+    if (cart && typeof cart.oneTime === 'number') setPrice(cart.oneTime);
+    warnBox.textContent = '';
+    const warnings = Array.isArray(cart?.warnings) ? cart.warnings.filter((w) => typeof w === 'string') : [];
+    if (!warnings.length) {
+      warnBox.hidden = true;
+      return;
+    }
+    warnBox.append(
+      el('strong', { text: 'Provider charges to your own card: ' }),
+      el('ul', {}, warnings.map((w) => el('li', { text: w }))),
+    );
+    warnBox.hidden = false;
+  };
+  const collectValues = () => {
+    const values = Object.fromEntries(new FormData(formEl).entries());
+    // FormData reports a ticked box as "on", which the server rightly refuses as a
+    // non-boolean. Read the control itself instead, for every checkbox-shaped input.
+    for (const input of form) {
+      if (input.type === 'checkbox' || input.type === 'consent') {
+        values[input.key] = !!formEl.querySelector(`[name="${CSS.escape(input.key)}"]`)?.checked;
+      }
+    }
+    return values;
+  };
+  const setFieldState = (input) => {
+    const controls = [...formEl.querySelectorAll(`[name="${CSS.escape(input.key)}"]`)];
+    if (!controls.length) return { ok: true, focus: null };
+    const box = controls[0].closest('.field');
+    const msg = box?.querySelector('.err');
+    let ok = true;
+    let message = '';
+    let focus = controls[0];
+    if (input.type === 'radio') {
+      const checked = controls.find((c) => c.checked);
+      ok = !input.required || !!checked;
+      message = ok ? '' : 'Choose one option.';
+      focus = checked || controls[0];
+    } else {
+      ok = controls[0].checkValidity();
+      message = ok ? '' : (controls[0].validationMessage || 'This field needs a value.');
+    }
+    if (box) {
+      if (msg) msg.textContent = message;
+      if (ok) box.removeAttribute('data-bad'); else box.setAttribute('data-bad', '');
+    }
+    return { ok, focus };
+  };
+  const validateAll = () => {
+    let firstBad = null;
+    for (const input of form) {
+      const { ok, focus } = setFieldState(input);
+      if (!ok && !firstBad) firstBad = focus;
+    }
+    return firstBad;
+  };
+  for (const input of form) {
+    // Live state, not just submit-time state: a customer who fixes a field should see
+    // the error clear immediately, rather than discovering it again at Place order.
+    for (const control of formEl.querySelectorAll(`[name="${CSS.escape(input.key)}"]`)) {
+      control.addEventListener(control.matches('select,input[type=checkbox],input[type=radio]') ? 'change' : 'input', () => setFieldState(input));
+    }
+  }
 
+  const reQuote = async () => {
+    try {
+      const res = await fetch('/api/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [service.id], values: collectValues() }),
+      });
+      const cart = await res.json().catch(() => null);
+      if (res.ok) setQuote(cart);
+    } catch {
+      // A failed re-quote leaves the previous number on screen. The order route
+      // re-quotes anyway, so this is cosmetic — but it is never a silent swap of
+      // the figure the customer agreed to pay.
+    }
+  };
   for (const input of form) {
     if (!input.optionPrices) continue;
-    const control = formEl.elements[input.key];
-    if (!control) continue;
-    control.addEventListener('change', async () => {
-      const values = Object.fromEntries(new FormData(formEl).entries());
-      values.consent = values.consent === 'on';
-      try {
-        const res = await fetch('/api/quote', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ids: [service.id], values }),
-        });
-        const cart = await res.json().catch(() => null);
-        if (res.ok && cart && typeof cart.oneTime === 'number') setPrice(cart.oneTime);
-      } catch {
-        // A failed re-quote leaves the previous number on screen. The order route
-        // re-quotes anyway, so this is cosmetic — but it is never a silent swap of
-        // the figure the customer agreed to pay.
-      }
-    });
+    const controls = formEl.querySelectorAll(`[name="${CSS.escape(input.key)}"]`);
+    if (!controls.length) continue;
+    for (const control of controls) control.addEventListener('change', reQuote);
   }
 
   formEl.addEventListener('submit', async (e) => {
     e.preventDefault();
     banner.hidden = true;
 
-    const data = Object.fromEntries(new FormData(formEl).entries());
-    data.consent = data.consent === 'on';
+    const data = collectValues();
 
     // Native validation first: a browser already knows how to say "that email is
     // not an email", and it points at the field instead of at a banner.
-    let firstBad = null;
-    for (const input of form) {
-      const control = formEl.elements[input.key];
-      if (!control) continue;
-      const box = control.closest('.field');
-      const ok = control.checkValidity();
-      if (box) {
-        // The browser already wrote a human sentence for this field; repeating it
-        // beats inventing a second, worse wording. setAttribute(name, null) writes
-        // the *string* "null", which [data-bad] still matches, so clear it properly.
-        const msg = box.querySelector('.err');
-        if (msg) msg.textContent = ok ? '' : (control.validationMessage || 'This field needs a value.');
-        if (ok) box.removeAttribute('data-bad'); else box.setAttribute('data-bad', '');
-      }
-      if (!ok && !firstBad) firstBad = control;
+    const firstBad = validateAll();
+    if (firstBad) {
+      if (typeof firstBad.focus === 'function' && firstBad.tagName !== 'DIV') firstBad.focus();
+      else firstBad.querySelector('input,select,textarea')?.focus();
+      return;
     }
-    if (firstBad) { firstBad.focus(); return; }
 
     submit.disabled = true;
     submit.textContent = 'Placing your order…';

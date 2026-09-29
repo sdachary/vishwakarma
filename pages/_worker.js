@@ -1113,6 +1113,7 @@ export default {
             // ones quote() prices from, so what the page shows is what the order charges.
             optionPrices: i.option_prices || null,
             optionNotes: i.option_notes || null,
+            optionDetails: i.option_details || null,
           })),
           // Regions where the provider charges us nothing. The page turns this into the
           // "this choice is free / this one is billed to you" split.
@@ -1147,7 +1148,12 @@ export default {
         const cart = quote(chosen, {
           recurring: body.recurring || {}, values: body.values || {}, offers: OFFERS, now: Date.now(),
         });
-        return j({ ...cart, currency: chosen[0].pricing.currency });
+        // Cost warnings travel with the displayed price, so the page can show both
+        // the Vaya fee and the provider charges behind the same selection. Errors are
+        // deliberately not returned here: a partial quote is still useful while the
+        // customer is filling the form in, and only /api/order validates a submission.
+        const { warnings } = validateInputs(chosen, body.values || {});
+        return j({ ...cart, currency: chosen[0].pricing.currency, warnings });
       }
 
       // POST /api/order — a request, not a build. Held as pending_approval; the
@@ -1256,6 +1262,60 @@ export default {
         const order = await env.RESOURCES.get(`order:${orderId}`, 'json');
         if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
         return j({ orderId: order.id, status: order.status, services: order.services, quote: order.quote, createdAt: order.createdAt, approvedAt: order.approvedAt || null });
+      }
+
+      // GET /api/orders — admin-only verification queue. Returns the operational
+      // fields needed to match a UTR and start a build: identities, amounts,
+      // references, warnings and provisioning targets. It never returns stored
+      // form values, encrypted secrets, notes or payment internals beyond the
+      // reference the customer typed.
+      if (method === 'GET' && path === '/api/orders') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const wanted = url.searchParams.get('status') || 'pending_approval';
+        const allowed = new Set(['pending_approval', 'approved', 'provisioning', 'handed_over', 'all']);
+        if (!allowed.has(wanted)) {
+          return errorJson('VALIDATION_ERROR', 'status: pending_approval, approved, provisioning, handed_over or all', {}, 400, corsHeaders);
+        }
+
+        const index = (await env.RESOURCES.get('orders_index', 'json')) || [];
+        const ids = (Array.isArray(index) ? index : []).slice(0, 100);
+        const stored = await Promise.all(ids.map((id) => env.RESOURCES.get(`order:${id}`, 'json')));
+        const warningsOf = (order) => (Array.isArray(order.costWarnings) ? order.costWarnings.filter((w) => typeof w === 'string') : []);
+        const provisionedOf = (provisioned) => (provisioned ? {
+          project: provisioned.project || null,
+          zone: provisioned.zone || null,
+          instance: provisioned.instance || null,
+          externalIp: provisioned.externalIp || null,
+          hostname: provisioned.hostname || null,
+          ingress: provisioned.ingress || null,
+          healthUrl: provisioned.healthUrl || null,
+        } : null);
+        const orders = stored
+          .filter((order) => order && (wanted === 'all' || order.status === wanted))
+          .map((order) => ({
+            id: order.id,
+            status: order.status,
+            services: order.services || [],
+            quote: order.quote || null,
+            paymentRef: order.paymentRef || null,
+            matchedPaymentRef: order.matchedPaymentRef || null,
+            contact: order.contact || null,
+            selection: order.values ? {
+              project: order.values.project || null,
+              zone: order.values.zone || null,
+              machine: order.values.machine || null,
+              hostname: order.values.hostname || null,
+            } : null,
+            costWarnings: warningsOf(order),
+            createdAt: order.createdAt || null,
+            approvedAt: order.approvedAt || null,
+            handoverAt: order.handoverAt || null,
+            provisioned: provisionedOf(order.provisioned),
+            lastError: order.lastError || null,
+          }))
+          .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+
+        return j({ status: wanted, count: orders.length, orders });
       }
 
       // POST /api/order/approve — an admin matched the payment, so this held order

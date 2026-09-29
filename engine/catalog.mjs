@@ -10,7 +10,7 @@ import { offerEvidence } from './offers.mjs';
 
 export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'script'];
 export const INPUT_TYPES = [
-  'text', 'textarea', 'email', 'number', 'select', 'secret', 'consent',
+  'text', 'textarea', 'email', 'number', 'select', 'radio', 'checkbox', 'secret', 'consent',
 ];
 
 // Order-level inputs live here, once, so a field shared by several services is
@@ -75,8 +75,11 @@ export function validateManifest(m, opts = {}) {
     if (!INPUT_TYPES.includes(i.type)) e.push(`inputs.${i.key}.type: ${i.type} not supported`);
     if (seen.has(i.key)) e.push(`inputs.${i.key}: declared twice in one manifest`);
     seen.add(i.key);
-    if (i.type === 'select' && !(i.options || []).length) {
-      e.push(`inputs.${i.key}: select needs options`);
+    if ((i.type === 'select' || i.type === 'radio') && !(i.options || []).length) {
+      e.push(`inputs.${i.key}: ${i.type} needs options`);
+    }
+    if (i.type === 'checkbox' && (i.options || []).length) {
+      e.push(`inputs.${i.key}: checkbox is a single true/false choice and takes no options`);
     }
     // A price or a note keyed to an option the customer cannot pick is dead config that
     // reads as "we priced this" in review, so it is a build error, not a warning.
@@ -84,6 +87,15 @@ export function validateManifest(m, opts = {}) {
       if (!i[field]) continue;
       for (const k of Object.keys(i[field])) {
         if (!i.options.includes(k)) e.push(`inputs.${i.key}.${field}: "${k}" is not one of this input's options`);
+      }
+    }
+    for (const k of Object.keys(i.option_details || {})) {
+      if (!i.options.includes(k)) e.push(`inputs.${i.key}.option_details: "${k}" is not one of this input's options`);
+      for (const field of ['benefit', 'tradeoff']) {
+        const value = i.option_details[k]?.[field];
+        if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
+          e.push(`inputs.${i.key}.option_details.${k}.${field}: use a short sentence or omit it`);
+        }
       }
     }
     if (i.pattern) {
@@ -153,7 +165,7 @@ function validateProvision(m, e) {
     if (!keys.has(p.machine_type_key)) e.push(`provision.machine_type_key: "${p.machine_type_key}" is not a declared input`);
     else {
       const i = byKey.get(p.machine_type_key);
-      if (i.type !== 'select') e.push(`provision.machine_type_key: "${p.machine_type_key}" must be type=select`);
+      if (i.type !== 'select' && i.type !== 'radio') e.push(`provision.machine_type_key: "${p.machine_type_key}" must be type=select or type=radio`);
       else {
         // EVERY option needs a price, not just one. A partial table leaves the
         // unpriced options silently falling back to the base fee, which is the
@@ -231,6 +243,11 @@ function effectiveOneTime(m, now) {
 
 /**
  * The one-time fee for a service, given what the customer actually picked.
+ *
+ * Q1-C pending pricing, kept here until the owner discussion concludes:
+ * e2-small 1699800, e2-medium 1999800. These options stay out of the live
+ * manifest until their prices are final; re-add them to service.json options,
+ * option_prices and option_notes together, never one table without the others.
  *
  * A select input carrying `option_prices` replaces the base price for the service, so
  * "the catalogue shows the price the customer demands" is one lookup. It reads the
@@ -388,13 +405,22 @@ export function validateInputs(manifests, values = {}) {
       if (i.required && values.consent !== true) errors.push('consent: please accept the privacy notice');
       continue;
     }
+    if (i.type === 'checkbox') {
+      const checked = values[i.key];
+      if (checked === undefined || checked === null) {
+        if (i.required) errors.push(`${i.key}: ${i.hint || 'required'}`);
+        continue;
+      }
+      if (typeof checked !== 'boolean') errors.push(`${i.key}: must be true or false`);
+      continue;
+    }
     const v = str(i.key);
     if (!v) {
       if (i.required) errors.push(`${i.key}: ${i.hint || 'required'}`);
       continue;
     }
     if (i.pattern && !new RegExp(i.pattern).test(v)) errors.push(`${i.key}: ${i.hint || 'invalid format'}`);
-    if (i.type === 'select' && (i.options || []).length && !i.options.includes(v)) {
+    if ((i.type === 'select' || i.type === 'radio') && (i.options || []).length && !i.options.includes(v)) {
       errors.push(`${i.key}: must be one of ${i.options.join(', ')}`);
     }
   }

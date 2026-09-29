@@ -120,6 +120,8 @@
               "email",
               "number",
               "select",
+              "radio",
+              "checkbox",
               "secret",
               "consent"
             ]
@@ -157,6 +159,18 @@
             "additionalProperties": {
               "type": "string",
               "maxLength": 200
+            }
+          },
+          "option_details": {
+            "type": "object",
+            "description": "option value -> the benefit and tradeoff shown on the choice itself. Keys must appear in this input's own `options`.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "benefit": { "type": "string", "maxLength": 200 },
+                "tradeoff": { "type": "string", "maxLength": 200 }
+              }
             }
           },
           "pattern": {
