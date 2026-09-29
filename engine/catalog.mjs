@@ -16,18 +16,22 @@ export const INPUT_TYPES = [
 // Order-level inputs live here, once, so a field shared by several services is
 // collected exactly once and a service cannot weaken it.
 export const ORDER_INPUTS = [
-  { key: 'name', type: 'text', label: 'Your name', required: true },
-  { key: 'email', type: 'email', label: 'Email', required: true,
+  { key: 'name', type: 'text', label: 'Your name', group: 'You', required: true },
+  { key: 'email', type: 'email', label: 'Email', group: 'You', required: true,
     pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$' },
-  { key: 'paymentRef', type: 'text', label: 'UPI / bank reference',
+  { key: 'paymentRef', type: 'text', label: 'UPI / bank reference', group: 'Payment',
     hint: 'UTR or transaction id, so we can match your payment.',
     required: true, pattern: '^[\\s\\S]{4,80}$' },
-  { key: 'contactPref', type: 'select', label: 'Contact preference',
+  { key: 'contactPref', type: 'select', label: 'Contact preference', group: 'You',
     options: ['auto', 'call'], required: true, default: 'auto' },
-  { key: 'notes', type: 'textarea', label: 'Notes', required: false },
+  { key: 'notes', type: 'textarea', label: 'Notes', group: 'You', required: false },
   // DPDP: the order record itself must carry proof consent was given, so this is
   // enforced server-side. A client-side checkbox we trust would be theatre.
-  { key: 'consent', type: 'consent', label: 'Privacy consent', required: true },
+  // The wording also carries the provider-cost disclosure. We do not collect Google's
+  // charges — they land on the customer's own card — so this tick, stored on the order,
+  // is the record that they were told before they paid. That is what makes it a
+  // disclosure rather than a courtesy.
+  { key: 'consent', type: 'consent', label: 'Privacy consent', group: 'Payment', required: true },
 ];
 
 const ZONE = /^([a-z]+-[a-z]+\d+)-[a-z]$/;
@@ -73,6 +77,14 @@ export function validateManifest(m, opts = {}) {
     seen.add(i.key);
     if (i.type === 'select' && !(i.options || []).length) {
       e.push(`inputs.${i.key}: select needs options`);
+    }
+    // A price or a note keyed to an option the customer cannot pick is dead config that
+    // reads as "we priced this" in review, so it is a build error, not a warning.
+    for (const field of ['option_prices', 'option_notes']) {
+      if (!i[field]) continue;
+      for (const k of Object.keys(i[field])) {
+        if (!i.options.includes(k)) e.push(`inputs.${i.key}.${field}: "${k}" is not one of this input's options`);
+      }
     }
     if (i.pattern) {
       try { new RegExp(i.pattern); } catch { e.push(`inputs.${i.key}.pattern: invalid regex`); }
@@ -121,6 +133,7 @@ export function validateManifest(m, opts = {}) {
 function validateProvision(m, e) {
   const p = m.provision;
   const keys = new Set((m.inputs || []).map((i) => i.key));
+  const byKey = new Map((m.inputs || []).map((i) => [i.key, i]));
   if (!p) { e.push('provision: a -vm service must declare how to build the resource'); return; }
   if (!IMPLEMENTED_PROVIDERS.includes(p.provider)) {
     e.push(`provision.provider: ${p.provider} is not implemented`);
@@ -132,14 +145,56 @@ function validateProvision(m, e) {
     if (!p[field]) e.push(`provision.${field}: required`);
     else if (!keys.has(p[field])) e.push(`provision.${field}: "${p[field]}" is not a declared input`);
   }
-  if (!(p.network_tags || []).length) e.push('provision.network_tags: the firewall rule targets these');
-  if (!(p.ports || []).length) e.push('provision.ports: the firewall rule opens these');
-  if (p.http_port && !(p.ports || []).includes(p.http_port)) {
-    e.push('provision.http_port: must be one of provision.ports, or the health check is firewalled off');
+  if (p.machine_type_key) {
+    // The pick has to be a closed set the engine can price. An option_prices map is
+    // what turns "bigger than free tier" from a refused request into a priced one, so a
+    // customer-driven machine type with no price behind it would silently fall back to
+    // the base fee — the exact underpay this exists to prevent.
+    if (!keys.has(p.machine_type_key)) e.push(`provision.machine_type_key: "${p.machine_type_key}" is not a declared input`);
+    else {
+      const i = byKey.get(p.machine_type_key);
+      if (i.type !== 'select') e.push(`provision.machine_type_key: "${p.machine_type_key}" must be type=select`);
+      else {
+        // EVERY option needs a price, not just one. A partial table leaves the
+        // unpriced options silently falling back to the base fee, which is the
+        // underpay this is all meant to prevent.
+        const missing = (i.options || []).filter((o) => i.option_prices?.[o] == null);
+        if (missing.length) {
+          e.push(`provision.machine_type_key: "${p.machine_type_key}" needs an option_prices entry for every option — unpriced (${missing.join(', ')}) would build for the base fee`);
+        }
+      }
+    }
+  }
+
+  // A tunnel service dials out, so it creates no ingress rule at all and the port
+  // list is legitimately empty. Everything firewall-shaped is then meaningless —
+  // including the http_port/ports agreement, which exists only to stop the health
+  // check being pointed at a port the rule never opened.
+  const tunnel = p.ingress?.mode === 'tunnel';
+  if (!tunnel) {
+    if (!(p.network_tags || []).length) e.push('provision.network_tags: the firewall rule targets these');
+    if (!(p.ports || []).length) e.push('provision.ports: the firewall rule opens these');
+    if (p.http_port && !(p.ports || []).includes(p.http_port)) {
+      e.push('provision.http_port: must be one of provision.ports, or the health check is firewalled off');
+    }
+  } else {
+    for (const [field, want] of [['token_input', 'secret'], ['hostname_key', 'text']]) {
+      const key = p.ingress[field];
+      if (!key || !byKey.has(key)) e.push(`provision.ingress.${field}: must name a declared input`);
+      else if (byKey.get(key).type !== want) e.push(`provision.ingress.${field}: "${key}" must be type=${want}`);
+      else if (want === 'secret' && byKey.get(key).wipe_after !== 'provision_success') {
+        e.push(`provision.ingress.${field}: the tunnel token lands on a disk, so it needs wipe_after=provision_success`);
+      }
+    }
   }
   if (!p.health_path) e.push('provision.health_path: the readiness gate, e.g. /healthz');
 
-  const byKey = new Map((m.inputs || []).map((i) => [i.key, i]));
+  for (const [name, value] of Object.entries(p.env || {})) {
+    for (const ref of value.matchAll(/\{([a-zA-Z0-9_]+)\}/g)) {
+      if (!keys.has(ref[1])) e.push(`provision.env.${name}: references undeclared input "${ref[1]}"`);
+    }
+  }
+
   for (const key of Object.keys(p.secret_env || {})) {
     const input = byKey.get(key);
     if (!input) e.push(`provision.secret_env.${key}: not a declared input`);
@@ -153,13 +208,16 @@ function validateProvision(m, e) {
 /**
  * The readiness check the engine runs after provisioning, derived from the
  * manifest so the port is stated once rather than in both provision and verify.
+ *
+ * For a tunnel service there is no VM IP to dial: the route in is the customer's
+ * own hostname, which is also the only way the Worker can ever see the service.
  */
 export function healthCheck(manifest) {
-  return {
-    type: 'http',
-    url: `http://{host}:${manifest.provision.http_port}${manifest.provision.health_path}`,
-    expect: 200,
-  };
+  const p = manifest.provision;
+  const url = p.ingress?.mode === 'tunnel'
+    ? `https://{${p.ingress.hostname_key}}${p.health_path}`
+    : `http://{host}:${p.http_port}${p.health_path}`;
+  return { type: 'http', url, expect: 200 };
 }
 
 // Promo is honoured only while unexpired. Past the date the line reverts to list
@@ -169,6 +227,27 @@ function effectiveOneTime(m, now) {
   if (!promo) return m.pricing.one_time;
   const expires = Date.parse(`${promo.expires_at}T23:59:59Z`);
   return Number.isNaN(expires) || now <= expires ? promo.one_time : m.pricing.one_time;
+}
+
+/**
+ * The one-time fee for a service, given what the customer actually picked.
+ *
+ * A select input carrying `option_prices` replaces the base price for the service, so
+ * "the catalogue shows the price the customer demands" is one lookup. It reads the
+ * manifest's own table keyed by the validated value — never a number off the request —
+ * so the price a customer is quoted and the option they are held to cannot drift apart.
+ * An unrecognised value falls back to the base price, which is why validateInputs has
+ * to run first and reject anything outside `options`.
+ */
+function selectedOneTime(m, values, now) {
+  const base = effectiveOneTime(m, now);
+  const pick = (m.inputs || []).find((i) => i.option_prices && values?.[i.key] != null);
+  if (!pick) return base;
+  const chosen = values[pick.key];
+  const priced = pick.option_prices[chosen];
+  // A value outside the table means validateInputs has not run yet, or the customer
+  // is asking for a price we never published. Charge list rather than guess.
+  return typeof priced === 'number' ? priced : base;
 }
 
 function mergeInputs(manifests) {
@@ -193,18 +272,30 @@ function mergeInputs(manifests) {
 }
 
 /**
+ * The form a customer actually fills in for these services: ORDER_INPUTS merged
+ * with every service's own inputs.
+ *
+ * Exported so the order page renders from the same list validateInputs enforces.
+ * A page that hardcoded its own field list is a page that silently drifts — a new
+ * required input appears server-side and the customer only finds out at submit.
+ */
+export function orderForm(manifests) {
+  return mergeInputs(manifests).inputs;
+}
+
+/**
  * Build a cart. The caller supplies manifests that have already passed
  * validateManifest — never a client-supplied price.
  */
 export function quote(manifests, opts = {}) {
-  const { contactPref = 'auto', recurring = {}, now = Date.now(), offers = [] } = opts;
+  const { contactPref = 'auto', recurring = {}, values = {}, now = Date.now(), offers = [] } = opts;
 
   const lines = manifests.map((m) => {
     const takeRecurring = recurring[m.id] ?? !(m.pricing.recurring_optional !== false);
     return {
       id: m.id,
       title: m.title,
-      oneTime: effectiveOneTime(m, now),
+      oneTime: selectedOneTime(m, values, now),
       recurring: takeRecurring ? (m.pricing.recurring || 0) : 0,
       recurringCadence: m.pricing.recurring_cadence || null,
       promo: m.pricing.promo ? m.pricing.promo.one_time === effectiveOneTime(m, now) : false,
@@ -278,13 +369,18 @@ export function reconcile(snapshot, manifests, opts = {}) {
 }
 
 /**
- * Server-side input validation, driven entirely by the manifest. Includes the
- * free-tier region gate: a service declaring allowed_regions cannot accept a
- * value that would land the customer outside them and onto a bill.
+ * Server-side input validation, driven entirely by the manifest.
+ *
+ * Also returns `warnings`: costs the customer will bear at the provider rather than
+ * through us. These do NOT block the order. The owner decision (2026-09-28) is that we
+ * comply with a requirement that exceeds free resources instead of refusing it — our
+ * job is the setup, the platform's own cloud is theirs. What we owe them is the warning,
+ * so the cost is disclosed before they pay rather than discovered on the invoice.
  */
 export function validateInputs(manifests, values = {}) {
   const { inputs } = mergeInputs(manifests);
   const errors = [];
+  const warnings = [];
   const str = (k) => (typeof values[k] === 'string' ? values[k].trim() : '');
 
   for (const i of inputs) {
@@ -303,10 +399,10 @@ export function validateInputs(manifests, values = {}) {
     }
   }
 
-  // Free-tier region gate: a service declaring allowed_regions cannot accept a
-  // value that would place the customer outside them and onto a bill. This is
-  // the one non-recoverable mistake the platform can make, so it is enforced
-  // here rather than trusted to the provider.
+  // Cost disclosure, not a veto. A region outside the free-tier list means Google
+  // bills the customer's own card — that is their money and their call, and refusing
+  // would also refuse a legitimate reason to be in a particular region (data
+  // residency, proximity to their users). So it warns and the order proceeds.
   for (const m of manifests) {
     const allowed = m.requires.allowed_regions;
     if (!allowed || !allowed.length) continue;
@@ -314,10 +410,22 @@ export function validateInputs(manifests, values = {}) {
       if (typeof raw !== 'string') continue;
       const match = raw.trim().match(ZONE);
       if (match && !allowed.includes(match[1])) {
-        errors.push(`${key}: Always Free is only in ${allowed.join(', ')} — ${match[1]} would be billed`);
+        warnings.push(`${key}: ${match[1]} is outside the free-tier regions (${allowed.join(', ')}) — Google will bill this to your own card`);
       }
     }
   }
 
-  return { ok: errors.length === 0, errors };
+  // A machine type outside the free tier is the same situation on the compute side.
+  // The manifest's own machine_type is the one priced as free-tier, so any other
+  // pick is a bigger box that Google bills to the customer's card.
+  for (const m of manifests) {
+    const key = m.provision?.machine_type_key;
+    if (!key) continue;
+    const pick = str(key);
+    if (pick && pick !== m.provision.machine_type) {
+      warnings.push(`${key}: "${pick}" is a paid machine type — Google bills it to your own card, separately from our fee`);
+    }
+  }
+
+  return { ok: errors.length === 0, errors, warnings };
 }

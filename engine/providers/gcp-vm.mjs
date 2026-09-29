@@ -10,10 +10,10 @@
 // authorised by them in their own project. There is deliberately no operator SA,
 // no shared project, and no GCP_SA_JSON anywhere in this engine — a single
 // operator credential across customers is the model this replaced.
-// Nothing supplies `sa` yet: the n8n manifest takes the customer's project ID and
-// PAT but no service-account input, and no production caller invokes
-// createInstance. P1 wires the credential in; until then these exports are
-// exercised only by tests. Do not "fix" this by reading an SA from env.
+// Nothing supplies `sa` from the environment: the n8n manifest takes the customer's
+// service account as an encrypted order input, and POST /api/order/fulfil decrypts
+// it in request memory and passes it in. Do not "fix" this by reading an SA from
+// env — that would reintroduce the single operator credential this design removed.
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/compute';
@@ -26,8 +26,22 @@ const b64url = (input) => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
+/**
+ * PEM to raw DER. crypto.subtle wants the key bytes, but a customer only ever has
+ * the armored PEM that the GCP console hands them — and, if they copied it out of
+ * the JSON key file, with its newlines still escaped as \n. Both are handled here
+ * so no caller has to know the difference, and a bare base64 key still works.
+ */
+function pemToDer(key) {
+  const body = String(key)
+    .replace(/\\n/g, '\n')
+    .replace(/-----[A-Z ]+-----/g, '')
+    .replace(/\s+/g, '');
+  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+}
+
 async function accessToken(sa) {
-  const der = Uint8Array.from(atob(sa.private_key), (c) => c.charCodeAt(0));
+  const der = pemToDer(sa.private_key);
   const key = await crypto.subtle.importKey(
     'pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign'],
   );
@@ -132,20 +146,45 @@ export function externalIp(instance) {
 }
 
 /**
+ * Create the instance unless it is already there.
+ *
+ * A fulfilment that crashed between the GCP call and the KV write must not build a
+ * second VM when an admin retries: a second e2-micro is free, but the orphaned one
+ * still bills if the customer's account is off the free tier, and the customer is
+ * left with two machines and no idea which is theirs. So the lookup is the check.
+ */
+export async function ensureInstance(sa, provision, spec) {
+  try {
+    const existing = await getInstance(sa, spec.project, spec.zone, spec.name);
+    return { instance: existing, created: false };
+  } catch (e) {
+    if (!String(e).includes('404') && !String(e).includes('not found')) throw e;
+  }
+  return { instance: await createInstance(sa, provision, spec), created: true };
+}
+
+/**
  * Readiness, not liveness of the machine. An install can leave the instance
  * RUNNING for many minutes before the app answers, so the VM state is not the
  * gate — this is. `timeoutMs` is a parameter because a slow install should not
  * burn the worker's own request budget.
+ *
+ * Takes a full URL rather than a host: for a tunnel service the thing to probe is
+ * the customer's hostname, which no amount of host arithmetic would produce.
  */
-export async function probeHealth(host, provision, timeoutMs = 8000) {
-  if (!host) return false;
+export async function probeUrl(url, timeoutMs = 8000) {
+  if (!url) return false;
   try {
-    const url = `http://${host}:${provision.http_port}${provision.health_path}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     return res.ok;
   } catch {
     return false;
   }
+}
+
+export async function probeHealth(host, provision, timeoutMs = 8000) {
+  if (!host) return false;
+  return probeUrl(`http://${host}:${provision.http_port}${provision.health_path}`, timeoutMs);
 }
 
 export const id = 'gcp-vm';

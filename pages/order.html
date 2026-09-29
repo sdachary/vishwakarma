@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order — Vaya Labs</title>
+<meta name="description" content="Order a self-hosted n8n instance. You keep the cloud account, the data and the keys.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafafa; --bg2:#f4f4f5; --surface:#fff; --border:#e4e4e7; --border2:#d4d4d8;
+  --teal:#0d9488; --teal-lt:#f0fdfa; --teal-b:#5eead4;
+  --ink:#18181b; --ink2:#3f3f46; --ink3:#71717a; --ink4:#a1a1aa;
+  --green:#16a34a; --green-lt:#f0fdf4; --green-b:#86efac;
+  --red:#dc2626; --red-lo:#fef2f2; --amber:#f59e0b; --amber-lo:#fffbeb;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --mono:'DM Mono','JetBrains Mono',ui-monospace,monospace;
+  --radius:12px; --shadow:0 4px 24px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#09090b; --bg2:#18181b; --surface:#131316; --border:#27272a; --border2:#3f3f46;
+    --teal:#2dd4bf; --teal-lt:#0d2b28; --teal-b:#5eead4;
+    --ink:#fafafa; --ink2:#d4d4d8; --ink3:#a1a1aa; --ink4:#71717a;
+    --green:#4ade80; --green-lt:#0d2818; --green-b:#86efac;
+    --red:#f87171; --red-lo:#2a1113; --amber:#fbbf24; --amber-lo:#2a1f08;
+    --shadow:0 4px 24px rgba(0,0,0,.5);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:400 15px/1.6 var(--sans); font-optical-sizing:auto;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--teal);text-underline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 96px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
+
+/* ── header ── */
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:22px 0 26px;border-bottom:1px solid var(--border);margin-bottom:38px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand-mark{
+  width:26px;height:26px;border-radius:7px;flex:none;
+  background:linear-gradient(140deg,var(--teal),#0f766e);
+  display:grid;place-items:center;color:#fff;font:500 13px/1 var(--mono);
+}
+.brand small{color:var(--ink3);font-weight:400;letter-spacing:0}
+
+/* ── intro ── */
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:0 0 14px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:600;margin:0 0 14px;max-width:16ch}
+.lede{color:var(--ink2);font-size:16.5px;max-width:62ch;margin:0 0 30px}
+
+/* ── price strip ── */
+.price-strip{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px 20px;margin-bottom:34px;box-shadow:var(--shadow);
+}
+.price-strip .amt{font:500 26px/1 var(--sans);letter-spacing:-.02em}
+.price-strip .amt small{font-size:14px;color:var(--ink3);letter-spacing:0}
+.price-strip .sep{color:var(--ink4)}
+.price-strip .note{color:var(--ink3);font-size:13.5px;margin-left:auto}
+
+/* ── layout ── */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr);gap:24px}}
+
+/* ── fieldsets ── */
+fieldset{border:0;padding:0;margin:0 0 30px}
+legend{
+  padding:0;margin:0 0 4px;font:600 12px/1 var(--mono);
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);
+}
+.legend-note{color:var(--ink4);font-size:13px;margin:0 0 16px}
+.fields{display:grid;gap:16px}
+.field{display:grid;gap:6px}
+.field label{font-size:13.5px;font-weight:500;color:var(--ink)}
+.req{color:var(--teal);margin-left:2px}
+input[type=text],input[type=email],input[type=password],select,textarea{
+  width:100%;font:400 14px/1.5 var(--sans);color:var(--ink);
+  background:var(--bg);border:1px solid var(--border2);border-radius:9px;
+  padding:10px 12px;transition:border-color .12s,box-shadow .12s;
+}
+input.mono,textarea.mono{font-family:var(--mono);font-size:13px;line-height:1.55}
+textarea{min-height:96px;resize:vertical}
+input:hover,select:hover,textarea:hover{border-color:var(--ink4)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-lt)}
+input:user-invalid,textarea:user-invalid{border-color:var(--red)}
+.hint{font-size:12.5px;color:var(--ink3);line-height:1.5}
+.err{font-size:12.5px;color:var(--red);display:none}
+.field[data-bad] .err{display:block}
+
+/* secret affordance: a password field plus a reveal toggle */
+.secret{display:flex;gap:8px}
+.secret input{flex:1;min-width:0}
+.toggle{
+  flex:none;font:500 12px/1 var(--mono);color:var(--ink3);
+  background:var(--bg2);border:1px solid var(--border2);border-radius:9px;
+  padding:0 12px;cursor:pointer;transition:color .12s,border-color .12s;
+}
+.toggle:hover{color:var(--teal);border-color:var(--teal-b)}
+.toggle[aria-pressed=true]{color:var(--teal);border-color:var(--teal);background:var(--teal-lt)}
+
+/* provider-cost line under a priced option. Distinct from .hint on purpose: a hint
+   helps you fill the field in, this one tells you what it will cost you elsewhere. */
+.opt-note{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink3)}
+
+/* consent */
+.consent{display:flex;gap:11px;align-items:flex-start;cursor:pointer}
+.consent input{width:17px;height:17px;margin:2px 0 0;flex:none;accent-color:var(--teal)}
+.consent span{font-size:13.5px;color:var(--ink2);line-height:1.55}
+.consent a{color:var(--teal)}
+/* the provider-cost half of the consent, set apart so it is not skimmed past as boilerplate */
+.consent-cost{display:block;margin-top:7px;padding-left:11px;border-left:2px solid var(--ink4)}
+
+/* ── summary rail ── */
+.rail{position:sticky;top:24px;display:grid;gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card h2{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:0 0 14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13.5px;border-bottom:1px solid var(--border)}
+.row:last-of-type{border-bottom:0}
+.row .k{color:var(--ink3)}
+.row .v{color:var(--ink);font-family:var(--mono);font-size:12.5px;text-align:right;word-break:break-all}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--border2)}
+.total .k{font-weight:500;font-size:14px}
+.total .v{font:500 22px/1 var(--sans);letter-spacing:-.02em}
+
+.hold{
+  background:var(--amber-lo);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);
+  border-radius:9px;padding:12px 14px;font-size:13px;color:var(--ink2);line-height:1.55;
+}
+.hold strong{color:var(--ink);font-weight:600}
+
+button.submit{
+  width:100%;font:500 15px/1 var(--sans);color:#fff;background:var(--teal);
+  border:0;border-radius:10px;padding:14px 18px;cursor:pointer;
+  transition:filter .12s,transform .06s;
+}
+button.submit:hover{filter:brightness(1.07)}
+button.submit:active{transform:translateY(1px)}
+button.submit:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.fine{font-size:12px;color:var(--ink4);text-align:center;margin:12px 0 0;line-height:1.55}
+
+.banner{border-radius:9px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin-bottom:20px}
+.banner[data-kind=error]{background:var(--red-lo);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
+.banner[data-kind=ok]{background:var(--green-lt);color:var(--green);border:1px solid color-mix(in srgb,var(--green) 30%,transparent)}
+.banner[hidden]{display:none}
+.banner ul{margin:8px 0 0;padding-left:18px}
+
+/* ── success ── */
+.done{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;box-shadow:var(--shadow);text-align:center}
+.done .tick{
+  width:46px;height:46px;border-radius:50%;margin:0 auto 18px;
+  background:var(--green-lt);border:1px solid var(--green-b);color:var(--green);
+  display:grid;place-items:center;font-size:21px;
+}
+.done h2{font-size:22px;letter-spacing:-.02em;margin:0 0 10px;font-weight:600}
+.done p{color:var(--ink2);max-width:52ch;margin:0 auto 8px}
+.orderid{
+  display:inline-block;margin:16px 0 6px;font:500 14px/1 var(--mono);
+  background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;
+}
+.skeleton{color:var(--ink4);font-size:14px;padding:40px 0;text-align:center}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">V</span> Vaya Labs <small>/ order</small></a>
+    <a href="/" class="hint">Back to site</a>
+  </header>
+
+  <main id="main">
+    <p class="eyebrow">Self-hosted n8n</p>
+    <h1>Your n8n, on your cloud, with your keys.</h1>
+    <p class="lede">
+      We set it up on a machine you own, in a project you own. You keep the data,
+      the backups and the encryption key — we build it, hand it over, and delete
+      every credential from our records.
+    </p>
+
+    <div id="loading" class="skeleton">Loading what you need to fill in…</div>
+    <div id="app" hidden></div>
+  </main>
+</div>
+
+<script type="module">
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  // [].concat(kids) keeps nulls in the list, and append(null) writes the *string*
+  // "null" into the page — an optional field's label ends up reading "Notesnull".
+  for (const c of [].concat(kids)) { if (c != null) n.append(c); }
+  return n;
+};
+
+// Group order is chosen, not derived from field order: the customer reads this
+// form top to bottom as a story — who they are, then the cloud, then exposure,
+// then the money — and "backups" wedged between two credential fields helps
+// nobody.
+const GROUP_ORDER = ['You', 'Your GCP project', 'Reaching it', 'Your GitHub', 'Backups and keys', 'Payment', 'Details'];
+const money = (paise, cur = 'INR') => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: cur, maximumFractionDigits: 2,
+}).format(paise / 100);
+
+/** Render one input. The manifest decides the type, the pattern and the label. */
+function field(input) {
+  const id = `f-${input.key}`;
+  const describedBy = [];
+  const wrap = el('div', { class: 'field', 'data-key': input.key });
+  const label = el('label', { for: id }, [
+    input.label,
+    // The dot alone is announced as "bullet", which tells a screen reader nothing.
+    input.required
+      ? el('span', { class: 'req', title: 'required' }, ['•', el('span', { class: 'sr' }, 'required')])
+      : null,
+  ]);
+  wrap.append(label);
+
+  let control;
+  let noteEl = null; // the provider-cost line for a priced option, if this field has one
+  if (input.type === 'consent') {
+    control = el('input', { type: 'checkbox', id, name: input.key, required: true });
+  } else if (input.type === 'select') {
+    control = el('select', { id, name: input.key, required: input.required });
+    for (const opt of input.options || []) {
+      // The price rides in the option text rather than in a second widget: one control,
+      // and the number the customer picks is the number they are choosing. option_prices
+      // and option_notes come from the manifest, the same tables the engine prices from,
+      // so the page cannot quote something the order route would disagree with.
+      const price = input.optionPrices?.[opt];
+      const text = price == null ? opt : `${opt} — ${money(price)}`;
+      control.append(el('option', { value: opt, text, selected: opt === input.default }));
+    }
+    // The provider-cost line for the current pick, below the control. Google bills the
+    // customer's own card, not us, so it is disclosure rather than part of our price —
+    // and it has to be visible before they pay, not discovered on the invoice.
+    if (input.optionNotes) {
+      const sync = () => { noteEl.textContent = input.optionNotes[control.value] || ''; };
+      noteEl = el('p', { class: 'opt-note' });
+      control.addEventListener('change', sync);
+      sync();
+    }
+  } else if (input.type === 'textarea') {
+    control = el('textarea', {
+      id, name: input.key, required: input.required,
+      class: input.type === 'secret' ? 'mono' : '',
+      autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+    });
+  } else {
+    control = el('input', {
+      type: input.type === 'secret' ? 'password' : input.type,
+      id, name: input.key, required: input.required, pattern: input.pattern || null,
+      class: input.type === 'secret' ? 'mono' : '',
+      autocomplete: input.type === 'email' ? 'email' : 'off',
+      autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+    });
+  }
+  if (input.type === 'secret') {
+    // Masked by default, editable always. Making it read-only until revealed is
+    // a trap: a customer who cannot type into the box thinks the form is broken.
+    const toggle = el('button', {
+      type: 'button', class: 'toggle', 'aria-pressed': 'false',
+      onclick: () => {
+        const showing = control.type === 'text';
+        control.type = showing ? 'password' : 'text';
+        toggle.textContent = showing ? 'Show' : 'Hide';
+        toggle.setAttribute('aria-pressed', String(!showing));
+      },
+      text: 'Show',
+    });
+    wrap.append(el('div', { class: 'secret' }, [control, toggle]));
+  } else {
+    wrap.append(control);
+  }
+  // After the control, so the line reads as an explanation of the choice above it.
+  if (noteEl) wrap.append(noteEl);
+
+  // Only point at a hint that exists. A dangling id is worse than no id: it
+  // resolves to nothing and reads as a silent accessibility bug.
+  if (input.hint) {
+    const hint = el('span', { class: 'hint', id: `${id}-hint`, text: input.hint });
+    wrap.append(hint);
+    control.setAttribute('aria-describedby', hint.id);
+  }
+  wrap.append(el('span', { class: 'err', role: 'alert' }));
+  return wrap;
+}
+
+function render(service, form) {
+  const app = $('#app');
+  app.textContent = '';
+
+  // ponytail: Care is priced in the manifest as an optional recurring add-on but is
+  // deliberately NOT sold here — it is invoiced by UPI after handover, so this page
+  // quotes one-time only. Advertising a charge with no way to select it would show
+  // ₹3,000/month the quote then refuses to bill. Add a "care" checkbox posting
+  // {recurring:{[service.id]:true}} only if Care ever moves into checkout.
+  const price = { oneTime: service.pricing.oneTime, recurring: 0, cadence: service.pricing.recurringCadence || 'month' };
+  const strip = el('div', { class: 'price-strip' }, [
+    el('span', { class: 'amt' }, [
+      document.createTextNode(money(price.oneTime)),
+      el('small', { text: ' once' }),
+    ]),
+  ]);  // A zero recurring price is "not offered", not "free" — printing ₹0.00 / month
+  // advertises a subscription that does not exist.
+  if (price.recurring) {
+    strip.append(
+      el('span', { class: 'sep', text: '·' }),
+      el('span', { class: 'amt' }, [
+        document.createTextNode(money(price.recurring)),
+        el('small', { text: ` / ${price.cadence}` }),
+      ]),
+    );
+  }
+  strip.append(el('span', { class: 'note', text: 'No gateway. Pay by UPI or bank transfer, then put the reference in the form.' }));
+  app.append(strip);
+
+  const formEl = el('form', { id: 'order-form', novalidate: true });
+  const grouped = new Map();
+  for (const input of form) {
+    const g = input.group || 'Details';
+    if (!grouped.has(g)) grouped.set(g, []);
+    grouped.get(g).push(input);
+  }
+  const NOTES = {
+    'You': 'So we know who to build for and where to send the link.',
+    'Your GCP project': 'We never hold an account of our own. These are yours, and the service account only ever builds the one machine you asked for.',
+    'Reaching it': 'A Cloudflare tunnel in your own account. No port is opened on the machine, and n8n never sees your IP.',
+    'Your GitHub': 'Where n8n keeps its workflow backups. Use a private repo you own.',
+    'Backups and keys': 'The one key that cannot be replaced. Write it down somewhere that is not this browser.',
+    'Payment': 'We build nothing until this matches our bank statement.',
+  };
+  for (const g of GROUP_ORDER) {
+    if (!grouped.has(g)) continue;
+    const fs = el('fieldset');
+    fs.append(el('legend', { text: g }));
+    if (NOTES[g]) fs.append(el('p', { class: 'legend-note', text: NOTES[g] }));
+    const box = el('div', { class: 'fields' });
+    for (const input of grouped.get(g)) {
+      if (input.type === 'consent') {
+        // Wrapped in .field so the shared validation loop finds its error slot:
+        // a checkbox that silently refuses to submit is the worst kind of dead end.
+        box.append(el('div', { class: 'field', 'data-key': input.key }, [
+          el('label', { class: 'consent' }, [
+            el('input', { type: 'checkbox', id: `f-${input.key}`, name: input.key, required: true }),
+            el('span', {}, [
+              document.createTextNode('I agree to the '),
+              el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
+              document.createTextNode(' and to Vaya Labs storing what I typed here in order to build and hand over this service. Credentials are deleted once it is live.'),
+              // The price we quote is our own fee for the setup. Anything Google charges —
+              // a bigger machine, a region outside the free tier, a static IP — is billed
+              // by Google to my own card, not by us and not through this order. Saying so
+              // in the consent is what keeps that from being a surprise later.
+              el('span', { class: 'consent-cost' }, [
+                document.createTextNode(' I understand the amount shown is Vaya Labs\' fee for the setup. Cloud and hosting charges from Google are billed by Google directly to my own account, are not included in that amount, and may continue after handover — I can see the current rates at '),
+                el('a', { href: 'https://cloud.google.com/compute/all-pricing', target: '_blank', rel: 'noopener' }, 'Google Cloud pricing'),
+                document.createTextNode('.'),
+              ]),
+            ]),
+          ]),
+          el('span', { class: 'err', role: 'alert' }),
+        ]));
+      } else {
+        box.append(field(input));
+      }
+    }
+    fs.append(box);
+    formEl.append(fs);
+  }
+
+  const banner = el('div', { class: 'banner', role: 'alert', hidden: true });
+  formEl.append(banner);
+
+  // The summary rail is a sibling of the form, not a child, so the button is
+  // bound to it with the form attribute rather than by moving the layout around.
+  const submit = el('button', { class: 'submit', type: 'submit', form: 'order-form', text: 'Place order' });
+  const summary = el('div', { class: 'card' }, [
+    el('h2', { text: 'Order' }),
+    el('div', { class: 'row' }, [el('span', { class: 'k', text: 'Service' }), el('span', { class: 'v', text: service.title })]),
+    el('div', { class: 'row' }, [el('span', { class: 'k', text: 'Setup' }), el('span', { class: 'v', text: money(price.oneTime) })]),
+  ]);
+  if (price.recurring) {
+    summary.append(el('div', { class: 'row' }, [
+      el('span', { class: 'k', text: 'Care' }),
+      el('span', { class: 'v', text: `${money(price.recurring)} / ${price.cadence}` }),
+    ]));
+  }
+  summary.append(
+    el('div', { class: 'total' }, [
+      el('span', { class: 'k', text: 'Due now' }),
+      el('span', { class: 'v', text: money(price.oneTime) }),
+    ]),
+  );
+
+  const rail = el('aside', { class: 'rail' }, [
+    summary,
+    el('div', { class: 'hold' }, [
+      el('strong', { text: 'Nothing is built yet. ' }),
+      document.createTextNode('We check the payment reference against our statement, then build. You will get an email when it is live.'),
+    ]),
+    submit,
+    el('p', { class: 'fine', text: 'Secrets are encrypted before they are stored and deleted the moment the build succeeds.' }),
+  ]);
+
+  // The price follows the option the customer picked, so it cannot be pinned to the
+  // catalogue snapshot at page load — that snapshot can be a deploy behind the engine.
+  // Re-quote from the server instead of doing the arithmetic here: a number the page
+  // invents is a number the order route can disagree with, and that mismatch is the
+  // thing we would be blamed for. The strip, the Setup row and Due now all read the
+  // one value set here.
+  const priceNodes = {
+    strip: strip.querySelector('.amt'),
+    setup: summary.querySelectorAll('.row .v')[1],
+    due: summary.querySelector('.total .v'),
+  };
+  const setPrice = (paise) => {
+    priceNodes.strip.firstChild.textContent = money(paise);
+    priceNodes.setup.textContent = money(paise);
+    priceNodes.due.textContent = money(paise);
+  };
+
+  for (const input of form) {
+    if (!input.optionPrices) continue;
+    const control = formEl.elements[input.key];
+    if (!control) continue;
+    control.addEventListener('change', async () => {
+      const values = Object.fromEntries(new FormData(formEl).entries());
+      values.consent = values.consent === 'on';
+      try {
+        const res = await fetch('/api/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: [service.id], values }),
+        });
+        const cart = await res.json().catch(() => null);
+        if (res.ok && cart && typeof cart.oneTime === 'number') setPrice(cart.oneTime);
+      } catch {
+        // A failed re-quote leaves the previous number on screen. The order route
+        // re-quotes anyway, so this is cosmetic — but it is never a silent swap of
+        // the figure the customer agreed to pay.
+      }
+    });
+  }
+
+  formEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    banner.hidden = true;
+
+    const data = Object.fromEntries(new FormData(formEl).entries());
+    data.consent = data.consent === 'on';
+
+    // Native validation first: a browser already knows how to say "that email is
+    // not an email", and it points at the field instead of at a banner.
+    let firstBad = null;
+    for (const input of form) {
+      const control = formEl.elements[input.key];
+      if (!control) continue;
+      const box = control.closest('.field');
+      const ok = control.checkValidity();
+      if (box) {
+        // The browser already wrote a human sentence for this field; repeating it
+        // beats inventing a second, worse wording. setAttribute(name, null) writes
+        // the *string* "null", which [data-bad] still matches, so clear it properly.
+        const msg = box.querySelector('.err');
+        if (msg) msg.textContent = ok ? '' : (control.validationMessage || 'This field needs a value.');
+        if (ok) box.removeAttribute('data-bad'); else box.setAttribute('data-bad', '');
+      }
+      if (!ok && !firstBad) firstBad = control;
+    }
+    if (firstBad) { firstBad.focus(); return; }
+
+    submit.disabled = true;
+    submit.textContent = 'Placing your order…';
+    try {
+      const res = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [service.id], values: data }),
+      });
+      const body = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        banner.dataset.kind = 'error';
+        banner.textContent = body?.error?.message || 'That did not go through.';
+        const list = body?.error?.details?.errors;
+        if (list?.length) banner.append(el('ul', {}, list.map((m) => el('li', { text: m }))));
+        banner.hidden = false;
+        banner.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        submit.disabled = false;
+        submit.textContent = 'Place order';
+        return;
+      }
+      success(body);
+    } catch (err) {
+      banner.dataset.kind = 'error';
+      banner.textContent = 'Could not reach us. Check your connection and try again.';
+      banner.hidden = false;
+      submit.disabled = false;
+      submit.textContent = 'Place order';
+    }
+  });
+
+  $('#app').append(el('div', { class: 'cols' }, [formEl, rail]));
+  $('#loading').hidden = true;
+  $('#app').hidden = false;
+}
+
+function success({ orderId, quote }) {
+  const app = $('#app');
+  app.textContent = '';
+  app.append(el('div', { class: 'done' }, [
+    el('div', { class: 'tick', text: '✓' }),
+    el('h2', { text: 'Order received' }),
+    el('p', { text: 'We are matching your payment reference now. Nothing is provisioned until it checks out, and you will get an email the moment it is live.' }),
+    el('div', { class: 'orderid', text: orderId }),
+    el('p', { class: 'hint', text: `Total ${money(quote.oneTime)}${quote.recurring ? ` + ${money(quote.recurring)}/${quote.recurringCadence || 'month'}` : ''}. Keep this id — you can check the order with it.` }),
+  ]));
+  app.firstChild.scrollIntoView({ block: 'center' });
+}
+
+fetch('/api/catalog')
+  .then((r) => r.json())
+  .then(({ services }) => {
+    const service = services[0];
+    if (!service) throw new Error('no services published');
+    render(service, service.orderForm || []);
+  })
+  .catch(() => {
+    $('#loading').textContent = 'Could not load the order form. Please try again in a moment.';
+  });
+</script>
+</body>
+</html>

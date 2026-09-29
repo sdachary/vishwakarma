@@ -40,6 +40,19 @@ export function buildManifests(root = ROOT) {
     // an offer that was never in the registry, or has since gone stale.
     const result = validateManifest(manifest, { offers: OFFERS });
     if (!result.ok) errors.push(...result.errors.map((e) => `${entry.name}: ${e}`));
+
+    // Inline the install artifact. The Worker has no fs, so the startup script has
+    // to travel inside the generated module. Read after validation on purpose:
+    // provision.bootstrap is a build-time product, not something an author writes
+    // in service.json, so the contract never has to know about it.
+    if (manifest.artifacts?.bootstrap) {
+      const artifact = join(servicesDir, entry.name, manifest.artifacts.bootstrap);
+      try {
+        manifest.provision.bootstrap = readFileSync(artifact, 'utf8');
+      } catch (err) {
+        errors.push(`${entry.name}: artifacts.bootstrap "${manifest.artifacts.bootstrap}" unreadable — ${err.message}`);
+      }
+    }
     manifests.push(manifest);
   }
 

@@ -15,6 +15,9 @@
 //   /api/quote        → price a cart (public, read-only, no side effects)
 //   /api/order        → place an order — held pending_approval, never builds
 //   /api/order/approve → the ONLY thing that starts a build (admin)
+//   /api/order/fulfil  → the human trigger that actually provisions (admin),
+//                        idempotent and resumable; decrypts the customer's own
+//                        cloud credentials for the duration of the request
 //
 // The catalogue and the money are the engine's, not this worker's: pricing
 // comes from services/*/service.json via the generated module, and the price a
@@ -255,19 +258,24 @@ const RATE_LIMIT_MAX = {
 
 async function checkRateLimit(env, path, identifier, j, corsHeaders) {
   const key = `ratelimit:${path}:${identifier}`;
-  const count = await env.RESOURCES.get(key, 'number') || 0;
+  const count = (await env.RESOURCES.get(key, 'number')) || 0;
   const limit = RATE_LIMIT_MAX[path] || 10;
-  
+
   if (count >= limit) {
     return { allowed: false, remaining: 0, resetIn: RATE_LIMIT_WINDOW };
   }
-  
-  const ttl = RATE_LIMIT_WINDOW;
-  if (count === 0 || count >= limit - 3 || count % 10 === 0) {
-    await env.RESOURCES.put(key, count + 1, { expirationTtl: ttl });
-  }
-  
-  return { allowed: true, remaining: limit - count - 1, resetIn: ttl };
+
+  // KV holds strings, so the increment has to be written as one. put()-ing the raw
+  // number meant the next get(key, 'number') had nothing numeric to parse, and
+  // every request after the first one from an IP died with a TypeError — the
+  // second order attempt returned a bare 500, not a rate limit.
+  //
+  // Count every hit rather than a sample of them. The old `count % 10 === 0`
+  // shortcut wrote 1 on the first call, then read 1 on every call after, so the
+  // count never reached the limit and this limiter did not limit anything.
+  await env.RESOURCES.put(key, String(count + 1), { expirationTtl: RATE_LIMIT_WINDOW });
+
+  return { allowed: true, remaining: limit - count - 1, resetIn: RATE_LIMIT_WINDOW };
 }
 
 
@@ -827,7 +835,9 @@ const ALLOWED_ORIGINS = [
 // storefront, the checkout and the contract can never drift apart.
 import { MANIFESTS } from '../engine/manifests.generated.mjs';
 import { OFFERS } from '../engine/offers.generated.mjs';
-import { quote, termsSnapshot, reconcile, validateInputs } from '../engine/catalog.mjs';
+import { quote, termsSnapshot, reconcile, validateInputs, healthCheck, orderForm } from '../engine/catalog.mjs';
+import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
+import { ensureFirewall, ensureInstance, externalIp, probeUrl } from '../engine/providers/gcp-vm.mjs';
 
 // Values the customer supplied for inputs the manifest marks `secret`. These are
 // credentials (an SSH key, a GitHub PAT) and are held apart from the order record
@@ -849,6 +859,49 @@ async function encryptOrderSecrets(values, env) {
   const secrets = {};
   for (const k of secretKeys) if (values && values[k]) secrets[k] = values[k];
   return Object.keys(secrets).length ? await encryptValue(JSON.stringify(secrets), env) : null;
+}
+
+// The inverse. Runs on the fulfilment path and nowhere else: an order's secrets
+// are read once, in memory, by the thing that uses them.
+async function decryptOrderSecrets(order, env) {
+  if (!order?.secretsEnc) return {};
+  try {
+    return JSON.parse(await decryptValue(order.secretsEnc, env)) || {};
+  } catch {
+    // A record that cannot be read is one we must not silently build from.
+    return {};
+  }
+}
+
+// A cloud-init n8n install takes minutes. A Worker request cannot: it is already
+// spent on the VM create by the time the install is still running. So this waits
+// for a bounded window and reports honestly rather than pretending — a timeout
+// means "still installing", not "failed", and the resume path re-checks without
+// ever creating a second machine.
+//
+// The budget is an env override so the "still installing" path is testable without
+// making the suite wait out the real window.
+const HEALTH_BUDGET_MS = 20_000;
+const HEALTH_POLL_MS = 4_000;
+
+async function waitForHealth(manifest, values, budgetMs = HEALTH_BUDGET_MS) {
+  const provision = manifest.provision;
+  const check = healthCheck(manifest);
+  // healthCheck returns a {placeholder} template; substitute from the order values
+  // so the URL is derived in exactly one place.
+  const url = check.url.replace(/\{([^}]+)\}/g, (_, key) => values[key] || '');
+  if (url.includes('{')) return { ok: false, url, pending: false, reason: 'no value for the readiness URL' };
+
+  const budget = Math.min(budgetMs, HEALTH_BUDGET_MS);
+  const deadline = Date.now() + budget;
+  for (;;) {
+    if (await probeUrl(url, 5000)) return { ok: true, url, pending: false };
+    const remaining = deadline - Date.now();
+    // Never sleep past the deadline: a 4s nap inside a 1s budget is a request
+    // that runs long for no reason.
+    if (remaining <= 0) return { ok: false, url, pending: true };
+    await new Promise((r) => setTimeout(r, Math.min(HEALTH_POLL_MS, remaining)));
+  }
 }
 
 // Paise to a currency string. Zero-decimal currencies (JPY) must not get ".00".
@@ -1047,6 +1100,23 @@ export default {
           inputs: m.inputs.map((i) => ({
             key: i.key, type: i.type, label: i.label, required: !!i.required, hint: i.hint || null,
           })),
+          // The full form — order-level fields (name, payment reference, consent)
+          // merged with this service's own — so the order page renders from the
+          // same list validateInputs enforces and cannot drift from it.
+          orderForm: orderForm([m]).map((i) => ({
+            key: i.key, type: i.type, label: i.label, group: i.group || 'Details',
+            required: !!i.required, hint: i.hint || null,
+            pattern: i.pattern || null, options: i.options || null, default: i.default ?? null,
+            // The per-option price and the provider-cost line, so the page can show
+            // "this choice costs X, and Google bills Y to your card" without the page
+            // inventing either number. These are OUR manifest's own tables — the same
+            // ones quote() prices from, so what the page shows is what the order charges.
+            optionPrices: i.option_prices || null,
+            optionNotes: i.option_notes || null,
+          })),
+          // Regions where the provider charges us nothing. The page turns this into the
+          // "this choice is free / this one is billed to you" split.
+          freeTierRegions: m.requires.allowed_regions || [],
         }));
         return j({ services, count: services.length });
       }
@@ -1070,7 +1140,13 @@ export default {
         // Offers go in so the free-tier evidence is re-checked on every quote, not
         // only at build time — an offer can go stale between deploys. Fails closed:
         // no registry ⇒ no auto-approval.
-        const cart = quote(chosen, { recurring: body.recurring || {}, offers: OFFERS, now: Date.now() });
+        // `values` is what the price follows: a select carrying option_prices replaces
+        // the service fee with the price of the option actually chosen. The engine reads
+        // that price out of the manifest's own table, so a client cannot post a cheap
+        // value and be charged a cheap price for an expensive box.
+        const cart = quote(chosen, {
+          recurring: body.recurring || {}, values: body.values || {}, offers: OFFERS, now: Date.now(),
+        });
         return j({ ...cart, currency: chosen[0].pricing.currency });
       }
 
@@ -1092,18 +1168,24 @@ export default {
           chosen.push(m);
         }
 
-        // Re-quote here, server-side. The price the page showed is never trusted.
-        const now = Date.now();
-        const cart = quote(chosen, { recurring: body.recurring || {}, offers: OFFERS, now });
-        // validateInputs returns { ok, errors }, NOT an array — reading .length off
-        // it was always undefined, so this guard never fired and the order route
-        // accepted unvalidated input (no consent, no paymentRef, nothing).
-        const { ok: inputsOk, errors: inputErrors } = validateInputs(chosen, body.values || {});
+        // Validate FIRST, then quote. The price follows the selected option, so
+        // quoting before validation would price an order from a value we have not
+        // yet confirmed is one we even sell. Order matters here.
+        // validateInputs returns { ok, errors, warnings }, NOT an array — reading
+        // .length off it was always undefined, so this guard never fired and the
+        // order route accepted unvalidated input (no consent, no paymentRef, nothing).
+        const values = body.values || {};
+        const { ok: inputsOk, errors: inputErrors, warnings: inputWarnings } = validateInputs(chosen, values);
         if (!inputsOk) return errorJson('VALIDATION_ERROR', 'check the highlighted fields', { errors: inputErrors }, 400, corsHeaders);
 
-        const snapshot = termsSnapshot(chosen, { recurring: body.recurring || {}, offers: OFFERS, now });
+        // Re-quote here, server-side. The price the page showed is never trusted.
+        const now = Date.now();
+        const cart = quote(chosen, {
+          recurring: body.recurring || {}, values, offers: OFFERS, now,
+        });
+
+        const snapshot = termsSnapshot(chosen, { recurring: body.recurring || {}, values, offers: OFFERS, now });
         const orderId = `ord_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-        const values = body.values || {};
 
         const order = {
           id: orderId,
@@ -1117,6 +1199,11 @@ export default {
             recurringCadence: cart.lines.find((l) => l.recurring)?.recurringCadence || null,
           },
           terms: snapshot,
+          // Costs the provider will bill the customer directly, captured at order time.
+          // We do not collect these — they land on the customer's own card — so this list
+          // is the only proof we disclosed them. It is written whether or not the page
+          // rendered it, which is what makes the disclosure worth anything later.
+          costWarnings: inputWarnings || [],
           contact: { name: values.name || null, email: values.email || null },
           contactPref: values.contactPref || 'auto',
           // Pay first, then submit (owner decision 2026-09-28): the customer pays
@@ -1187,8 +1274,15 @@ export default {
 
         // Drift check: if the registry moved since the quote, this must not quietly
         // build at a price the customer never saw. Requote is the only safe answer.
+        //
+        // Reconcile against the selection they actually chose. Reconcile quotes the
+        // base price unless it is told which option was picked, so an order for the
+        // 4GB box was compared against the 1GB price and every single one of them
+        // came back PRICE_CHANGED — a paid order could be placed but never approved.
         const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
-        const { action, drift } = reconcile(order.terms, chosen, { offers: OFFERS, now: Date.now() });
+        const { action, drift } = reconcile(order.terms, chosen, {
+          offers: OFFERS, now: Date.now(), values: order.values || {},
+        });
         if (action === 'requote') {
           return errorJson('PRICE_CHANGED', 'Price changed since this order was placed — requote with the customer', { drift }, 409, corsHeaders);
         }
@@ -1206,6 +1300,157 @@ export default {
         // Provisioning is fired by the fulfilment path, not here: an approved order
         // may be a delivered service with no VM at all. See notes in session.md.
         return j({ success: true, orderId: order.id, status: 'approved' });
+      }
+
+      // POST /api/order/fulfil — the human trigger that actually builds the thing.
+      //
+      // Admin-only, and deliberately separate from /approve: approval is a money
+      // decision, fulfilment is an infrastructure decision, and merging them means
+      // a retry after a failed install re-runs a payment check for no reason.
+      //
+      // It runs the GCP calls from here rather than dispatching CI, because the
+      // credential it needs is the CUSTOMER's service account — the same argument
+      // that killed the operator SA. A dispatch would put that key in a workflow
+      // payload; this keeps it in memory for the length of one request.
+      if (method === 'POST' && path === '/api/order/fulfil') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+
+        // Resume, not re-run. An admin clicking twice — or a fulfilment that died
+        // after the VM was created — must not build a second machine.
+        if (order.status === 'handed_over' || order.status === 'provisioned') {
+          return j({ success: true, orderId: order.id, status: order.status, resumed: true, provisioned: order.provisioned || null });
+        }
+        if (order.status !== 'approved' && order.status !== 'provisioning') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}; approve it first`, {}, 409, corsHeaders);
+        }
+        if (!order.secretsEnc) {
+          // Wiped on a previous success. Correct — there is nothing left to build
+          // with, and the machine is already up. Anything else means a wipe that
+          // ran before the install finished, which a human must look at.
+          return errorJson('BAD_REQUEST', 'Order secrets are gone — either already provisioned, or wiped before install completed', {}, 409, corsHeaders);
+        }
+
+        const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
+        const manifest = chosen.find((m) => m.provision);
+        if (!manifest) {
+          return errorJson('BAD_REQUEST', 'No service on this order declares a provision block', { services: order.services }, 400, corsHeaders);
+        }
+
+        const values = { ...order.values, ...(await decryptOrderSecrets(order, env)) };
+        let provision = manifest.provision;
+        const now = new Date().toISOString();
+
+        // machine_type_key lets the customer size the box, which is how a requirement
+        // above the free tier gets built rather than refused. The value was validated
+        // against that input's options and priced at order time, so honouring it here is
+        // what makes the quoted price and the created instance the same thing.
+        if (provision.machine_type_key && values[provision.machine_type_key]) {
+          provision = { ...provision, machine_type: values[provision.machine_type_key] };
+        }
+
+        // Claim before the first external call. If the Worker dies mid-install the
+        // record has to show where it got to, not silently read 'approved'.
+        if (order.status !== 'provisioning') {
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order, status: 'provisioning', provisioningStartedAt: now, updatedAt: now,
+          }));
+          order.status = 'provisioning';
+        }
+
+        const project = values.project;
+        const zone = values.zone;
+        // RFC1035: lowercase alphanumerics and hyphens, starting with a letter.
+        // Order ids contain an underscore, which GCP rejects.
+        const instanceName = `n8n-${order.id.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+
+        try {
+          const sa = { client_email: values.saEmail, private_key: values.saKey };
+          const spec = {
+            project, zone, name: instanceName, serviceId: manifest.id,
+            pubkey: values.sshPubkey,
+            startup: buildStartup(manifest.id, provision.bootstrap, buildEnv(manifest, values)),
+          };
+
+          // A tunnel service has no ingress rule to create, and no reason to ask
+          // for one: it dials out. Skipping is the whole point of the mode.
+          if (provision.ingress?.mode !== 'tunnel') {
+            await ensureFirewall(sa, project, provision);
+          }
+
+          const { instance, created } = await ensureInstance(sa, provision, spec);
+
+          const ready = await waitForHealth(manifest, values, env.HEALTH_BUDGET_MS);
+          const attempts = (order.healthAttempts || 0) + 1;
+
+          if (!ready.ok && ready.pending) {
+            // The VM exists and cloud-init is still working. That is the expected
+            // case on a cold first install, not a fault: report it as pending and
+            // let the same admin re-trigger, which re-checks without rebuilding.
+            await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+              ...order,
+              status: 'provisioning',
+              healthAttempts: attempts,
+              health: { url: ready.url, state: 'installing' },
+              lastError: null,
+              updatedAt: new Date().toISOString(),
+            }));
+            return j({
+              success: true, orderId: order.id, status: 'provisioning', resumed: true,
+              message: 'Instance created; cloud-init is still installing. Re-trigger to finish.',
+              health: { url: ready.url, state: 'installing', attempts },
+            }, 202);
+          }
+          if (!ready.ok) {
+            throw new Error(`Readiness check failed: ${ready.reason || ready.url} (instance ${instanceName} exists — read its cloud-init log)`);
+          }
+
+          // Secrets have done their job. Every secret input here carries
+          // wipe_after: provision_success, so the ciphertext goes now and the order
+          // record is left readable.
+          const provisioned = {
+            project, zone, instance: instanceName, created,
+            externalIp: externalIp(instance),
+            hostname: values[provision.ingress?.hostname_key] || null,
+            ingress: provision.ingress?.mode || 'firewall',
+            ports: provision.ports,
+            healthUrl: ready.url,
+          };
+
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order,
+            status: 'handed_over',
+            secretsEnc: null,
+            secretsWipedAt: now,
+            provisioned,
+            handoverAt: now,
+            updatedAt: now,
+          }));
+
+          if (values.email) {
+            sendEmail({
+              to: values.email,
+              subject: '✅ Vaya Labs — Your n8n is live',
+              html: `<p>Hi ${(values.name || '').trim()},</p>
+<p>Your n8n instance is up and reachable.</p>
+<p><strong>URL:</strong> <a href="${provisioned.healthUrl}">${provisioned.hostname}</a></p>
+<p>First run will ask you to create the owner account — that is yours, and we never see it.</p>
+<p>Everything else you gave us has been deleted from our records. Back up your n8n encryption key: n8n cannot decrypt your stored credentials without it.</p>
+<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+            }, env).catch((e) => console.warn('Handover email failed:', e));
+          }
+
+          return j({ success: true, orderId: order.id, status: 'handed_over', resumed: false, provisioned });
+        } catch (e) {
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order, status: 'provisioning', lastError: String(e).slice(0, 500), updatedAt: new Date().toISOString(),
+          }));
+          return errorJson('PROVISION_FAILED', String(e).slice(0, 300), { orderId: order.id, status: 'provisioning' }, 502, corsHeaders);
+        }
       }
 
       // ════════════════════════════════════════════════════════════════════════

@@ -143,6 +143,22 @@
               "type": "string"
             }
           },
+          "option_prices": {
+            "type": "object",
+            "description": "option value -> OUR one-time service fee for that choice, in the currency's minor unit. When the customer picks one, it REPLACES pricing.one_time for that service. The engine resolves this from the manifest and the selected value; the price is never read off the request, so a client cannot post a cheap option and provision an expensive one. Every key must appear in this input's own `options`.",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "option_notes": {
+            "type": "object",
+            "description": "option value -> a plain-language line shown next to that choice, stating what it means AND what the customer will be billed by the provider. This is the disclosure that keeps a cost we do not collect from becoming our fault: the provider bills the customer's own card, so the page has to say so before they order. Keys must appear in this input's own `options`.",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
           "pattern": {
             "type": "string",
             "description": "Server-side validation regex. The engine enforces this, so a service cannot declare a field and then accept anything."
@@ -154,6 +170,10 @@
               "never"
             ],
             "description": "secret only. Engine encrypts the value at rest and destroys it from the order record once provisioning succeeds."
+          },
+          "group": {
+            "type": "string",
+            "description": "Which fieldset this input renders in on the order page. Keeps the form grouped by intent \u2014 who you are, your cloud, how it is exposed \u2014 instead of one flat wall of fields."
           }
         }
       }
@@ -184,19 +204,20 @@
         },
         "offer": {
           "type": "string",
-          "description": "Name of the entry in the provider-offer registry (../baldie) that proves free_tier_only — exactly as spelled there, e.g. \"Google Cloud free tier\". Required when auto_approvable is set: an assertion in this file cannot be checked, but a registry entry has a last_verified date that goes stale, and a stale offer silently returns the service to manual approval. Unknown or unverified names are a build error."
+          "description": "Name of the entry in the provider-offer registry (../baldie) that proves free_tier_only \u2014 exactly as spelled there, e.g. \"Google Cloud free tier\". Required when auto_approvable is set: an assertion in this file cannot be checked, but a registry entry has a last_verified date that goes stale, and a stale offer silently returns the service to manual approval. Unknown or unverified names are a build error."
         },
         "allowed_regions": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Regions where provider cost is provably zero. A value outside them is a WARNING, not a rejection: the owner decision (2026-09-28) is that we comply with a requirement that exceeds free resources rather than refuse it, so the order proceeds and the customer is told the cost goes to their own card. Keep this list so the engine can say which choices are free."
         }
       }
     },
     "auto_approvable": {
       "type": "boolean",
-      "description": "Whether a zero-total order for this service may skip human approval. Requires BOTH requires.free_tier_only and requires.offer, and the engine re-checks the offer's freshness on every quote — so a free tier that quietly ends costs you a human approval, never a surprise bill. Set false when the only evidence is your own assertion."
+      "description": "Whether a zero-total order for this service may skip human approval. Requires BOTH requires.free_tier_only and requires.offer, and the engine re-checks the offer's freshness on every quote \u2014 so a free tier that quietly ends costs you a human approval, never a surprise bill. Set false when the only evidence is your own assertion."
     },
     "artifacts": {
       "type": "object",
@@ -228,6 +249,10 @@
         },
         "machine_type": {
           "type": "string"
+        },
+        "machine_type_key": {
+          "type": "string",
+          "description": "Which declared input holds the machine type. When set, the customer's pick OVERRIDES the fixed machine_type above. This is how a requirement larger than the free tier gets built instead of refused: the engine validates the value against that input's `options`, prices it, and passes the same string to the provider, so the thing priced is the thing built."
         },
         "image": {
           "type": "string"
@@ -273,6 +298,37 @@
         "health_path": {
           "type": "string",
           "pattern": "^/[A-Za-z0-9/_-]*$"
+        },
+        "env": {
+          "type": "object",
+          "description": "Non-secret env written to the VM alongside secret_env. Values may reference declared inputs with {input_key}, which is how a customer-supplied hostname or repo URL reaches the box without the engine hardcoding it.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "ingress": {
+          "type": "object",
+          "description": "How the service is reached. mode=tunnel means no inbound port is opened at all: the VM dials out through the customer's own Cloudflare tunnel, so provision.ports may be empty and the readiness check runs against the public hostname rather than a VM IP.",
+          "properties": {
+            "mode": {
+              "enum": [
+                "tunnel",
+                "firewall"
+              ]
+            },
+            "token_input": {
+              "type": "string",
+              "description": "Declared secret input holding the cloudflared tunnel token."
+            },
+            "hostname_key": {
+              "type": "string",
+              "description": "Declared text input holding the public hostname the tunnel serves."
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
         }
       }
     },

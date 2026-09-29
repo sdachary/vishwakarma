@@ -28,10 +28,25 @@ const VALID = {
   consent: true,
   project: 'asha-n8n-prod',
   zone: 'us-central1-a',
+  machine: 'e2-micro',
   sshPubkey: 'ssh-ed25519 ' + 'A'.repeat(64) + ' asha@laptop',
   ghUser: 'asharao',
   ghToken: 'github_pat_' + 'b'.repeat(40),
   backupRepo: 'https://github.com/asharao/backup.git',
+  saEmail: 'n8n@asha-n8n-prod.iam.gserviceaccount.com',
+  saKey: '-----BEGIN PRIVATE KEY-----\n' + 'c'.repeat(64) + '\n-----END PRIVATE KEY-----\n',
+  hostname: 'n8n.asha.dev',
+  tunnelToken: 'eyJhZG1pbiI6' + 'd'.repeat(40),
+  n8nEncryptionKey: 'e'.repeat(43) + '=',
+};
+
+// n8n reaches the internet through a Cloudflare tunnel, so it declares no inbound
+// port at all. These tests are about the *firewall* path, so they run against a
+// synthetic firewall-mode variant rather than being deleted — the rule still has to
+// work for a service that does open a port.
+const fwManifest = (patch = {}) => {
+  const { ingress, ...rest } = n8n.provision;
+  return { ...n8n, provision: { ...rest, ports: [5678], http_port: 5678, ...patch } };
 };
 
 // The registry the engine is handed at quote time. Synthetic on purpose: the
@@ -122,6 +137,78 @@ describe('cart', () => {
     const cart = quote([n8n], { now: NOW });
     assert.strictEqual(cart.oneTime, n8n.pricing.one_time);
     assert.ok(!('clientTotal' in cart));
+  });
+});
+
+// The option-priced catalogue. The price follows what the customer picked, so the
+// invariant worth protecting is that a customer cannot reach a cheaper price than the
+// option they get — everything else here is arithmetic.
+describe('option pricing', () => {
+  const priceOf = (v) => quote([n8n], { now: NOW, values: { machine: v } }).oneTime;
+  const table = n8n.inputs.find((i) => i.key === 'machine').option_prices;
+
+  // A value set that satisfies every required input, so a test about cost is not also
+  // a test about which fields happen to be filled in.
+  const complete = (patch) => ({ ...VALID, ...patch });
+
+  it('charges the price of the option actually chosen', () => {
+    assert.strictEqual(priceOf('e2-micro'), table['e2-micro']);
+    assert.strictEqual(priceOf('e2-small'), table['e2-small']);
+    assert.strictEqual(priceOf('e2-medium'), table['e2-medium']);
+  });
+
+  it('falls back to list price when nothing is chosen yet', () => {
+    // The page renders before a pick exists; it must not show a phantom discount.
+    assert.strictEqual(quote([n8n], { now: NOW }).oneTime, n8n.pricing.one_time);
+  });
+
+  it('refuses a value that is not a published option, so a cheap pick cannot be posted', () => {
+    const bogus = { machine: 'e2-micro-elsewhere' };
+    assert.strictEqual(validateInputs([n8n], bogus).ok, false);
+    // And even if a caller quoted before validating, the price table has no key for it.
+    assert.strictEqual(quote([n8n], { now: NOW, values: bogus }).oneTime, n8n.pricing.one_time);
+  });
+
+  it('ignores a price arriving in the request body', () => {
+    // The dangerous shape: a client posting {machine:'e2-small', one_time:1}. The
+    // option is what is priced; there is no field for the client to put a number in.
+    const cart = quote([n8n], { now: NOW, values: { machine: 'e2-small', one_time: 1 } });
+    assert.strictEqual(cart.oneTime, table['e2-small']);
+  });
+
+  it('requires a price for every option of a customer-driven machine type', () => {
+    // A machine type with no price would build for the base fee — the underpay this
+    // whole feature exists to make impossible.
+    const unpriced = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, option_prices: { 'e2-micro': 1 } } : i)),
+    };
+    const errs = validateManifest(unpriced).errors.join(' ');
+    assert.match(errs, /option_prices/);
+  });
+
+  it('rejects a price keyed to an option the customer cannot pick', () => {
+    const dangling = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, option_notes: { 'e2-gigantic': 'x' } } : i)),
+    };
+    assert.match(validateManifest(dangling).errors.join(' '), /option_notes/);
+  });
+
+  it('warns instead of refusing when the requirement exceeds the free tier', () => {
+    // Owner decision 2026-09-28: comply, disclose, do not veto. Uses a complete value
+    // set so `ok` reflects the over-free-tier question and nothing else.
+    const full = complete({ machine: 'e2-medium', zone: 'asia-south1-a' });
+    const big = validateInputs([n8n], full);
+    assert.strictEqual(big.ok, true, 'an over-free-tier request must still be accepted');
+    assert.ok(big.warnings.some((w) => /e2-medium/.test(w)), 'the paid box must be disclosed');
+    assert.ok(big.warnings.some((w) => /asia-south1/.test(w)), 'the paid region must be disclosed');
+  });
+
+  it('says nothing about cost for the free box in a free region', () => {
+    const free = validateInputs([n8n], complete({ machine: 'e2-micro', zone: 'us-central1-a' }));
+    assert.strictEqual(free.ok, true);
+    assert.deepStrictEqual(free.warnings, []);
   });
 });
 
@@ -271,7 +358,7 @@ describe('provider boundary', () => {
   });
 
   it('rejects a health check on a port the firewall does not open', () => {
-    const p = { ...n8n.provision, http_port: 8080 };
+    const p = { ...fwManifest().provision, http_port: 8080 };
     const r = validateManifest({ ...n8n, provision: p });
     assert.ok(r.errors.some((e) => /must be one of provision.ports/.test(e)));
   });
@@ -289,9 +376,29 @@ describe('provider boundary', () => {
   });
 
   it('derives the readiness check from provision instead of a second copy', () => {
-    assert.deepStrictEqual(healthCheck(n8n), {
+    assert.deepStrictEqual(healthCheck(fwManifest()), {
       type: 'http', url: 'http://{host}:5678/healthz', expect: 200,
     });
+  });
+
+  it('checks a tunnel service at its hostname, because no VM IP is reachable', () => {
+    // The Worker cannot dial 127.0.0.1 on someone else's VM. For a tunnel service
+    // the customer's hostname is the only route in, so that is what gets probed.
+    assert.deepStrictEqual(healthCheck(n8n), {
+      type: 'http', url: 'https://{hostname}/healthz', expect: 200,
+    });
+  });
+
+  it('lets a tunnel service declare no ports, and refuses an empty one otherwise', () => {
+    assert.ok(validateManifest(n8n).ok, 'a tunnel service needs no ingress rule at all');
+    const noPorts = (({ ingress, ...rest }) => ({ ...n8n, provision: rest }))(n8n);
+    assert.ok(validateManifest(noPorts).errors.some((e) => /provision.ports/.test(e)));
+  });
+
+  it('requires the tunnel token to be a secret with a destruction rule', () => {
+    const inputs = n8n.inputs.map((i) => (i.key === 'tunnelToken' ? { ...i, wipe_after: 'never' } : i));
+    const r = validateManifest({ ...n8n, inputs });
+    assert.ok(r.errors.some((e) => /ingress.token_input/.test(e)));
   });
 });
 
@@ -315,13 +422,20 @@ describe('gcp-vm provider', () => {
   it('opens exactly the declared ports in the firewall rule', () => {
     // A provider that hardcoded 5678 would silently open — or fail to open — the
     // wrong port for every service that is not n8n.
-    assert.deepStrictEqual(buildFirewallBody(n8n.provision), {
+    assert.deepStrictEqual(buildFirewallBody(fwManifest().provision), {
       name: 'allow-n8n-selfhosted',
       network: 'global/networks/default',
       direction: 'INGRESS',
       targetTags: ['n8n-selfhosted'],
       allowed: [{ IPProtocol: 'tcp', ports: ['5678'] }],
     });
+  });
+
+  it('opens nothing at all for a tunnel service, which dials out', () => {
+    // The tunnel mode is the whole point: n8n is not reachable on a port, so the
+    // engine must not go creating a rule that says it is.
+    assert.ok(!n8n.provision.ports.length, 'manifest must not declare ports it does not open');
+    assert.ok(!n8n.provision.ingress || n8n.provision.ingress.mode === 'tunnel');
   });
 
   it('would serve a different service unchanged, given its own provision block', () => {
@@ -371,8 +485,22 @@ describe('script provider', () => {
   });
 
   it('injects only secrets the manifest promised to destroy', () => {
-    const values = { ghToken: 'github_pat_' + 'b'.repeat(40) };
-    assert.strictEqual(buildEnv(n8n, values), 'GITHUB_TOKEN=' + values.ghToken);
+    const env = buildEnv(n8n, VALID);
+    assert.match(env, /^WEBHOOK_URL=https:\/\/n8n\.asha\.dev$/m);
+    assert.match(env, /^N8N_SOURCECONTROL_REPO=https:\/\/github\.com\/asharao\/backup\.git$/m);
+    assert.match(env, /^N8N_SOURCECONTROL_HTTPS_TOKEN=github_pat_/m);
+    assert.match(env, /^N8N_ENCRYPTION_KEY=/m);
+    assert.match(env, /^TUNNEL_TOKEN=eyJhZG1pbiI6/m);
+  });
+
+  it('never writes the service account key to the VM', () => {
+    // The key that builds the instance is an engine-side credential: the box is
+    // created with it, then it has no reason to hold it.
+    assert.ok(!buildEnv(n8n, VALID).includes(VALID.saKey));
+  });
+
+  it('refuses a templated env value with no input behind it', () => {
+    assert.throws(() => buildEnv(n8n, { ...VALID, hostname: '' }), /no value/);
   });
 
   it('refuses to inject a secret with no destruction rule', () => {
@@ -380,13 +508,13 @@ describe('script provider', () => {
       ...n8n,
       inputs: n8n.inputs.map((i) => (i.key === 'ghToken' ? { ...i, wipe_after: 'never' } : i)),
     };
-    assert.throws(() => buildEnv(manifest, { ghToken: 'x' }), /wipe_after=provision_success/);
+    assert.throws(() => buildEnv(manifest, VALID), /wipe_after=provision_success/);
   });
 });
 
 describe('server-side input validation', () => {
   it('accepts a complete, valid order', () => {
-    assert.deepStrictEqual(validateInputs([n8n], VALID), { ok: true, errors: [] });
+    assert.deepStrictEqual(validateInputs([n8n], VALID), { ok: true, errors: [], warnings: [] });
   });
 
   it('refuses consent that is not a real boolean', () => {
@@ -394,9 +522,13 @@ describe('server-side input validation', () => {
     assert.ok(r.errors.some((e) => /consent/.test(e)));
   });
 
-  it('keeps the free-tier region gate that prevents billing the customer', () => {
+  it('warns about a billed region instead of refusing it', () => {
+    // Reversed 2026-09-28: this was a hard error. Compliant rather than restrictive —
+    // a customer may have a real reason to be in a given region, and their cloud bill
+    // is theirs. What we owe them is the warning, so the cost is disclosed up front.
     const r = validateInputs([n8n], { ...VALID, zone: 'europe-west1-a' });
-    assert.ok(r.errors.some((e) => /europe-west1 would be billed/.test(e)));
+    assert.strictEqual(r.ok, true, 'a paid region must not veto the order');
+    assert.ok(r.warnings.some((w) => /europe-west1/.test(w)));
   });
 
   it('rejects a malformed PAT and a non-https backup repo', () => {

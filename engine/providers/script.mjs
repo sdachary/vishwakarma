@@ -31,14 +31,29 @@ ${setupScript}
 }
 
 /**
- * Turn the manifest's secret_env map into env-file lines.
+ * Turn the manifest's env maps into env-file lines: the non-secret `env` first,
+ * then the `secret_env` values.
+ *
+ * `env` values may reference declared inputs with {input_key}, which is how a
+ * customer-supplied hostname or repo URL reaches the box without the engine
+ * hardcoding either one.
+ *
  * Only inputs the manifest declared secret + wipe_after reach the VM, so a
  * forgotten wipe rule fails validation upstream rather than leaking a value into
  * a disk that outlives the order record.
  */
 export function buildEnv(manifest, values) {
   const declared = new Map(manifest.inputs.map((i) => [i.key, i]));
-  return Object.entries(manifest.provision.secret_env || {}).map(([key, name]) => {
+  const expand = (tpl) => tpl.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => {
+    const v = values[k];
+    if (v === undefined || v === null || v === '') {
+      throw new Error(`${manifest.id}: provision.env references "${k}", which has no value`);
+    }
+    return v;
+  });
+
+  const plain = Object.entries(manifest.provision.env || {}).map(([k, tpl]) => `${k}=${expand(tpl)}`);
+  const secrets = Object.entries(manifest.provision.secret_env || {}).map(([key, name]) => {
     const input = declared.get(key);
     if (!input || input.type !== 'secret' || input.wipe_after !== 'provision_success') {
       throw new Error(`${manifest.id}: secret_env.${key} must be a secret with wipe_after=provision_success`);
@@ -46,7 +61,8 @@ export function buildEnv(manifest, values) {
     const value = values[key];
     if (!value) throw new Error(`${manifest.id}: secret_env.${key} has no value to inject`);
     return `${name}=${value}`;
-  }).join('\n');
+  });
+  return [...plain, ...secrets].join('\n');
 }
 
 export const id = 'script';

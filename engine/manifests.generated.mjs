@@ -7,7 +7,7 @@ export const MANIFESTS = [
     "id": "n8n-selfhosted",
     "contract": 1,
     "title": "Self-hosted n8n on your GCP",
-    "blurb": "Self-hosted n8n on an Always Free e2-micro in a Google Cloud project you own and can delete at any time.",
+    "blurb": "Self-hosted n8n in a Google Cloud project you own and can delete at any time. Sized to what you need — the smallest option runs on Google's free tier.",
     "pricing": {
       "currency": "INR",
       "one_time": 1499800,
@@ -20,6 +20,7 @@ export const MANIFESTS = [
         "key": "name",
         "type": "text",
         "label": "Your name",
+        "group": "You",
         "required": true,
         "pattern": "^[\\s\\S]{2,80}$"
       },
@@ -27,6 +28,7 @@ export const MANIFESTS = [
         "key": "project",
         "type": "text",
         "label": "GCP project ID",
+        "group": "Your GCP project",
         "hint": "6-30 characters, lowercase. Use a dedicated project for n8n.",
         "required": true,
         "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
@@ -35,14 +37,40 @@ export const MANIFESTS = [
         "key": "zone",
         "type": "text",
         "label": "Zone",
-        "hint": "Always Free e2-micro exists in us-east1, us-west1 and us-central1 only. Other regions would be billed to your card.",
+        "group": "Your GCP project",
+        "hint": "Google's free tier covers us-east1, us-west1 and us-central1 only — e2-micro in any other region (including Mumbai) is billed to your card. We will still build it; you just need to know the cost is yours.",
         "required": true,
         "pattern": "^([a-z]+-[a-z]+\\d+)-[a-z]$"
+      },
+      {
+        "key": "machine",
+        "type": "select",
+        "label": "How much power do you need?",
+        "group": "Your GCP project",
+        "hint": "n8n needs roughly 1GB of memory to run. The free box is fine for a few workflows. If yours is heavier — many workflows, long-running ones, or lots of data — pick a bigger one; Google will bill that to your own card, separately from our fee.",
+        "required": true,
+        "options": [
+          "e2-micro",
+          "e2-small",
+          "e2-medium"
+        ],
+        "default": "e2-micro",
+        "option_prices": {
+          "e2-micro": 1499800,
+          "e2-small": 1699800,
+          "e2-medium": 1999800
+        },
+        "option_notes": {
+          "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1.",
+          "e2-small": "2GB memory — beyond the free tier, so Google charges your own card. See Google's current Compute Engine pricing.",
+          "e2-medium": "4GB memory — beyond the free tier, so Google charges your own card. See Google's current Compute Engine pricing."
+        }
       },
       {
         "key": "sshPubkey",
         "type": "textarea",
         "label": "SSH public key",
+        "group": "Your GitHub",
         "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
         "required": true,
         "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
@@ -51,13 +79,63 @@ export const MANIFESTS = [
         "key": "ghUser",
         "type": "text",
         "label": "GitHub username",
+        "group": "Your GitHub",
         "required": true,
         "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+      },
+      {
+        "key": "saEmail",
+        "type": "text",
+        "label": "GCP service account email",
+        "group": "Your GCP project",
+        "hint": "The Compute Engine admin on the project above, e.g. n8n@your-project.iam.gserviceaccount.com",
+        "required": true,
+        "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      },
+      {
+        "key": "saKey",
+        "type": "secret",
+        "label": "GCP service account private key",
+        "group": "Your GCP project",
+        "hint": "Download the JSON key for that account and paste the private_key field. We store it encrypted, use it in memory to sign a short-lived token for Google, and delete it when the build succeeds. Google receives that token, never the key.",
+        "required": true,
+        "pattern": "^-----BEGIN PRIVATE KEY-----[\\s\\S]+-----END PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "hostname",
+        "type": "text",
+        "label": "n8n hostname",
+        "group": "Reaching it",
+        "hint": "The public address you will use, e.g. n8n.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+        "required": true,
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      },
+      {
+        "key": "tunnelToken",
+        "type": "secret",
+        "label": "Cloudflare tunnel token",
+        "group": "Reaching it",
+        "hint": "From your tunnel\\u2019s cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+        "required": true,
+        "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "n8nEncryptionKey",
+        "type": "secret",
+        "label": "n8n encryption key",
+        "group": "Backups and keys",
+        "hint": "Run: openssl rand -base64 32. n8n uses this to encrypt the credentials you store in it. We see it once, in memory, to install it, then delete our copy — so keep yours safe, because nobody can recover it for you.",
+        "required": true,
+        "pattern": "^[A-Za-z0-9+/]{40,}={0,2}$",
+        "wipe_after": "provision_success"
       },
       {
         "key": "ghToken",
         "type": "secret",
         "label": "GitHub fine-grained PAT",
+        "group": "Your GitHub",
         "hint": "Read and write on your n8n backup repository only. Destroyed from our records once n8n answers.",
         "required": true,
         "wipe_after": "provision_success",
@@ -67,6 +145,7 @@ export const MANIFESTS = [
         "key": "backupRepo",
         "type": "text",
         "label": "n8n backup repository",
+        "group": "Your GitHub",
         "hint": "e.g. https://github.com/you/backup.git",
         "required": true,
         "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:\\.git)?$"
@@ -88,22 +167,36 @@ export const MANIFESTS = [
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",
+      "machine_type_key": "machine",
       "image": "projects/ubuntu-os-cloud/global/images/family/ubuntu-2404-lts",
       "disk_gb": 30,
       "zone_key": "zone",
       "ssh_key": "sshPubkey",
       "ssh_user": "n8n",
       "secret_env": {
-        "ghToken": "GITHUB_TOKEN"
+        "ghToken": "N8N_SOURCECONTROL_HTTPS_TOKEN",
+        "n8nEncryptionKey": "N8N_ENCRYPTION_KEY",
+        "tunnelToken": "TUNNEL_TOKEN"
       },
-      "ports": [
-        5678
-      ],
+      "ports": [],
       "network_tags": [
         "n8n-selfhosted"
       ],
       "http_port": 5678,
-      "health_path": "/healthz"
+      "health_path": "/healthz",
+      "env": {
+        "WEBHOOK_URL": "https://{hostname}",
+        "N8N_USER_FOLDER": "/var/lib/n8n",
+        "N8N_DATABASE_TYPE": "sqlite",
+        "N8N_SOURCECONTROL_REPO": "{backupRepo}",
+        "N8N_SOURCECONTROL_BRANCH": "n8n"
+      },
+      "ingress": {
+        "mode": "tunnel",
+        "token_input": "tunnelToken",
+        "hostname_key": "hostname"
+      },
+      "bootstrap": "#!/bin/bash\n# vishwakarma (n8n) bootstrap for a GCP VM. The memory ceiling is read from the\n# machine at boot, so the same script serves every size we sell.\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\n# Reads the env file the engine wrote to $ENV_SRC.\nset -euo pipefail\n\nN8N_VERSION=1.111.0\nN8N_USER=n8n\nN8N_DIR=/var/lib/n8n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.gcp}\"\nENV_FILE=/etc/vishwakarma/n8n.env\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\n# The env file is the single input: WEBHOOK_URL, the backup repo and the tunnel\n# token all arrive from the manifest, none of them hardcoded here.\nset -a; . \"$ENV_SRC\"; set +a\n: \"${N8N_SOURCECONTROL_HTTPS_TOKEN:?missing from env}\"\n: \"${N8N_ENCRYPTION_KEY:?missing from env}\"\n: \"${TUNNEL_TOKEN:?missing from env}\"\n: \"${WEBHOOK_URL:?missing from env}\"\n: \"${N8N_SOURCECONTROL_REPO:?missing from env}\"\n: \"${N8N_SOURCECONTROL_BRANCH:=n8n}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\nlog \"system packages\"\napt-get update -qq\n# Lazy host pick: only the daemonized service (n8n native, no container so the\n# whole 1GB belongs to n8n instead of half going to dockerd).\ncommand -v node >/dev/null || { curl -fsSL https://deb.nodesource.com/setup_24.x | bash -; apt-get install -y nodejs; }\napt-get install -y sqlite3 git curl >/dev/null\nok \"node $(node -v) / npm $(npm -v)\"\n\nif ! command -v n8n >/dev/null; then\n  log \"install n8n@${N8N_VERSION} (global — pinned, matches Dockerfile)\"\n  npm install -g \"n8n@${N8N_VERSION}\"\nfi\nok \"n8n $(command -v n8n)\"\n\nlog \"system user + dirs\"\nid -u \"$N8N_USER\" >/dev/null 2>&1 || useradd -r -m -d \"$N8N_DIR\" -s /usr/sbin/nologin \"$N8N_USER\"\nmkdir -p \"$N8N_DIR\" \"$N8N_DIR/backups\" /etc/vishwakarma\nchown -R \"$N8N_USER:$N8N_USER\" \"$N8N_DIR\"\n\n# WEBHOOK_URL is already the tunnel hostname — no public-IP discovery, no sed, and\n# nothing that breaks when GCP hands the machine a different address tomorrow.\nlog \"install env → $ENV_FILE\"\ninstall -m 600 \"$ENV_SRC\" \"$ENV_FILE\"\ngrep -q '^N8N_USER_FOLDER=' \"$ENV_FILE\" || echo \"N8N_USER_FOLDER=$N8N_DIR\" >> \"$ENV_FILE\"\ngrep -q '^N8N_DATABASE_TYPE=' \"$ENV_FILE\" || echo \"N8N_DATABASE_TYPE=sqlite\" >> \"$ENV_FILE\"\n\nN8N_BIN=$(command -v n8n)\n# Cap the unit against the RAM this box actually has, not against the size one\n# option happens to offer. A hardcoded 768M was tuned for the 1GB option, and\n# a customer who paid for the 4GB option would have been throttled to a quarter of\n# what they bought. 75% leaves the OS and its headroom alone, and on the 1GB option\n# works out to the same 768M this always used.\nMEM_TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)\n# Fall back to the 1GB figure rather than trusting a failed read: `set -e` would\n# otherwise kill the whole bootstrap, and MemoryMax=0M would drop the ceiling\n# entirely on a box that is not even 1GB.\nMEM_MAX_M=$(( ${MEM_TOTAL_KB:-0} / 1024 * 3 / 4 ))\n[ \"$MEM_MAX_M\" -ge 128 ] || MEM_MAX_M=768\nlog \"systemd unit (MemoryMax ${MEM_MAX_M}M of $(( ${MEM_TOTAL_KB:-0} / 1024 ))M box)\"\ncat > /etc/systemd/system/n8n.service <<UNIT\n[Unit]\nDescription=vishwakarma — n8n ${N8N_VERSION} (GCP)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=${N8N_USER}\nGroup=${N8N_USER}\nEnvironmentFile=${ENV_FILE}\nWorkingDirectory=${N8N_DIR}\nExecStart=${N8N_BIN} start\nRestart=on-failure\nRestartSec=5\n    # Ceiling scaled to the box this was built on (see MEM_MAX_M above).\n    MemoryMax=${MEM_MAX_M}M\n    MemorySwapMax=0\nNoNewPrivileges=true\nProtectSystem=full\nProtectHome=true\nReadWritePaths=${N8N_DIR} /tmp\n\n[Install]\nWantedBy=multi-user.target\nUNIT\n\nlog \"sqlite → backup repo branch n8n-db (exports live on ${N8N_SOURCECONTROL_BRANCH} — never collide)\"\ncat > /usr/local/bin/vishwakarma-db-backup.sh <<'SH'\n#!/bin/bash\n# Hourly: push a consistent SQLite snapshot to the CUSTOMER's backup repo, branch\n# n8n-db. n8n's own source-control exports go to $N8N_SOURCECONTROL_BRANCH; this\n# script deliberately never touches that branch.\nset -euo pipefail\nENV=/etc/vishwakarma/n8n.env\n[ -f \"$ENV\" ] || exit 0\nset -a; . \"$ENV\"; set +a\nDB=\"${N8N_USER_FOLDER:-/var/lib/n8n}/database.sqlite\"\n[ -f \"$DB\" ] || exit 0\nREPO=/var/lib/n8n/.backup-repo\nURL=\"https://x-access-token:${N8N_SOURCECONTROL_HTTPS_TOKEN}@${N8N_SOURCECONTROL_REPO}\"\nexport GIT_TERMINAL_PROMPT=0\nif [ ! -d \"$REPO/.git\" ]; then\n  mkdir -p \"$REPO\"\n  git -C \"$REPO\" init -q -b n8n-db\n  git -C \"$REPO\" remote add origin \"$URL\"\n  git -C \"$REPO\" pull -q origin n8n-db 2>/dev/null || true\nfi\nsqlite3 \"$DB\" -cmd \".timeout 15000\" \".backup '$REPO/database.sqlite'\"\ngit -C \"$REPO\" add -A\ngit -C \"$REPO\" -c user.name=vishwakarma -c user.email=n8n@localhost commit -qm \"n8n db $(date -u +%FT%TZ)\" || true\ngit -C \"$REPO\" push -q -u origin n8n-db 2>/dev/null || git -C \"$REPO\" push -q origin n8n-db\nSH\nchmod 700 /usr/local/bin/vishwakarma-db-backup.sh\ncat > /etc/cron.d/vishwakarma-db-backup <<CRON\n# vishwakarma sqlite → customer backup repo, branch n8n-db\n15 * * * * root /usr/local/bin/vishwakarma-db-backup.sh >/dev/null 2>&1\nCRON\n\nlog \"start n8n + wait for /healthz (local — the tunnel is verified from outside)\"\nsystemctl daemon-reload\nsystemctl enable -q n8n\nsystemctl restart n8n\nfor i in $(seq 1 30); do\n  curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1 && break\n  sleep 2\ndone\n\nif curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1; then\n  ok \"n8n healthy on 127.0.0.1:5678\"\nelse\n  echo -e \"\\e[31m✗ healthz not up — check: journalctl -u n8n -e\\e[0m\"\n  exit 1\nfi\n\n# n8n must answer before the tunnel points at it, or Cloudflare returns a 502 the\n# customer sees as \"your n8n is broken\" rather than \"it is still starting\".\nlog \"cloudflared tunnel → $WEBHOOK_URL\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 2\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"tunnel connected (no inbound port is open on this machine)\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\"\n  exit 1\nfi\n\necho\necho \"──────────────────────────────────────────────────────\"\necho \"  n8n is live:  $WEBHOOK_URL  (first-run setup)\"\necho \"  env:          $ENV_FILE (chmod 600)\"\necho \"  db backup:    hourly → $N8N_SOURCECONTROL_REPO, branch n8n-db\"\necho \"  exports:      n8n Source Control → branch $N8N_SOURCECONTROL_BRANCH\"\necho \"  ssh:          the only inbound path is your own key\"\necho \"──────────────────────────────────────────────────────\""
     },
     "artifacts": {
       "bootstrap": "bootstrap.sh"

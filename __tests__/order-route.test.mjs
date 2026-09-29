@@ -14,13 +14,26 @@ import { MANIFESTS } from '../engine/manifests.generated.mjs'
 // falsy and the order route accepted unvalidated input — no consent, no
 // paymentRef, nothing. See the first test for the regression pin.
 
-/** In-memory stand-in for the KV binding — only the surface the order route uses. */
+/**
+ * In-memory stand-in for the KV binding — only the surface the order route uses.
+ *
+ * get(key, 'number') deliberately THROWS when the stored value is not a string,
+ * because that is what the real Workers KV does. The first version of this mock
+ * coerced with Number(raw) and accepted a number in put(), which hid a live P0:
+ * checkRateLimit wrote its counter as a number, so the first /api/order from an
+ * IP worked and every one after it threw a TypeError and returned a bare 500
+ * instead of an order. Production was doing exactly this — a permissive test
+ * double is worse than no test, because it reports green on broken code.
+ */
 function kv() {
   const store = new Map()
   return {
     async get(key, type) {
       if (!store.has(key)) return null
       const raw = store.get(key)
+      if (type && type !== 'text' && typeof raw !== 'string') {
+        throw new TypeError('Unknown response type. Possible types are "text", "arrayBuffer", "json", and "stream".')
+      }
       if (type === 'json') return JSON.parse(raw)
       if (type === 'number') return Number(raw)
       return raw
@@ -48,10 +61,16 @@ const VALID = {
     email: 'asha@example.com',
     project: 'proj-asha-automation',
     zone: 'us-central1-a',
+    machine: 'e2-micro',
     sshPubkey: 'ssh-ed25519 ' + 'A'.repeat(43),
     ghUser: 'asharao',
     ghToken: 'ghp_' + 'B'.repeat(36),
     backupRepo: 'https://github.com/asharao/backups',
+    saEmail: 'n8n@proj-asha-automation.iam.gserviceaccount.com',
+    saKey: '-----BEGIN PRIVATE KEY-----\n' + 'C'.repeat(43) + '\n-----END PRIVATE KEY-----\n',
+    hostname: 'n8n.asha.dev',
+    tunnelToken: 'eyJhZG1pbiI6' + 'D'.repeat(40),
+    n8nEncryptionKey: 'E'.repeat(43) + '=',
     contactPref: 'auto',
     paymentRef: 'UTR123456789',
     consent: true,
@@ -72,6 +91,41 @@ async function submit(env = ENV(), mutate = (v) => v) {
   const raw = body.orderId ? env.RESOURCES.entries()['order:' + body.orderId] : null
   return { res, body, raw, record: raw ? JSON.parse(raw) : null }
 }
+
+describe('GET /api/catalog', () => {
+  const catalog = async () => {
+    const res = await worker.fetch(new Request('https://vishwakarma.test/api/catalog'), ENV())
+    return (await res.json()).services[0]
+  }
+
+  it('publishes a form containing every field the order route demands', async () => {
+    // The order page renders from this list. If it and validateInputs disagree, a
+    // customer fills in what the form shows and gets rejected at submit for a
+    // field they were never shown — so the coupling is asserted, not assumed.
+    const form = await catalog()
+    const keys = new Set(form.orderForm.map((i) => i.key))
+    for (const key of Object.keys(VALID.values)) {
+      assert.ok(keys.has(key), `order form is missing "${key}"`)
+    }
+    assert.ok(form.orderForm.some((i) => i.key === 'paymentRef' && i.required),
+      'the payment reference is on the form, and required')
+    assert.ok(form.orderForm.some((i) => i.key === 'consent' && i.required))
+  })
+
+  it('carries the pattern and group the page needs to render the field', async () => {
+    const form = await catalog()
+    const hostname = form.orderForm.find((i) => i.key === 'hostname')
+    assert.ok(hostname.pattern, 'a patterned field ships its pattern, so the browser can check it')
+    assert.ok(hostname.group, 'every field says which fieldset it belongs in')
+    assert.ok(form.orderForm.every((i) => i.group), 'no field is left ungrouped')
+  })
+
+  it('never publishes a secret hint that would carry the value', async () => {
+    const form = await catalog()
+    assert.ok(form.orderForm.filter((i) => i.type === 'secret').length >= 4)
+    assert.ok(!JSON.stringify(form).includes(ENCRYPTION_KEY), 'no key material in the public catalogue')
+  })
+})
 
 describe('POST /api/order', () => {
   it('holds a valid order as pending_approval and never auto-approves it', async () => {
@@ -113,14 +167,27 @@ describe('POST /api/order', () => {
 
   it('keeps the secret encrypted, so an approved order can still be built', async () => {
     // stripSecrets() used to discard the token outright, which made every paid
-    // order unfulfillable: the credential CI needs was gone before approval. The
-    // fix is to keep it — as ciphertext only.
-    const TOKEN = 'ghp_' + 'B'.repeat(36)
+    // order unfulfillable: the credential the fulfiller needs was gone before
+    // approval. The fix is to keep it — as ciphertext only.
     const { raw, record } = await submit(ENV())
 
     assert.ok(record.secretsEnc, 'the secret is retained, not thrown away')
-    assert.ok(!raw.includes(TOKEN), '…but only ever as ciphertext')
     assert.strictEqual(record.secretsEnc.split(':').length, 3, 'ciphertext:tag:iv, as encryptValue writes it')
+
+    // Derived from the manifest, not hand-listed: fulfilment needs the service
+    // account key, the tunnel token and the n8n encryption key, and a test that
+    // named only the GitHub token would pass while those three silently vanished.
+    const expected = Object.fromEntries(
+      MANIFESTS.find((m) => m.id === 'n8n-selfhosted')
+        .inputs.filter((i) => i.type === 'secret')
+        .map((i) => [i.key, VALID.values[i.key]]),
+    )
+    assert.deepStrictEqual(Object.keys(expected).sort(),
+      ['ghToken', 'n8nEncryptionKey', 'saKey', 'tunnelToken'])
+
+    for (const value of Object.values(expected)) {
+      assert.ok(!raw.includes(value), '…but only ever as ciphertext')
+    }
 
     // And it must round-trip, or retaining it is pointless.
     const [ct, tag, iv] = record.secretsEnc.split(':')
@@ -131,23 +198,41 @@ describe('POST /api/order', () => {
     const key = await crypto.subtle.importKey('raw', bytes(ENCRYPTION_KEY), { name: 'AES-GCM' }, false, ['decrypt'])
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(iv) }, key, combined)
 
-    const secrets = JSON.parse(new TextDecoder().decode(plain))
-    assert.deepStrictEqual(secrets, { ghToken: TOKEN })
+    assert.deepStrictEqual(JSON.parse(new TextDecoder().decode(plain)), expected)
 
     // Regression pin for the layout bug: encryptValue used to slice the tag off
     // the end of iv||output, packing the 12-byte IV into the ciphertext and
     // making every value unreadable. Ciphertext must be exactly the plaintext
     // length, not plaintext+12.
-    const plaintext = JSON.stringify({ ghToken: TOKEN })
-    assert.strictEqual(bytes(ct).length, plaintext.length, 'the IV is not packed into the ciphertext')
+    assert.strictEqual(bytes(ct).length, JSON.stringify(expected).length,
+      'the IV is not packed into the ciphertext')
   })
 
-  it('refuses a free-tier zone the customer would get billed for', async () => {
-    // asia-south1-b parses as a valid zone but is outside the Always Free
-    // regions, so accepting it is the one non-recoverable mistake here.
-    const { res } = await submit(ENV(), (v) => ({ ...v, zone: 'asia-south1-b' }))
-    assert.strictEqual(res.status, 400, 'an out-of-region zone must not be accepted')
-  })
+  it('accepts an out-of-region zone but records the cost disclosure', async () => {
+    // Reversed 2026-09-28. This used to be a hard 400: the engine refused a zone
+    // outside the free-tier regions. We now comply with the requirement — our job is
+    // the setup, the cloud is theirs — so the order must go through, and the cost must
+    // be written onto the order so the disclosure exists even if the page never showed it.
+    const { res, record } = await submit(ENV(), (v) => ({ ...v, zone: 'asia-south1-b' }));
+    assert.strictEqual(res.status, 200, "a paid region is the customer's choice, not a rejection");
+    assert.ok(record.costWarnings.some((w) => /asia-south1/.test(w)),
+      'the billed region must be disclosed on the order record');
+  });
+
+  it('charges the price of the machine type the customer picked', async () => {
+    // The quote prices the option; the record must carry that price and the disclosure,
+    // or we charge for a big box and hand over a small one.
+    const small = await submit(ENV(), (v) => ({ ...v, machine: 'e2-small' }));
+    const big = await submit(ENV(), (v) => ({ ...v, machine: 'e2-medium' }));
+    assert.strictEqual(small.res.status, 200);
+    assert.ok(big.record.quote.oneTime > small.record.quote.oneTime,
+      'a bigger box must cost more than a smaller one');
+    assert.ok(big.record.costWarnings.some((w) => /e2-medium/.test(w)), 'the paid box must be disclosed');
+    // Only the e2-micro is inside the free tier, so it is the only pick with nothing
+    // to disclose about the machine.
+    const free = await submit(ENV(), (v) => ({ ...v, machine: 'e2-micro' }));
+    assert.deepStrictEqual(free.record.costWarnings, [], 'the free box costs the customer nothing');
+  });
 
   it('rejects an unknown service id', async () => {
     const res = await post('/api/order', { ...VALID, ids: ['does-not-exist'] })
@@ -172,5 +257,34 @@ describe('POST /api/order', () => {
     const { res, record } = await submit(ENV(), ({ paymentRef, ...v }) => v)
     assert.strictEqual(res.status, 400, 'an order with no payment reference is rejected')
     assert.ok(!record, 'nothing is stored without a reference')
+  })
+})
+
+describe('rate limiting survives more than one request', () => {
+  // Live P0, found against the deployed worker on 2026-09-28 and not caught by the
+  // tests above because the KV mock accepted whatever checkRateLimit() put()ed.
+  // Writing the counter as a number meant get(key, 'number') had a non-string to
+  // parse on the second call, and the customer saw a bare 500 instead of an order.
+  //
+  // The first request in a window is the only one that ever worked. A customer who
+  // fat-fingered a field and resubmitted was done — retrying could never succeed.
+  it('serves every order in the window, then answers 429 — never 500', async () => {
+    const env = ENV()
+    const statuses = []
+    for (let i = 0; i < 12; i++) {
+      const { res } = await submit(env)
+      statuses.push(res.status)
+    }
+
+    assert.ok(!statuses.includes(500),
+      `no request may 500 — got ${statuses.join(',')}`)
+    assert.ok(statuses.every((s) => s === 200 || s === 429),
+      `every response is an order or a rate limit — got ${statuses.join(',')}`)
+    assert.ok(statuses.includes(429),
+      `the limiter actually engages — got ${statuses.join(',')}`)
+    assert.strictEqual(statuses.filter((s) => s === 200).length, 10,
+      'the documented 10-per-window budget is served, no more and no fewer')
+    assert.strictEqual(statuses[statuses.length - 1], 429,
+      'the limit holds for the rest of the window once reached')
   })
 })

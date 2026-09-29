@@ -1,20 +1,31 @@
 #!/bin/bash
-# indra (n8n) bootstrap for a GCP e2-micro Always Free VM.
-# Idempotent — safe to re-run. Run as root:  sudo bash gcp-micro-setup.sh
-# Reads /tmp/.env.gcp (chmod 600, generated locally from .env.render).
+# vishwakarma (n8n) bootstrap for a GCP VM. The memory ceiling is read from the
+# machine at boot, so the same script serves every size we sell.
+# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.
+# Reads the env file the engine wrote to $ENV_SRC.
 set -euo pipefail
 
 N8N_VERSION=1.111.0
 N8N_USER=n8n
 N8N_DIR=/var/lib/n8n
 ENV_SRC="${ENV_SRC:-/tmp/.env.gcp}"
-ENV_FILE=/etc/indra/n8n.env
+ENV_FILE=/etc/vishwakarma/n8n.env
 
 log() { echo -e "\e[36m→ $1\e[0m"; }
 ok()  { echo -e "\e[32m✓ $1\e[0m"; }
 
-[ "$(id -u)" -eq 0 ] || { echo "run as root (sudo bash gcp-micro-setup.sh)"; exit 1; }
-[ -f "$ENV_SRC" ] || { echo "missing $ENV_SRC — scp .env.gcp to /tmp first"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
+[ -f "$ENV_SRC" ] || { echo "missing $ENV_SRC — the engine did not write an env file"; exit 1; }
+
+# The env file is the single input: WEBHOOK_URL, the backup repo and the tunnel
+# token all arrive from the manifest, none of them hardcoded here.
+set -a; . "$ENV_SRC"; set +a
+: "${N8N_SOURCECONTROL_HTTPS_TOKEN:?missing from env}"
+: "${N8N_ENCRYPTION_KEY:?missing from env}"
+: "${TUNNEL_TOKEN:?missing from env}"
+: "${WEBHOOK_URL:?missing from env}"
+: "${N8N_SOURCECONTROL_REPO:?missing from env}"
+: "${N8N_SOURCECONTROL_BRANCH:=n8n}"
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -34,24 +45,32 @@ ok "n8n $(command -v n8n)"
 
 log "system user + dirs"
 id -u "$N8N_USER" >/dev/null 2>&1 || useradd -r -m -d "$N8N_DIR" -s /usr/sbin/nologin "$N8N_USER"
-mkdir -p "$N8N_DIR" "$N8N_DIR/backups" /etc/indra
+mkdir -p "$N8N_DIR" "$N8N_DIR/backups" /etc/vishwakarma
 chown -R "$N8N_USER:$N8N_USER" "$N8N_DIR"
 
-log "render env → $ENV_FILE (WEBHOOK_URL ← public IP)"
-# GCP metadata first (free, authoritative, no egress); ifconfig.me fallback for bare metal
-IP="${INSTALL_PUBLIC_IP:-$(curl -sf -H 'Metadata-Flavor: Google' --max-time 2 \
-  http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/external-ip \
-  || curl -s4 --max-time 8 ifconfig.me)}"
-sed -e "s|^WEBHOOK_URL=[^#]*$|WEBHOOK_URL=http://${IP}:5678|" "$ENV_SRC" > "$ENV_FILE"
+# WEBHOOK_URL is already the tunnel hostname — no public-IP discovery, no sed, and
+# nothing that breaks when GCP hands the machine a different address tomorrow.
+log "install env → $ENV_FILE"
+install -m 600 "$ENV_SRC" "$ENV_FILE"
 grep -q '^N8N_USER_FOLDER=' "$ENV_FILE" || echo "N8N_USER_FOLDER=$N8N_DIR" >> "$ENV_FILE"
 grep -q '^N8N_DATABASE_TYPE=' "$ENV_FILE" || echo "N8N_DATABASE_TYPE=sqlite" >> "$ENV_FILE"
-chmod 600 "$ENV_FILE"
 
 N8N_BIN=$(command -v n8n)
-log "systemd unit (MemoryMax 768M → 1GB box keeps OS + postgres headroom)"
+# Cap the unit against the RAM this box actually has, not against the size one
+# option happens to offer. A hardcoded 768M was tuned for the 1GB option, and
+# a customer who paid for the 4GB option would have been throttled to a quarter of
+# what they bought. 75% leaves the OS and its headroom alone, and on the 1GB option
+# works out to the same 768M this always used.
+MEM_TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)
+# Fall back to the 1GB figure rather than trusting a failed read: `set -e` would
+# otherwise kill the whole bootstrap, and MemoryMax=0M would drop the ceiling
+# entirely on a box that is not even 1GB.
+MEM_MAX_M=$(( ${MEM_TOTAL_KB:-0} / 1024 * 3 / 4 ))
+[ "$MEM_MAX_M" -ge 128 ] || MEM_MAX_M=768
+log "systemd unit (MemoryMax ${MEM_MAX_M}M of $(( ${MEM_TOTAL_KB:-0} / 1024 ))M box)"
 cat > /etc/systemd/system/n8n.service <<UNIT
 [Unit]
-Description=indra — n8n ${N8N_VERSION} (GCP e2-micro Always Free)
+Description=vishwakarma — n8n ${N8N_VERSION} (GCP)
 After=network-online.target
 Wants=network-online.target
 
@@ -63,9 +82,9 @@ WorkingDirectory=${N8N_DIR}
 ExecStart=${N8N_BIN} start
 Restart=on-failure
 RestartSec=5
-# 1GB e2-micro: hard ceiling (env NODE_OPTIONS caps the heap at 384MB)
-MemoryMax=768M
-MemorySwapMax=0
+    # Ceiling scaled to the box this was built on (see MEM_MAX_M above).
+    MemoryMax=${MEM_MAX_M}M
+    MemorySwapMax=0
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
@@ -75,19 +94,20 @@ ReadWritePaths=${N8N_DIR} /tmp
 WantedBy=multi-user.target
 UNIT
 
-log "sqlite → backup.git branch n8n-db (exports live on branch n8n — never collide)"
-cat > /usr/local/bin/indra-db-backup.sh <<'SH'
+log "sqlite → backup repo branch n8n-db (exports live on ${N8N_SOURCECONTROL_BRANCH} — never collide)"
+cat > /usr/local/bin/vishwakarma-db-backup.sh <<'SH'
 #!/bin/bash
-# Hourly: push a consistent SQLite snapshot to sdachary/backup branch n8n-db.
-# Branch is separate from n8n's own source-control exports (branch n8n).
+# Hourly: push a consistent SQLite snapshot to the CUSTOMER's backup repo, branch
+# n8n-db. n8n's own source-control exports go to $N8N_SOURCECONTROL_BRANCH; this
+# script deliberately never touches that branch.
 set -euo pipefail
-ENV=/etc/indra/n8n.env
+ENV=/etc/vishwakarma/n8n.env
 [ -f "$ENV" ] || exit 0
 set -a; . "$ENV"; set +a
 DB="${N8N_USER_FOLDER:-/var/lib/n8n}/database.sqlite"
 [ -f "$DB" ] || exit 0
 REPO=/var/lib/n8n/.backup-repo
-URL="https://x-access-token:${N8N_SOURCECONTROL_HTTPS_TOKEN}@github.com/sdachary/backup.git"
+URL="https://x-access-token:${N8N_SOURCECONTROL_HTTPS_TOKEN}@${N8N_SOURCECONTROL_REPO}"
 export GIT_TERMINAL_PROMPT=0
 if [ ! -d "$REPO/.git" ]; then
   mkdir -p "$REPO"
@@ -97,16 +117,16 @@ if [ ! -d "$REPO/.git" ]; then
 fi
 sqlite3 "$DB" -cmd ".timeout 15000" ".backup '$REPO/database.sqlite'"
 git -C "$REPO" add -A
-git -C "$REPO" -c user.name=indra -c user.email=n8n@indra commit -qm "n8n db $(date -u +%FT%TZ)" || true
+git -C "$REPO" -c user.name=vishwakarma -c user.email=n8n@localhost commit -qm "n8n db $(date -u +%FT%TZ)" || true
 git -C "$REPO" push -q -u origin n8n-db 2>/dev/null || git -C "$REPO" push -q origin n8n-db
 SH
-chmod 700 /usr/local/bin/indra-db-backup.sh
-cat > /etc/cron.d/indra-db-backup <<CRON
-# indra sqlite → backup.git n8n-db (n8n exports are self-synced on branch n8n)
-15 * * * * root /usr/local/bin/indra-db-backup.sh >/dev/null 2>&1
+chmod 700 /usr/local/bin/vishwakarma-db-backup.sh
+cat > /etc/cron.d/vishwakarma-db-backup <<CRON
+# vishwakarma sqlite → customer backup repo, branch n8n-db
+15 * * * * root /usr/local/bin/vishwakarma-db-backup.sh >/dev/null 2>&1
 CRON
 
-log "start n8n + wait for /healthz"
+log "start n8n + wait for /healthz (local — the tunnel is verified from outside)"
 systemctl daemon-reload
 systemctl enable -q n8n
 systemctl restart n8n
@@ -116,19 +136,43 @@ for i in $(seq 1 30); do
 done
 
 if curl -fs "http://127.0.0.1:5678/healthz" >/dev/null 2>&1; then
-  ok "n8n healthy on http://${IP}:5678  (/healthz → OK)"
+  ok "n8n healthy on 127.0.0.1:5678"
 else
   echo -e "\e[31m✗ healthz not up — check: journalctl -u n8n -e\e[0m"
   exit 1
 fi
 
+# n8n must answer before the tunnel points at it, or Cloudflare returns a 502 the
+# customer sees as "your n8n is broken" rather than "it is still starting".
+log "cloudflared tunnel → $WEBHOOK_URL"
+if ! command -v cloudflared >/dev/null; then
+  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+    -o /usr/local/bin/cloudflared
+  chmod +x /usr/local/bin/cloudflared
+fi
+cloudflared --version
+if systemctl is-active --quiet cloudflared; then
+  cloudflared service uninstall >/dev/null 2>&1 || true
+fi
+cloudflared --no-autoupdate service install "$TUNNEL_TOKEN"
+systemctl enable -q cloudflared
+systemctl restart cloudflared
+for i in $(seq 1 15); do
+  systemctl is-active --quiet cloudflared && sleep 2 && break
+  sleep 2
+done
+if systemctl is-active --quiet cloudflared; then
+  ok "tunnel connected (no inbound port is open on this machine)"
+else
+  echo -e "\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\e[0m"
+  exit 1
+fi
+
 echo
 echo "──────────────────────────────────────────────────────"
-echo "  indra is live:  http://${IP}:5678  (first-run setup)"
-echo "  env:            ${ENV_FILE} (WEBHOOK_URL filled)"
-echo "  db backup:      hourly → sdachary/backup, branch n8n-db"
-echo "  exports:        n8n Source Control → backup.git, branch n8n"
+echo "  n8n is live:  $WEBHOOK_URL  (first-run setup)"
+echo "  env:          $ENV_FILE (chmod 600)"
+echo "  db backup:    hourly → $N8N_SOURCECONTROL_REPO, branch n8n-db"
+echo "  exports:      n8n Source Control → branch $N8N_SOURCECONTROL_BRANCH"
+echo "  ssh:          the only inbound path is your own key"
 echo "──────────────────────────────────────────────────────"
-# ponytail: WEBHOOK_URL uses the ephemeral external IP — a stop/start changes
-# it and breaks production webhooks. Upgrade path: static IP (~$3/mo, not free)
-# or a Cloudflare tunnel against a real domain. Fine for interval/poll usage.
