@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Your services — Vishwakarma</title>
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/styles.css">
+<script src="/shared/theme.js"></script>
+<style>
+.portal-wrap{max-width:960px;margin:0 auto;padding:28px 20px 80px}
+.portal-wrap h1{font-size:28px;margin:0 0 6px}
+.portal-wrap .sub{color:var(--ink2);max-width:70ch}
+.portal-wrap a:not(.btn){color:var(--teal-ink)}
+.k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:0}
+.ok{background:var(--green-lt);border:1px solid var(--green-b);color:var(--green);border-radius:8px;padding:10px 12px}
+.error{background:var(--red-lo);border:1px solid currentColor;color:var(--red);border-radius:8px;padding:10px 12px}
+</style>
+</head>
+<body>
+<div class="portal-wrap">
+  <header class="lp-nav">
+    <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="32" height="32"><span translate="no">Vishwakarma</span></a>
+    <nav class="links" aria-label="Primary">
+      <a href="/order">Order</a>
+      <a href="/guide">Guide</a>
+      <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="gate" class="lp-card">Checking your session…</div>
+    <div id="app" hidden>
+      <h1>Your services</h1>
+      <p class="sub" id="who"></p>
+      <div id="notice" aria-live="polite" style="margin:14px 0"></div>
+      <section aria-label="Your orders"><h2>Orders</h2><div class="lp-grid" id="orders"></div></section>
+      <section class="lp-section" id="change" aria-label="Request a change">
+        <h2>Request a change</h2>
+        <p class="sub">Something to modify, add, or ask about on an order that is already yours. A human reads every request — this form asks, it never acts. To switch a machine off for good, say so here and it will be handled with you, not by a button.</p>
+        <form class="lp-card" id="change-form">
+          <label class="k" for="chg-order">Order</label>
+          <select id="chg-order" name="orderId" required style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)"></select>
+          <label class="k" for="chg-kind" style="margin-top:10px">What kind of change</label>
+          <select id="chg-kind" name="kind" required style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)">
+            <option value="modify">Modify something on it</option>
+            <option value="add">Add something to it</option>
+            <option value="question">Ask a question</option>
+          </select>
+          <label class="k" for="chg-details" style="margin-top:10px">Details</label>
+          <textarea id="chg-details" name="details" required minlength="4" maxlength="2000" rows="4" style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)" placeholder="What should change, and why…"></textarea>
+          <div style="margin-top:12px"><button class="btn btn-primary" type="submit">Send request</button></div>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { $, el, money, api } from '/shared/ui.js';
+
+const gate = $('#gate');
+let orders = [];
+
+// The session cookie is the whole credential: no token in the URL, nothing to
+// forward or leak. A 401 here means "not signed in", and the fix is the
+// sign-in page, not a cleverer fetch.
+let me;
+try {
+  me = await api('/api/orders/mine');
+} catch {
+  gate.textContent = '';
+  gate.append(el('div', {}, [
+    el('strong', { text: 'Sign in to see your services. ' }),
+    document.createTextNode('Use the same email address your order was placed with. '),
+    el('a', { href: '/login', text: 'Go to sign-in' }),
+  ]));
+  throw new Error('unauthenticated');
+}
+gate.hidden = true;
+$('#app').hidden = false;
+orders = me.orders || [];
+$('#who').textContent = `Signed in as ${me.email} — ${orders.length} order${orders.length === 1 ? '' : 's'}.`;
+
+const box = $('#orders');
+if (!orders.length) {
+  box.append(el('div', { class: 'lp-card' }, [
+    el('p', { text: 'No orders under this email yet. When you order, it appears here.' }),
+    el('a', { class: 'btn btn-primary', href: '/order', text: 'Start an order' }),
+  ]));
+}
+const orderSelect = $('#chg-order');
+for (const o of orders) {
+  const state = o.status.replaceAll('_', ' ');
+  box.append(el('article', { class: 'lp-card' }, [
+    el('h3', { text: `${o.services.join(', ')} — ${state}` }),
+    el('p', { text: `${o.id} · ${money(o.quote?.oneTime, o.quote?.currency)} agreed` }),
+    o.message ? el('p', { text: `Note: ${o.message}` }) : null,
+    o.provisioned?.hostname ? el('p', {}, [
+      document.createTextNode('Live at '),
+      el('a', { href: o.provisioned.healthUrl || `https://${o.provisioned.hostname}`, text: o.provisioned.hostname }),
+    ]) : null,
+  ]));
+  orderSelect.append(el('option', { value: o.id, text: `${o.id} (${state})` }));
+}
+
+$('#change-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await api('/api/change-requests', {
+      orderId: String(fd.get('orderId') || ''),
+      kind: String(fd.get('kind') || ''),
+      details: String(fd.get('details') || ''),
+    });
+    const n = $('#notice');
+    n.textContent = '';
+    n.append(el('div', { class: 'ok', text: 'Request sent. A human reads every one — nothing changes until then.' }));
+    e.target.reset();
+  } catch (err) {
+    const n = $('#notice');
+    n.textContent = '';
+    n.append(el('div', { class: 'error', text: err.message }));
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

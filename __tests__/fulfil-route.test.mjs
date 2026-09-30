@@ -160,6 +160,15 @@ describe('POST /api/order/fulfil', () => {
     assert.strictEqual(body.provisioned.project, 'proj-asha-automation')
     assert.strictEqual(createsInstance().length, 1, 'exactly one instance is created')
     assert.strictEqual(record().secretsEnc, null, 'secrets are wiped once the build succeeds')
+
+    // The handover email is the account invitation: no magic link is ever
+    // minted (retired pattern — clients sign in), just a pointer to register
+    // with the order email and open the portal.
+    const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your n8n is live'))
+    assert.ok(handoverMail, 'a handover email goes out')
+    assert.ok(String(handoverMail.body).includes('/portal'), 'it points at the customer portal')
+    assert.ok(String(handoverMail.body).includes('/register'), 'it says to register with the order email')
+    assert.ok(!net.some((c) => c.href.includes('magic')), 'no magic link is minted anywhere')
   })
 
   it('builds the selected box and zone, not a default', async () => {

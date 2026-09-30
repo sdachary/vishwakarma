@@ -58,6 +58,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <button type="button" role="tab" data-status="provisioning" aria-selected="false">Provisioning</button>
       <button type="button" role="tab" data-status="handed_over" aria-selected="false">Handed over</button>
       <button type="button" role="tab" data-status="rejected" aria-selected="false">Rejected</button>
+      <button type="button" role="tab" data-status="changes" aria-selected="false">Change requests</button>
       <button type="button" role="tab" data-status="all" aria-selected="false">All</button>
     </div>
     <div id="notice" aria-live="polite"></div>
@@ -188,6 +189,34 @@ async function load({ clearNotice = true } = {}) {
   const box = $('#orders');
   box.textContent = 'Loading orders…';
   try {
+    // Change requests live behind their own endpoint, so the tab swaps the
+    // source rather than the status filter — one queue per concept.
+    if (status === 'changes') {
+      const data = await api('/api/change-requests');
+      box.textContent = '';
+      if (!data.changes.length) {
+        box.append(el('div', { class: 'card', text: 'No change requests.' }));
+        return;
+      }
+      for (const c of data.changes) {
+        box.append(el('article', { class: 'card' }, [
+          el('div', { class: 'row' }, [
+            el('span', { class: 'mono', text: c.id }),
+            el('span', { class: 'k', text: `${c.kind} · ${c.status} · ${new Date(c.createdAt).toLocaleString()}` }),
+          ]),
+          el('div', { class: 'row' }, [
+            el('span', { class: 'k', text: 'Order' }),
+            el('span', { class: 'mono', text: c.orderId }),
+          ]),
+          el('div', { class: 'row' }, [
+            el('span', { class: 'k', text: 'From' }),
+            el('span', { class: 'mono', text: c.email }),
+          ]),
+          el('p', { text: c.details }),
+        ]));
+      }
+      return;
+    }
     const data = await api(`/api/orders?status=${encodeURIComponent(status)}`);
     box.textContent = '';
     if (!data.orders.length) {

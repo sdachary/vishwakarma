@@ -1265,6 +1265,51 @@ export default {
         return j({ orderId: order.id, status: order.status, message: order.message || null, services: order.services, quote: order.quote, createdAt: order.createdAt, approvedAt: order.approvedAt || null });
       }
 
+      // One sanitizer for every order surface: the admin queue, the customer's
+      // own portal, and (if it ever needs one) any future view. Fields are
+      // added here by allowlist — values, secretsEnc, notes and payment
+      // internals beyond the typed reference can never leak by forgetting to
+      // strip them at a new call site.
+      const summarizeOrder = (order) => {
+        const warningsOf = (o) => (Array.isArray(o.costWarnings) ? o.costWarnings.filter((w) => typeof w === 'string') : []);
+        const provisioned = order.provisioned ? {
+          project: order.provisioned.project || null,
+          zone: order.provisioned.zone || null,
+          instance: order.provisioned.instance || null,
+          externalIp: order.provisioned.externalIp || null,
+          hostname: order.provisioned.hostname || null,
+          ingress: order.provisioned.ingress || null,
+          healthUrl: order.provisioned.healthUrl || null,
+        } : null;
+        return {
+          id: order.id,
+          status: order.status,
+          services: order.services || [],
+          quote: order.quote || null,
+          paymentRef: order.paymentRef || null,
+          matchedPaymentRef: order.matchedPaymentRef || null,
+          contact: order.contact || null,
+          selection: order.values ? {
+            project: order.values.project || null,
+            zone: order.values.zone || null,
+            machine: order.values.machine || null,
+            hostname: order.values.hostname || null,
+          } : null,
+          costWarnings: warningsOf(order),
+          message: typeof order.message === 'string' ? order.message : null,
+          createdAt: order.createdAt || null,
+          approvedAt: order.approvedAt || null,
+          handoverAt: order.handoverAt || null,
+          provisioned,
+          lastError: order.lastError || null,
+        };
+      };
+      const readOrderIndex = async (limit = 100) => {
+        const index = (await env.RESOURCES.get('orders_index', 'json')) || [];
+        const ids = (Array.isArray(index) ? index : []).slice(0, limit);
+        return (await Promise.all(ids.map((id) => env.RESOURCES.get(`order:${id}`, 'json')))).filter(Boolean);
+      };
+
       // GET /api/orders — admin-only verification queue. Returns the operational
       // fields needed to match a UTR and start a build: identities, amounts,
       // references, warnings and provisioning targets. It never returns stored
@@ -1278,46 +1323,26 @@ export default {
           return errorJson('VALIDATION_ERROR', 'status: pending_approval, approved, provisioning, handed_over, rejected, needs_info or all', {}, 400, corsHeaders);
         }
 
-        const index = (await env.RESOURCES.get('orders_index', 'json')) || [];
-        const ids = (Array.isArray(index) ? index : []).slice(0, 100);
-        const stored = await Promise.all(ids.map((id) => env.RESOURCES.get(`order:${id}`, 'json')));
-        const warningsOf = (order) => (Array.isArray(order.costWarnings) ? order.costWarnings.filter((w) => typeof w === 'string') : []);
-        const provisionedOf = (provisioned) => (provisioned ? {
-          project: provisioned.project || null,
-          zone: provisioned.zone || null,
-          instance: provisioned.instance || null,
-          externalIp: provisioned.externalIp || null,
-          hostname: provisioned.hostname || null,
-          ingress: provisioned.ingress || null,
-          healthUrl: provisioned.healthUrl || null,
-        } : null);
-        const orders = stored
-          .filter((order) => order && (wanted === 'all' || order.status === wanted))
-          .map((order) => ({
-            id: order.id,
-            status: order.status,
-            services: order.services || [],
-            quote: order.quote || null,
-            paymentRef: order.paymentRef || null,
-            matchedPaymentRef: order.matchedPaymentRef || null,
-            contact: order.contact || null,
-            selection: order.values ? {
-              project: order.values.project || null,
-              zone: order.values.zone || null,
-              machine: order.values.machine || null,
-              hostname: order.values.hostname || null,
-            } : null,
-            costWarnings: warningsOf(order),
-            message: typeof order.message === 'string' ? order.message : null,
-            createdAt: order.createdAt || null,
-            approvedAt: order.approvedAt || null,
-            handoverAt: order.handoverAt || null,
-            provisioned: provisionedOf(order.provisioned),
-            lastError: order.lastError || null,
-          }))
+        const orders = (await readOrderIndex())
+          .filter((order) => wanted === 'all' || order.status === wanted)
+          .map(summarizeOrder)
           .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
 
         return j({ status: wanted, count: orders.length, orders });
+      }
+
+      // GET /api/orders/mine — the customer portal's read model. Session email
+      // decides: the orders whose contact email matches the signed-in user, and
+      // nothing else. Same sanitizer as the admin queue, so the shape cannot
+      // drift into leaking — the paymentRef shown is the customer's own UTR.
+      if (method === 'GET' && path === '/api/orders/mine') {
+        const me = await verifyCookieSession(request, env);
+        if (!me?.email) return errorJson('UNAUTHORIZED', 'Sign in to view your orders', {}, 401, corsHeaders);
+        const mine = (await readOrderIndex())
+          .filter((order) => (order.contact?.email || '').toLowerCase() === me.email.toLowerCase())
+          .map(summarizeOrder)
+          .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+        return j({ orders: mine, count: mine.length, email: me.email });
       }
 
       // POST /api/order/approve — an admin matched the payment, so this held order
@@ -1442,6 +1467,72 @@ export default {
         }
 
         return j({ success: true, orderId: order.id, status: 'needs_info' });
+      }
+
+      // POST /api/change-requests — a signed-in customer asking for something
+      // about an order that is already theirs: a modification, an addition, or a
+      // question. This is a request, not an action: it is stored, mailed to the
+      // admin, and fulfilled by a human. Self-serve decommission is deliberately
+      // NOT a kind — destroying infrastructure from a browser form is its own
+      // project (confirmations, audit, rollback), not a dropdown option.
+      if (method === 'POST' && path === '/api/change-requests') {
+        const me = await verifyCookieSession(request, env);
+        if (!me?.email) return errorJson('UNAUTHORIZED', 'Sign in to request a change', {}, 401, corsHeaders);
+        const body = await request.json().catch(() => ({}));
+        const kinds = new Set(['modify', 'add', 'question']);
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+        if (!kinds.has(body.kind)) {
+          return errorJson('VALIDATION_ERROR', 'kind: modify, add or question', {}, 400, corsHeaders);
+        }
+        if (typeof body.details !== 'string' || !body.details.trim()) {
+          return errorJson('VALIDATION_ERROR', 'details: say what should change so it can be acted on', {}, 400, corsHeaders);
+        }
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        if ((order.contact?.email || '').toLowerCase() !== me.email.toLowerCase()) {
+          // 404, not 403: the order id is valid but it is not theirs, and the
+          // difference is none of their business.
+          return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        }
+
+        const now = new Date().toISOString();
+        const id = `chg_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+        const change = {
+          id, orderId: order.id, email: me.email, kind: body.kind,
+          details: body.details.trim().slice(0, 2000),
+          status: 'open', createdAt: now,
+        };
+        await env.RESOURCES.put(`change:${id}`, JSON.stringify(change));
+        const idx = (await env.RESOURCES.get('changes_index', 'json')) || [];
+        if (!idx.includes(id)) {
+          idx.unshift(id);
+          await env.RESOURCES.put('changes_index', JSON.stringify(idx.slice(0, 500)));
+        }
+
+        if (env.ADMIN_EMAIL) {
+          sendEmail({
+            to: env.ADMIN_EMAIL,
+            subject: `🔧 Change request (${change.kind}) on ${order.id}`,
+            html: `<p>${me.email} asks about order <code>${order.id}</code>:</p>`
+              + `<p><strong>${change.kind}:</strong> ${change.details}</p>`
+              + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+          }, env).catch((e) => console.warn('Change-request email failed:', e));
+        }
+
+        return j({ success: true, id, status: 'open' });
+      }
+
+      // GET /api/change-requests — admin-only queue of the above. Read-only;
+      // fulfilling one happens out of band, exactly like provisioning itself.
+      if (method === 'GET' && path === '/api/change-requests') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const index = (await env.RESOURCES.get('changes_index', 'json')) || [];
+        const ids = (Array.isArray(index) ? index : []).slice(0, 100);
+        const changes = (await Promise.all(ids.map((id) => env.RESOURCES.get(`change:${id}`, 'json'))))
+          .filter(Boolean)
+          .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+        return j({ count: changes.length, changes });
       }
 
       // POST /api/order/fulfil — the human trigger that actually builds the thing.
@@ -1582,6 +1673,7 @@ export default {
 <p><strong>URL:</strong> <a href="${provisioned.healthUrl}">${provisioned.hostname}</a></p>
 <p>First run will ask you to create the owner account — that is yours, and we never see it.</p>
 <p>Everything else you gave us has been deleted from our records. Back up your n8n encryption key: n8n cannot decrypt your stored credentials without it.</p>
+<p>Manage this service any time: create an account at ${url.origin}/register with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>
 <hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
             }, env).catch((e) => console.warn('Handover email failed:', e));
           }

@@ -83,6 +83,8 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 
 Significant decisions and changes from past sessions:
 
+- 2026-09-30: **Q2 customer accounts, portal v1 (uncommitted)** — no magic links (retired pattern: clients sign in via Better-Auth); handover email invites account creation with the order email; `GET /api/orders/mine` serves own orders by session email; `pages/portal.html` shows orders/status plus a change-request form (modify/add/question — decommission stays human-handled, separate plan); change requests stored, mailed to admin, listed in a new admin-orders tab. Full suite: **141/141**; browser + a11y clean on all four pages.
+
 - 2026-09-30: **Q-1B/Q-4A/Q-5A batch (uncommitted)** — deleted `vayalabs/automation-setup/`, repointed its links/sitemap/llms to `/work/#vishwakarma`; added separate T&C acceptance tick (server-enforced, recorded as `termsAt`); added `rejected` + `needs_info` order states with admin routes, customer-visible messages, and status-lookup visibility; approval resumes from `needs_info`. Full suite: **137/137**.
 
 - 2026-09-29: **Admin verification UI and guided option controls** — added sanitized `/api/orders`, Better-Auth-gated `/admin-orders.html`, radio/checkbox/option-detail support, server-requoted totals with provider warnings, and code-commented pending paid-machine prices. Still requires commit/push and live verification.

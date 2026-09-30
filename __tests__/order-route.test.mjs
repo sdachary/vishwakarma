@@ -90,6 +90,13 @@ const get = (path, env = ENV(), admin = true) =>
     headers: admin ? { 'X-Admin-Secret': 'test-admin-pw' } : {},
   }), env)
 
+const anon = (path, body, env = ENV()) =>
+  worker.fetch(new Request(`https://vishwakarma.test${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }), env)
+
 /** Submit VALID and hand back the stored order record, raw and parsed. */
 async function submit(env = ENV(), mutate = (v) => v) {
   const res = await post('/api/order', { ...VALID, values: mutate({ ...VALID.values }) }, env)
@@ -338,13 +345,6 @@ describe('GET /api/orders', () => {
 })
 
 describe('POST /api/order/reject and /api/order/request-info', () => {
-  const anon = (path, body, env) =>
-    worker.fetch(new Request(`https://vishwakarma.test${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }), env)
-
   it('refuses both routes to unauthenticated callers', async () => {
     const env = ENV()
     const { body: placed } = await submit(env)
@@ -401,6 +401,97 @@ describe('POST /api/order/reject and /api/order/request-info', () => {
     assert.strictEqual(reject.status, 409, 'an approved order cannot be rejected into limbo')
     const ask = await post('/api/order/request-info', { orderId: placed.orderId, message: 'too late' }, env)
     assert.strictEqual(ask.status, 409)
+  })
+})
+
+describe('customer portal: own orders and change requests', () => {
+  // verifyCookieSession phones the Better-Auth session endpoint. Stub the
+  // network: session calls answer as the given email, everything else (mail
+  // relay) keeps failing exactly as it does in the other tests.
+  const withSession = async (email, fn) => {
+    const real = globalThis.fetch
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('/api/auth/session')) {
+        return new Response(JSON.stringify({ user: { id: 'u-test', email, name: 'Test User' } }),
+          { headers: { 'content-type': 'application/json' } })
+      }
+      return new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } })
+    }
+    try { return await fn() } finally { globalThis.fetch = real }
+  }
+  const sessionGet = (path, env, email) =>
+    worker.fetch(new Request(`https://vishwakarma.test${path}`, {
+      headers: { Cookie: 'better-auth.session_token=sess-test' },
+    }), env)
+  const sessionPost = (path, body, env) =>
+    worker.fetch(new Request(`https://vishwakarma.test${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: 'better-auth.session_token=sess-test' },
+      body: JSON.stringify(body),
+    }), env)
+
+  it('refuses the portal to anyone without a session', async () => {
+    const env = ENV()
+    await submit(env)
+    assert.strictEqual((await get('/api/orders/mine', env, false)).status, 401)
+    assert.strictEqual((await anon('/api/change-requests', {}, env)).status, 401)
+  })
+
+  it('shows a customer exactly their own orders, sanitized', async () => {
+    const env = ENV()
+    const { body: mine } = await submit(env)
+    await submit(env, (v) => ({ ...v, email: 'bob@example.com', name: 'Bob' }))
+    await withSession('asha@example.com', async () => {
+      const res = await sessionGet('/api/orders/mine', env)
+      assert.strictEqual(res.status, 200)
+      const body = await res.json()
+      assert.strictEqual(body.count, 1, 'one email sees one order, never another’s')
+      assert.strictEqual(body.orders[0].id, mine.orderId)
+      assert.strictEqual(body.orders[0].paymentRef, VALID.values.paymentRef, 'their own UTR is theirs to see')
+      const serialized = JSON.stringify(body.orders[0])
+      assert.ok(!serialized.includes(VALID.values.ghToken.slice(0, 12)), 'no credential fragment')
+      assert.ok(!('values' in body.orders[0] || 'secretsEnc' in body.orders[0]))
+    })
+  })
+
+  it('takes change requests only on your own orders, with a real question', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+    await withSession('mallory@example.com', async () => {
+      const res = await sessionPost('/api/change-requests',
+        { orderId: placed.orderId, kind: 'modify', details: 'snoop' }, env)
+      // 404, not 403: someone else's order id is none of their business.
+      assert.strictEqual(res.status, 404)
+    })
+    await withSession('asha@example.com', async () => {
+      const badKind = await sessionPost('/api/change-requests',
+        { orderId: placed.orderId, kind: 'destroy', details: 'wipe it' }, env)
+      assert.strictEqual(badKind.status, 400, 'decommission is not a dropdown option')
+      const empty = await sessionPost('/api/change-requests',
+        { orderId: placed.orderId, kind: 'question', details: '  ' }, env)
+      assert.strictEqual(empty.status, 400, 'an empty question helps nobody')
+
+      const ok = await sessionPost('/api/change-requests',
+        { orderId: placed.orderId, kind: 'modify', details: 'Point backups at a new repo' }, env)
+      assert.strictEqual(ok.status, 200)
+      const stored = JSON.parse(env.RESOURCES.entries()['change:' + (await ok.json()).id])
+      assert.strictEqual(stored.status, 'open')
+      assert.strictEqual(stored.email, 'asha@example.com')
+    })
+  })
+
+  it('lists change requests to admins only', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+    await withSession('asha@example.com', async () => {
+      await sessionPost('/api/change-requests',
+        { orderId: placed.orderId, kind: 'question', details: 'When will it be live?' }, env)
+    })
+    assert.strictEqual((await get('/api/change-requests', env, false)).status, 401)
+    const res = await get('/api/change-requests', env)
+    const body = await res.json()
+    assert.strictEqual(body.count, 1)
+    assert.strictEqual(body.changes[0].details, 'When will it be live?')
   })
 })
 
