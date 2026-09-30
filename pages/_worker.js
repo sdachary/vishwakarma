@@ -2088,13 +2088,17 @@ sudo bash golden-path.sh
       }
 
       // ── ROUTING ─────────────────────────────────────────────────────────────
-      // /            → provision.html  (client self-serve form, public)
-      // /?token=xxx  → credential-portal.html  (client credential download)
-      // /admin       → index.html  (operator dashboard, internal use)
-      // /admin/*     → index.html  (SPA sub-routes for operator)
+      // /            → landing.html   (customer landing, public)
+      // /provision   → provision.html (legacy self-serve portal, public)
+      // /order       → order.html     (customer order form, public)
+      // /admin       → index.html     (operator dashboard, admin-gated)
+      // /admin/*     → index.html     (SPA sub-routes for operator)
+      // /admin-orders→ admin-orders.html (verification queue, admin-gated at the API)
       // /golden      → already handled above (shell bootstrap)
       // /assets/*    → static files pass-through
       // ─────────────────────────────────────────────────────────────────────────
+      // NOTE (backend freeze): this block only chooses which *page* serves a path.
+      // API routes above are untouched by any landing/console work.
       if (method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/assets/')) {
 
         // login.html - PUBLIC
@@ -2120,9 +2124,10 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
         }
 
-        // / (root) → provision page (PUBLIC)
+        // / (root) → customer landing page (PUBLIC). The legacy portal stays
+        // reachable at /provision; the operator console stays at /admin.
         if (path === '/' || path === '') {
-          return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
+          return env.ASSETS.fetch(new Request(new URL('/landing', request.url), request));
         }
 
          // Everything else → pass through to CF Pages asset server

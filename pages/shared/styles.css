@@ -7,6 +7,7 @@
   --border: #e4e4e7;
   --border2: #d4d4d8;
   --teal: #0d9488;
+  --teal-ink: #0a6b60;
   --teal-lt: #f0fdfa;
   --teal-b: #5eead4;
   --green: #16a34a;
@@ -52,6 +53,7 @@ html.dark {
   --border: #27272a;
   --border2: #3f3f46;
   --teal: #2dd4bf;
+  --teal-ink: #5eead4;
   --teal-lt: #0d2f2c;
   --teal-b: #0d9488;
   --green: #4ade80;
@@ -85,6 +87,7 @@ html.dark {
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button { touch-action: manipulation; }
 html { font-size: 14px; height: 100%; }
 body {
   background: var(--bg);
@@ -422,3 +425,44 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .form-group { margin-bottom: 12px; }
   .btn { padding: 8px 14px; font-size: 12px; }
 }
+
+/* ── CUSTOMER LANDING (lp-*) ───────────────────────────────────────────────
+   Marketing surface for /. Deliberately separate from the console vocabulary
+   above: a customer must never mistake a sales page for the operator dashboard.
+   Teal is the single brand accent; status colours stay in the console. */
+.lp-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 96px; }
+/* Landing links and eyebrows set in --teal-ink, not --teal: body teal only
+   reaches ~3.6:1 on light surfaces and fails AA. */
+.lp-wrap a:not(.btn) { color: var(--teal-ink); }
+.lp-wrap .lp-eyebrow { color: var(--teal-ink); }
+.lp-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--border); margin-bottom: 44px; }
+.lp-nav .links { display: flex; gap: 20px; align-items: center; font-size: 14px; }
+.lp-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; margin-bottom: 64px; }
+.lp-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); margin: 0 0 14px; }
+.lp-hero h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.06; letter-spacing: -.03em; margin: 0 0 16px; max-width: 18ch; text-wrap: balance; }
+.lp-lede { color: var(--ink2); font-size: 17px; max-width: 56ch; margin: 0 0 28px; }
+.lp-cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.lp-proof { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--sh2); }
+.lp-proof .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+.lp-proof .row:last-child { border-bottom: 0; }
+.lp-proof .k { color: var(--ink3); }
+.lp-proof .v { font-family: var(--mono); font-size: 13px; }
+.lp-section { margin-bottom: 64px; }
+.lp-section h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; margin: 0 0 10px; }
+.lp-section > p.sub { color: var(--ink2); max-width: 68ch; margin: 0 0 26px; }
+.lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.lp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--sh1); display: flex; flex-direction: column; gap: 10px; }
+.lp-card h3 { margin: 0; font-size: 18px; }
+.lp-card p { margin: 0; color: var(--ink2); font-size: 14px; flex: 1; }
+.lp-card .price { font-size: 22px; font-weight: 600; }
+.lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; counter-reset: step; }
+.lp-step { border-left: 2px solid var(--teal-b); padding-left: 16px; }
+.lp-step h3 { margin: 0 0 6px; font-size: 16px; }
+.lp-step h3::before { counter-increment: step; content: counter(step) ". "; color: var(--teal); font-family: var(--mono); }
+.lp-step p { margin: 0; color: var(--ink2); font-size: 14px; }
+.lp-status { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+.lp-status input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: 8px; font: inherit; background: var(--bg); color: var(--ink); }
+.lp-foot { border-top: 1px solid var(--border); padding-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--ink2); }
+.lp-proof .k { color: var(--ink2); }
+@media (max-width: 860px) { .lp-hero { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

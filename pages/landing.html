@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vishwakarma — Your cloud, built and handed over</title>
+<meta name="description" content="Vishwakarma sets up self-hosted services on cloud accounts you own, then hands over the keys and deletes every credential from its records.">
+<meta name="theme-color" content="#fafafa">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/styles.css">
+<script src="/shared/theme.js"></script>
+</head>
+<body>
+<a href="#main" class="skip-link" style="position:absolute;top:-100px;left:0;z-index:9999;padding:8px 16px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:0 0 8px 0;" onfocus="this.style.top='0'" onblur="this.style.top='-100px'">Skip to content</a>
+<div class="lp-wrap">
+
+  <header class="lp-nav">
+    <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="32" height="32"><span translate="no">Vishwakarma</span></a>
+    <nav class="links" aria-label="Primary">
+      <a href="#services">Services</a>
+      <a href="#how">How it works</a>
+      <a href="#status">Status</a>
+      <a href="/guide">Guide</a>
+      <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+      <a class="btn btn-primary" href="/order">Start an order</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="lp-hero" aria-label="Introduction">
+      <div>
+        <p class="lp-eyebrow">Self-hosted infrastructure, handed over</p>
+        <h1>Your cloud, built for you — then yours alone.</h1>
+        <p class="lp-lede">Vishwakarma provisions services on cloud accounts you own, wires up backups and access, then hands over the keys and deletes every credential from its records. No hosting lock-in: the machines, the data and the accounts stay yours.</p>
+        <div class="lp-cta-row">
+          <a class="btn btn-primary" href="/order">Start an order</a>
+          <a class="btn btn-ghost" href="#status">Check order status</a>
+        </div>
+      </div>
+      <aside class="lp-proof" aria-label="The deal, in brief">
+        <div class="row"><span class="k">Setup</span><span class="v" id="proof-price">One-time fee</span></div>
+        <div class="row"><span class="k">Hosting</span><span class="v">Your account, your bill</span></div>
+        <div class="row"><span class="k">Payment</span><span class="v">UPI / bank transfer first</span></div>
+        <div class="row"><span class="k">Builds start</span><span class="v">After payment matches</span></div>
+        <div class="row"><span class="k">Credentials</span><span class="v">Wiped at handover</span></div>
+      </aside>
+    </section>
+
+    <section class="lp-section" id="services" aria-label="Services">
+      <h2>What you can order today.</h2>
+      <p class="sub">Every service below is live and fulfillable — nothing is listed until it can actually be built. Prices are one-time setup fees; anything your cloud provider bills goes to your own account, never through us.</p>
+      <div class="lp-grid" id="services-grid">
+        <div class="lp-card"><p>Loading services…</p></div>
+      </div>
+    </section>
+
+    <section class="lp-section" id="how" aria-label="How it works">
+      <h2>How it works.</h2>
+      <p class="sub">No sales call required. A form, a payment reference, and a status lookup.</p>
+      <div class="lp-steps">
+        <div class="lp-step"><h3>You fill the order form</h3><p>It asks for your cloud project, keys and addresses — with the exact format for each field, inline.</p></div>
+        <div class="lp-step"><h3>You pay by UPI</h3><p>Put the transaction reference in the form. Nothing is created until the payment matches, so you are never billed for a server you did not ask for.</p></div>
+        <div class="lp-step"><h3>We verify, then build</h3><p>A human matches your reference against the bank statement, approves the order, and only then does anything get provisioned.</p></div>
+        <div class="lp-step"><h3>You get the keys</h3><p>The service installs itself, answers health checks, and hands over. Every credential we held is deleted on success.</p></div>
+      </div>
+    </section>
+
+    <section class="lp-section" id="status" aria-label="Order status">
+      <h2>Already ordered?</h2>
+      <p class="sub">Paste the order ID from your confirmation to see where it stands. Only the status and the agreed amount are shown — never your credentials.</p>
+      <form class="lp-status" id="status-form">
+        <input type="text" id="status-id" name="orderId" placeholder="Order ID, e.g. ord_mul8ng00yjy8tx…" autocomplete="off" aria-label="Order ID">
+        <button class="btn btn-primary" type="submit">Check status</button>
+        <span id="status-out" role="status" style="font-size:14px;color:var(--ink2);"></span>
+      </form>
+    </section>
+  </main>
+
+  <footer class="lp-foot">
+    <span>Vishwakarma — the engine behind the order.</span>
+    <a href="/guide">Guide</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/security">Security</a>
+  </footer>
+</div>
+
+<script type="module">
+import { $, el, money, api } from '/shared/ui.js';
+
+// Live service cards, from the same catalogue the order form reads. If the
+// fetch fails the page says so plainly instead of advertising stale services.
+try {
+  const { services } = await api('/api/catalog');
+  const grid = $('#services-grid');
+  grid.textContent = '';
+  if (!services?.length) {
+    grid.append(el('div', { class: 'lp-card' }, [el('p', { text: 'No services are published right now. Check back soon.' })]));
+  }
+  for (const s of services) {
+    grid.append(el('article', { class: 'lp-card' }, [
+      el('h3', { text: s.title }),
+      el('p', { text: s.blurb || '' }),
+      el('div', { class: 'price', text: `${money(s.pricing?.oneTime, s.pricing?.currency)} once` }),
+      el('a', { class: 'btn btn-primary', href: '/order', text: 'Order this' }),
+    ]));
+  }
+  const min = Math.min(...services.map((s) => s.pricing?.oneTime ?? Infinity));
+  if (Number.isFinite(min)) $('#proof-price').textContent = `From ${money(min)} once`;
+} catch {
+  $('#services-grid').textContent = '';
+  $('#services-grid').append(el('div', { class: 'lp-card' }, [
+    el('p', { text: 'The service list could not be loaded. The order form will tell you what is available.' }),
+    el('a', { class: 'btn btn-primary', href: '/order', text: 'Go to the order form' }),
+  ]));
+}
+
+// Status lookup against the existing public endpoint: status plus the frozen
+// quote, nothing else. An unknown ID reads as unknown, not as an error page.
+$('#status-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = $('#status-out');
+  const id = $('#status-id').value.trim();
+  if (!id) { out.textContent = 'Enter the order ID from your confirmation.'; return; }
+  out.textContent = 'Checking…';
+  try {
+    const res = await fetch(`/api/order/${encodeURIComponent(id)}`);
+    if (res.status === 404) { out.textContent = 'No order with that ID. Check for a typo.'; return; }
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    const o = await res.json();
+    const when = o.status.replaceAll('_', ' ');
+    out.textContent = `${o.orderId}: ${when} — ${money(o.quote?.oneTime, o.quote?.currency)} agreed.`;
+  } catch {
+    out.textContent = 'Could not reach us. Check your connection and try again.';
+  }
+});
+</script>
+</body>
+</html>

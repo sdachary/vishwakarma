@@ -55,3 +55,24 @@ describe('payment gate', () => {
     )
   })
 })
+
+describe('page routing', () => {
+  // Option B: / is the customer landing, /provision keeps the legacy portal,
+  // /admin keeps the operator console. These are text pins because the routes
+  // need an ASSETS binding no unit test can provide — but a silent reroute of
+  // / back to the portal, or the console leaking ungated, must fail loudly.
+  it('serves the customer landing at /, not the portal', () => {
+    assert.ok(src.includes("new URL('/landing', request.url)"), '/ serves landing.html')
+    assert.ok(!src.match(/if \(path === '\/'[^}]*\/provision'/s), '/ must not serve the portal any more')
+  })
+
+  it('keeps the legacy portal reachable and the console gated', () => {
+    assert.ok(src.includes("path === '/provision'"), '/provision still serves the portal')
+    const adminStart = src.indexOf("path === '/admin'")
+    assert.ok(adminStart > -1, '/admin route present')
+    assert.ok(
+      src.slice(adminStart, adminStart + 600).includes('canAccess'),
+      'the console stays behind the admin gate',
+    )
+  })
+})

@@ -10,7 +10,10 @@
 :root{
   --bg:#fafafa; --bg2:#f4f4f5; --surface:#fff; --border:#e4e4e7; --border2:#d4d4d8;
   --teal:#0d9488; --teal-lt:#f0fdfa; --teal-b:#5eead4;
-  --ink:#18181b; --ink2:#3f3f46; --ink3:#71717a; --ink4:#a1a1aa;
+  --teal-ink:#0a6b60;
+  --ink:#18181b; --ink2:#3f3f46; --ink3:#52525b; --ink4:#6e6e77;
+  /* Secondary text darkened from #71717a/#a1a1aa: body grey only reached ~4.2:1
+     on light surfaces and failed AA across hints, notes and toggles. */
   --green:#16a34a; --green-lt:#f0fdf4; --green-b:#86efac;
   --red:#dc2626; --red-lo:#fef2f2; --amber:#f59e0b; --amber-lo:#fffbeb;
   --sans:'DM Sans',system-ui,-apple-system,sans-serif;
@@ -21,6 +24,7 @@
   :root{
     --bg:#09090b; --bg2:#18181b; --surface:#131316; --border:#27272a; --border2:#3f3f46;
     --teal:#2dd4bf; --teal-lt:#0d2b28; --teal-b:#5eead4;
+  --teal-ink:#5eead4;
     --ink:#fafafa; --ink2:#d4d4d8; --ink3:#a1a1aa; --ink4:#71717a;
     --green:#4ade80; --green-lt:#0d2818; --green-b:#86efac;
     --red:#f87171; --red-lo:#2a1113; --amber:#fbbf24; --amber-lo:#2a1f08;
@@ -33,7 +37,7 @@ body{
   font:400 15px/1.6 var(--sans); font-optical-sizing:auto;
   -webkit-font-smoothing:antialiased;
 }
-a{color:var(--teal);text-underline-offset:2px}
+a{color:var(--teal-ink);text-underline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px 96px}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
 
@@ -51,8 +55,8 @@ a{color:var(--teal);text-underline-offset:2px}
 .brand small{color:var(--ink3);font-weight:400;letter-spacing:0}
 
 /* ── intro ── */
-.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:0 0 14px}
-h1{font-size:clamp(30px,4.4vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:600;margin:0 0 14px;max-width:16ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--teal-ink);margin:0 0 14px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:600;margin:0 0 14px;max-width:16ch;text-wrap:balance}
 .lede{color:var(--ink2);font-size:16.5px;max-width:62ch;margin:0 0 30px}
 
 /* ── price strip ── */
@@ -128,7 +132,7 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
 .consent{display:flex;gap:11px;align-items:flex-start;cursor:pointer}
 .consent input{width:17px;height:17px;margin:2px 0 0;flex:none;accent-color:var(--teal)}
 .consent span{font-size:13.5px;color:var(--ink2);line-height:1.55}
-.consent a{color:var(--teal)}
+.consent a{color:var(--teal-ink)}
 /* the provider-cost half of the consent, set apart so it is not skimmed past as boilerplate */
 .consent-cost{display:block;margin-top:7px;padding-left:11px;border-left:2px solid var(--ink4)}
 
@@ -151,7 +155,7 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
 .hold strong{color:var(--ink);font-weight:600}
 
 button.submit{
-  width:100%;font:500 15px/1 var(--sans);color:#fff;background:var(--teal);
+  width:100%;font:500 15px/1 var(--sans);color:#fff;background:var(--teal-ink);
   border:0;border-radius:10px;padding:14px 18px;cursor:pointer;
   transition:filter .12s,transform .06s;
 }
@@ -206,30 +210,13 @@ button.submit:disabled{opacity:.55;cursor:not-allowed;transform:none}
 </div>
 
 <script type="module">
-const $ = (s, r = document) => r.querySelector(s);
-const el = (tag, attrs = {}, kids = []) => {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === false || v == null) continue;
-    if (k === 'class') n.className = v;
-    else if (k === 'text') n.textContent = v;
-    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v === true ? '' : v);
-  }
-  // [].concat(kids) keeps nulls in the list, and append(null) writes the *string*
-  // "null" into the page — an optional field's label ends up reading "Notesnull".
-  for (const c of [].concat(kids)) { if (c != null) n.append(c); }
-  return n;
-};
+import { $, el, money } from '/shared/ui.js';
 
 // Group order is chosen, not derived from field order: the customer reads this
 // form top to bottom as a story — who they are, then the cloud, then exposure,
 // then the money — and "backups" wedged between two credential fields helps
 // nobody.
 const GROUP_ORDER = ['You', 'Your GCP project', 'Reaching it', 'Your GitHub', 'Backups and keys', 'Payment', 'Details'];
-const money = (paise, cur = 'INR') => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: cur, maximumFractionDigits: 2,
-}).format(paise / 100);
 
 /** Render one input. The manifest decides the type, the pattern and the label. */
 function field(input) {
