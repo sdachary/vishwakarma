@@ -395,10 +395,15 @@ function render(service, form) {
       if (input.type === 'consent') {
         // Wrapped in .field so the shared validation loop finds its error slot:
         // a checkbox that silently refuses to submit is the worst kind of dead end.
-        box.append(el('div', { class: 'field', 'data-key': input.key }, [
-          el('label', { class: 'consent' }, [
-            el('input', { type: 'checkbox', id: `f-${input.key}`, name: input.key, required: true }),
-            el('span', {}, [
+        // Privacy and terms render different words from the same shape: one tick
+        // cannot prove agreement to two different things.
+        const words = input.key === 'terms'
+          ? [
+              document.createTextNode('I agree to the '),
+              el('a', { href: '/terms.html', target: '_blank', rel: 'noopener' }, 'terms'),
+              document.createTextNode(': the amount shown is the one-time setup fee, builds start only after my payment matches, provider charges are billed by Google to my own account, and credentials are deleted at handover.'),
+            ]
+          : [
               document.createTextNode('I agree to the '),
               el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
               document.createTextNode(' and to Vaya Labs storing what I typed here in order to build and hand over this service. Credentials are deleted once it is live.'),
@@ -411,7 +416,11 @@ function render(service, form) {
                 el('a', { href: 'https://cloud.google.com/compute/all-pricing', target: '_blank', rel: 'noopener' }, 'Google Cloud pricing'),
                 document.createTextNode('.'),
               ]),
-            ]),
+            ];
+        box.append(el('div', { class: 'field', 'data-key': input.key }, [
+          el('label', { class: 'consent' }, [
+            el('input', { type: 'checkbox', id: `f-${input.key}`, name: input.key, required: true }),
+            el('span', {}, words),
           ]),
           el('span', { class: 'err', role: 'alert' }),
         ]));

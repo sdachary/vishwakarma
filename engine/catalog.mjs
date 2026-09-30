@@ -32,6 +32,10 @@ export const ORDER_INPUTS = [
   // is the record that they were told before they paid. That is what makes it a
   // disclosure rather than a courtesy.
   { key: 'consent', type: 'consent', label: 'Privacy consent', group: 'Payment', required: true },
+  // Terms acceptance is a second, separate tick — not folded into privacy.
+  // Privacy says what happens to their data; terms says what happens to their
+  // money. One checkbox cannot prove agreement to two different things.
+  { key: 'terms', type: 'consent', label: 'Terms acceptance', group: 'Payment', required: true },
 ];
 
 const ZONE = /^([a-z]+-[a-z]+\d+)-[a-z]$/;
@@ -402,7 +406,7 @@ export function validateInputs(manifests, values = {}) {
 
   for (const i of inputs) {
     if (i.type === 'consent') {
-      if (i.required && values.consent !== true) errors.push('consent: please accept the privacy notice');
+      if (i.required && values[i.key] !== true) errors.push(`${i.key}: please accept ${i.label.toLowerCase()}`);
       continue;
     }
     if (i.type === 'checkbox') {

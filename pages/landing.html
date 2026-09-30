@@ -132,7 +132,8 @@ $('#status-form').addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error(`Request failed (${res.status})`);
     const o = await res.json();
     const when = o.status.replaceAll('_', ' ');
-    out.textContent = `${o.orderId}: ${when} — ${money(o.quote?.oneTime, o.quote?.currency)} agreed.`;
+    out.textContent = `${o.orderId}: ${when} — ${money(o.quote?.oneTime, o.quote?.currency)} agreed.`
+      + (o.message ? ` Note: ${o.message}` : '');
   } catch {
     out.textContent = 'Could not reach us. Check your connection and try again.';
   }

@@ -74,6 +74,7 @@ const VALID = {
     contactPref: 'auto',
     paymentRef: 'UTR123456789',
     consent: true,
+    terms: true,
   },
 }
 
@@ -161,6 +162,14 @@ describe('POST /api/order', () => {
     const { res, record } = await submit(ENV(), (v) => ({ ...v, consent: false }))
     assert.strictEqual(res.status, 400)
     assert.ok(!record, 'a submission without consent is not stored')
+  })
+
+  it('enforces terms acceptance server-side, separately from privacy', async () => {
+    // Privacy consent and terms acceptance are two different agreements. Ticking
+    // one must never satisfy the other — otherwise the terms tick is theatre.
+    const { res, record } = await submit(ENV(), (v) => ({ ...v, terms: false }))
+    assert.strictEqual(res.status, 400)
+    assert.ok(!record, 'a submission without terms acceptance is not stored')
   })
 
   it('never writes a secret to the order record', async () => {
@@ -325,6 +334,73 @@ describe('GET /api/orders', () => {
 
     const bad = await get('/api/orders?status=unpaid', env)
     assert.strictEqual(bad.status, 400)
+  })
+})
+
+describe('POST /api/order/reject and /api/order/request-info', () => {
+  const anon = (path, body, env) =>
+    worker.fetch(new Request(`https://vishwakarma.test${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }), env)
+
+  it('refuses both routes to unauthenticated callers', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+    for (const path of ['/api/order/reject', '/api/order/request-info']) {
+      const res = await anon(path, { orderId: placed.orderId, reason: 'x', message: 'x' }, env)
+      assert.strictEqual(res.status, 401, `${path} must be admin-only`)
+    }
+  })
+
+  it('rejects a held order terminally: nothing may approve or build from it', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+    const rejected = await post('/api/order/reject', { orderId: placed.orderId, reason: 'UTR matches no payment' }, env)
+    assert.strictEqual(rejected.status, 200)
+    assert.strictEqual((await rejected.json()).status, 'rejected')
+
+    const record = JSON.parse(env.RESOURCES.entries()['order:' + placed.orderId])
+    assert.strictEqual(record.status, 'rejected')
+    assert.ok(record.message.includes('UTR'), 'the reason is stored where the customer can read it')
+
+    const approve = await post('/api/order/approve', { orderId: placed.orderId }, env)
+    assert.strictEqual(approve.status, 409, 'a rejected order can never be approved')
+  })
+
+  it('holds an order for info, shows the message publicly, and lets approval resume', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+
+    const empty = await post('/api/order/request-info', { orderId: placed.orderId, message: '  ' }, env)
+    assert.strictEqual(empty.status, 400, 'an empty question helps nobody')
+
+    const held = await post('/api/order/request-info', { orderId: placed.orderId, message: 'UTR is unreadable' }, env)
+    assert.strictEqual(held.status, 200)
+
+    // The customer reads the message in the public status lookup — no secrets,
+    // just the state and the one sentence they need to act on.
+    const lookup = await worker.fetch(new Request(`https://vishwakarma.test/api/order/${placed.orderId}`), env)
+    const seen = await lookup.json()
+    assert.strictEqual(seen.status, 'needs_info')
+    assert.strictEqual(seen.message, 'UTR is unreadable')
+    assert.ok(!('paymentRef' in seen), 'the lookup still leaks nothing else')
+
+    // Info arrived out of band; approval resumes without a corrected re-order.
+    const approve = await post('/api/order/approve', { orderId: placed.orderId }, env)
+    assert.strictEqual(approve.status, 200)
+  })
+
+  it('refuses to reject or question an order that already left the held state', async () => {
+    const env = ENV()
+    const { body: placed } = await submit(env)
+    await post('/api/order/approve', { orderId: placed.orderId }, env)
+
+    const reject = await post('/api/order/reject', { orderId: placed.orderId, reason: 'too late' }, env)
+    assert.strictEqual(reject.status, 409, 'an approved order cannot be rejected into limbo')
+    const ask = await post('/api/order/request-info', { orderId: placed.orderId, message: 'too late' }, env)
+    assert.strictEqual(ask.status, 409)
   })
 })
 

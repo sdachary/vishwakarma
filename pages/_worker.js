@@ -1219,8 +1219,9 @@ export default {
           // was optional at request time and recorded at approval.
           paymentRef: values.paymentRef,
           notes: values.notes || null,
-          // consent is enforced by validateInputs above; record the proof anyway.
+          // consent + terms are enforced by validateInputs above; record the proof anyway.
           consentAt: now,
+          termsAt: now,
           // Secrets are stored separately and only for provisionable services.
           values: stripSecrets(values),
           // …and kept encrypted rather than discarded, so an approved order can
@@ -1261,7 +1262,7 @@ export default {
         const orderId = path.split('/')[3];
         const order = await env.RESOURCES.get(`order:${orderId}`, 'json');
         if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
-        return j({ orderId: order.id, status: order.status, services: order.services, quote: order.quote, createdAt: order.createdAt, approvedAt: order.approvedAt || null });
+        return j({ orderId: order.id, status: order.status, message: order.message || null, services: order.services, quote: order.quote, createdAt: order.createdAt, approvedAt: order.approvedAt || null });
       }
 
       // GET /api/orders — admin-only verification queue. Returns the operational
@@ -1272,9 +1273,9 @@ export default {
       if (method === 'GET' && path === '/api/orders') {
         if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const wanted = url.searchParams.get('status') || 'pending_approval';
-        const allowed = new Set(['pending_approval', 'approved', 'provisioning', 'handed_over', 'all']);
+        const allowed = new Set(['pending_approval', 'approved', 'provisioning', 'handed_over', 'rejected', 'needs_info', 'all']);
         if (!allowed.has(wanted)) {
-          return errorJson('VALIDATION_ERROR', 'status: pending_approval, approved, provisioning, handed_over or all', {}, 400, corsHeaders);
+          return errorJson('VALIDATION_ERROR', 'status: pending_approval, approved, provisioning, handed_over, rejected, needs_info or all', {}, 400, corsHeaders);
         }
 
         const index = (await env.RESOURCES.get('orders_index', 'json')) || [];
@@ -1307,6 +1308,7 @@ export default {
               hostname: order.values.hostname || null,
             } : null,
             costWarnings: warningsOf(order),
+            message: typeof order.message === 'string' ? order.message : null,
             createdAt: order.createdAt || null,
             approvedAt: order.approvedAt || null,
             handoverAt: order.handoverAt || null,
@@ -1328,7 +1330,10 @@ export default {
 
         const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
         if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
-        if (order.status !== 'pending_approval') {
+        // needs_info orders re-enter here: the customer supplied the missing piece
+        // out of band (usually by replying to the request email), the admin checked
+        // it, and approval proceeds exactly as if it had never been held up.
+        if (order.status !== 'pending_approval' && order.status !== 'needs_info') {
           return errorJson('BAD_REQUEST', `Order is ${order.status}, not pending_approval`, {}, 409, corsHeaders);
         }
 
@@ -1360,6 +1365,83 @@ export default {
         // Provisioning is fired by the fulfilment path, not here: an approved order
         // may be a delivered service with no VM at all. See notes in session.md.
         return j({ success: true, orderId: order.id, status: 'approved' });
+      }
+
+      // POST /api/order/reject — the money did not check out and will not: a
+      // wrong UTR with no matching payment, a fraudulent order, a duplicate the
+      // customer already replaced. Terminal. Nothing may ever build from here —
+      // fulfil refuses anything that is not approved/provisioning, so this needs
+      // no counterpart guard, only the status itself.
+      if (method === 'POST' && path === '/api/order/reject') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        if (order.status !== 'pending_approval' && order.status !== 'needs_info') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}; only a held order can be rejected`, {}, 409, corsHeaders);
+        }
+
+        const now = new Date().toISOString();
+        const reason = typeof body.reason === 'string' && body.reason.trim()
+          ? body.reason.trim().slice(0, 500)
+          : 'The payment could not be matched.';
+        await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+          ...order, status: 'rejected', message: reason, rejectedAt: now, updatedAt: now,
+        }));
+
+        if (order.contact?.email) {
+          sendEmail({
+            to: order.contact.email,
+            subject: '❌ Vaya Labs — Order could not proceed',
+            html: `<p>Hi ${(order.contact.name || '').trim()},</p>`
+              + `<p>We could not proceed with order <code>${order.id}</code>: ${reason}</p>`
+              + `<p>No money of yours was charged by us and nothing was built. Reply to this email if you think this is a mistake, or place a fresh order with the corrected details.</p>`
+              + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+          }, env).catch((e) => console.warn('Rejection email failed:', e));
+        }
+
+        return j({ success: true, orderId: order.id, status: 'rejected' });
+      }
+
+      // POST /api/order/request-info — the order is plausible but something is
+      // missing or unreadable: a blurry UTR, a mistyped project id, a hostname
+      // that is not a tunnel address. The customer sees the message in the status
+      // lookup and by email, supplies the piece out of band, and the admin
+      // approves from needs_info — no corrected re-order required.
+      if (method === 'POST' && path === '/api/order/request-info') {
+        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+        if (typeof body.message !== 'string' || !body.message.trim()) {
+          return errorJson('VALIDATION_ERROR', 'message: say what is missing so the customer can supply it', {}, 400, corsHeaders);
+        }
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        if (order.status !== 'pending_approval') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}; only a held order can be asked about`, {}, 409, corsHeaders);
+        }
+
+        const now = new Date().toISOString();
+        const message = body.message.trim().slice(0, 500);
+        await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+          ...order, status: 'needs_info', message, infoRequestedAt: now, updatedAt: now,
+        }));
+
+        if (order.contact?.email) {
+          sendEmail({
+            to: order.contact.email,
+            subject: '❓ Vaya Labs — One thing missing on your order',
+            html: `<p>Hi ${(order.contact.name || '').trim()},</p>`
+              + `<p>Your order <code>${order.id}</code> is on hold for one thing: ${message}</p>`
+              + `<p>Reply to this email with it and we will carry on — nothing is built until then, and your place in the queue is kept.</p>`
+              + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+          }, env).catch((e) => console.warn('Info-request email failed:', e));
+        }
+
+        return j({ success: true, orderId: order.id, status: 'needs_info' });
       }
 
       // POST /api/order/fulfil — the human trigger that actually builds the thing.

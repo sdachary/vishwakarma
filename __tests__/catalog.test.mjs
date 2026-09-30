@@ -26,6 +26,7 @@ const VALID = {
   paymentRef: 'UTR123456789',
   contactPref: 'auto',
   consent: true,
+  terms: true,
   project: 'asha-n8n-prod',
   zone: 'us-central1-a',
   machine: 'e2-micro',

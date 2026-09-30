@@ -36,6 +36,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .approved{background:#eff6ff;color:#1d4ed8}
 .provisioning{background:#fdf4ff;color:#86198f}
 .handed_over{background:var(--green-bg);color:var(--green)}
+.rejected{background:var(--red-bg);color:var(--red)}
+.needs_info{background:var(--amber-bg);color:var(--amber)}
 </style>
 </head>
 <body>
@@ -51,9 +53,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
   <main id="app" hidden>
     <div class="tabs" role="tablist" aria-label="Order status">
       <button type="button" role="tab" data-status="pending_approval" aria-selected="true">Needs verification</button>
+      <button type="button" role="tab" data-status="needs_info" aria-selected="false">Waiting on customer</button>
       <button type="button" role="tab" data-status="approved" aria-selected="false">Approved</button>
       <button type="button" role="tab" data-status="provisioning" aria-selected="false">Provisioning</button>
       <button type="button" role="tab" data-status="handed_over" aria-selected="false">Handed over</button>
+      <button type="button" role="tab" data-status="rejected" aria-selected="false">Rejected</button>
       <button type="button" role="tab" data-status="all" aria-selected="false">All</button>
     </div>
     <div id="notice" aria-live="polite"></div>
@@ -96,6 +100,10 @@ function orderCard(order) {
     card.append(el('div', { class: 'ok', text: `Provisioned: ${order.provisioned.instance || ''} · ${order.provisioned.hostname || ''}`.trim() }));
   }
 
+  if (order.message) {
+    card.append(el('div', { class: 'warn', text: `Note on this order: ${order.message}` }));
+  }
+
   if (order.status === 'pending_approval') {
     approveBtn.addEventListener('click', async () => {
       const ref = verifiedRef.value.trim();
@@ -115,6 +123,41 @@ function orderCard(order) {
       el('div', { class: 'row' }, [el('label', { class: 'k', text: 'Verified reference' }), verifiedRef]),
       el('div', { class: 'row' }, [approveBtn]),
     );
+
+    // Rejection is terminal and asking is not: both write the reason onto the
+    // order where the customer can read it in the status lookup, and both mail
+    // it. prompt() is deliberate here — this is a one-operator console, and a
+    // reason typed into a blocking dialog cannot be submitted empty by accident.
+    const rejectBtn = el('button', { class: 'secondary', text: 'Reject order' });
+    rejectBtn.addEventListener('click', async () => {
+      const reason = prompt(`Reject ${order.id}? Say why — the customer reads this.`, 'The payment could not be matched.');
+      if (reason === null) return;
+      if (!confirm(`Reject ${order.id} permanently? Nothing will ever build from it.`)) return;
+      rejectBtn.disabled = true;
+      try {
+        await api('/api/order/reject', { orderId: order.id, reason });
+        notice($('#notice'), 'ok', `${order.id} rejected.`);
+        await load({ clearNotice: false });
+      } catch (e) {
+        notice($('#notice'), 'error', e.message);
+        rejectBtn.disabled = false;
+      }
+    });
+    const askBtn = el('button', { class: 'secondary', text: 'Ask customer for info' });
+    askBtn.addEventListener('click', async () => {
+      const message = prompt(`What is missing on ${order.id}? The customer reads this in the status lookup and by email.`, 'Your UTR is unreadable — reply with the 12-digit reference.');
+      if (message === null || !message.trim()) return;
+      askBtn.disabled = true;
+      try {
+        await api('/api/order/request-info', { orderId: order.id, message });
+        notice($('#notice'), 'ok', `${order.id} is waiting on the customer. Approve it once they reply.`);
+        await load({ clearNotice: false });
+      } catch (e) {
+        notice($('#notice'), 'error', e.message);
+        askBtn.disabled = false;
+      }
+    });
+    card.append(el('div', { class: 'row' }, [askBtn, rejectBtn]));
   }
 
   if (order.status === 'approved' || order.status === 'provisioning') {

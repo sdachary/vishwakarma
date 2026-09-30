@@ -58,6 +58,7 @@ const VALUES = {
   contactPref: 'auto',
   paymentRef: 'UTR123456789',
   consent: true,
+  terms: true,
 }
 
 const post = (path, body, env, admin = true) =>

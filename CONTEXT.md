@@ -83,6 +83,8 @@ Provisioning portal for managing cloud deployment credentials, OCI keys, SSH key
 
 Significant decisions and changes from past sessions:
 
+- 2026-09-30: **Q-1B/Q-4A/Q-5A batch (uncommitted)** — deleted `vayalabs/automation-setup/`, repointed its links/sitemap/llms to `/work/#vishwakarma`; added separate T&C acceptance tick (server-enforced, recorded as `termsAt`); added `rejected` + `needs_info` order states with admin routes, customer-visible messages, and status-lookup visibility; approval resumes from `needs_info`. Full suite: **137/137**.
+
 - 2026-09-29: **Admin verification UI and guided option controls** — added sanitized `/api/orders`, Better-Auth-gated `/admin-orders.html`, radio/checkbox/option-detail support, server-requoted totals with provider warnings, and code-commented pending paid-machine prices. Still requires commit/push and live verification.
 
 - 2026-09-29: **n8n paid-option hardening** — approval reconciliation now uses stored selected values, fulfilment tests assert the paid machine/zone and computed memory ceiling, and bootstrap derives `MemoryMax` from RAM with a 768M fallback. Full suite: **130/130**. Still requires commit/push and live GCP/mail verification.
