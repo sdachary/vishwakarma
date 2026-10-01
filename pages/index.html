@@ -491,85 +491,6 @@ resource "aws_db_instance" "default" {
   </div>
 </div>
 
-<!-- SINGLE-STEP PROVISION MODAL -->
-<div class="modal-overlay" id="provisionModal" onclick="closeProvisionModal()">
-  <div class="modal" onclick="event.stopPropagation()" style="width:560px; max-height:90vh; overflow-y:auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; position:sticky; top:0; background:var(--surface); z-index:5; padding-bottom:12px; border-bottom:1px solid var(--border);">
-      <div>
-        <h2 style="font-size:18px; font-weight:600;">Provision New Client</h2>
-        <div style="font-size:11px; color:var(--ink4); margin-top:2px;">Enter all details to initialize core infrastructure</div>
-      </div>
-      <button class="cred-btn" onclick="closeProvisionModal()" style="padding:6px 10px; font-size:14px;">Close</button>
-    </div>
-    
-    <div class="modal-body">
-      <!-- Section: Identity -->
-      <div style="margin-bottom:24px;">
-        <h3 style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
-          <span style="width:16px; height:16px; border-radius:4px; background:var(--cyan-lo); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:9px;">1</span>
-          Client Identity
-        </h3>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-          <div class="form-group">
-            <label class="form-label">Company Name</label>
-            <input type="text" id="companyName" class="form-input" placeholder="e.g. Acme Corp">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Client Email</label>
-            <input type="email" id="email" class="form-input" placeholder="client@example.com">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">OCI Region</label>
-          <select id="region" class="form-select">
-            <option value="ap-hyderabad-1">ap-hyderabad-1</option>
-            <option value="ap-mumbai-1">ap-mumbai-1</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Section: OCI Configuration -->
-      <div style="margin-bottom:24px; padding-top:16px; border-top:1px solid var(--border);">
-        <h3 style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
-          <span style="width:16px; height:16px; border-radius:4px; background:var(--cyan-lo); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:9px;">2</span>
-          OCI Configuration
-        </h3>
-        <div class="form-group">
-          <label class="form-label">Tenancy OCID</label>
-          <input type="text" id="ociTenancyOcid" class="form-input" placeholder="ocid1.tenancy...">
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-          <div class="form-group">
-            <label class="form-label">User OCID</label>
-            <input type="text" id="ociUserOcid" class="form-input" placeholder="ocid1.user...">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Fingerprint</label>
-            <input type="text" id="ociFingerprint" class="form-input" placeholder="aa:bb:cc...">
-          </div>
-        </div>
-      </div>
-
-      <!-- Section: Security -->
-      <div style="margin-bottom:24px; padding-top:16px; border-top:1px solid var(--border);">
-        <h3 style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
-          <span style="width:16px; height:16px; border-radius:4px; background:var(--cyan-lo); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:9px;">3</span>
-          Security Infrastructure
-        </h3>
-        <div class="form-group">
-          <label class="form-label">OCI Private Key (PEM)</label>
-          <textarea id="ociPrivateKey" class="form-textarea" style="height:100px;" placeholder="-----BEGIN PRIVATE KEY-----..."></textarea>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:12px; margin-top:12px; position:sticky; bottom:-20px; background:var(--surface); padding:16px 0; border-top:1px solid var(--border);">
-        <button class="btn btn-outline" style="flex:1" onclick="closeProvisionModal()">Cancel</button>
-        <button class="btn btn-green" style="flex:2" id="submitBtn" onclick="submitProvision()">Finish & Provision Core →</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- CLIENT DETAILS DRAWER -->
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()">
   <div class="drawer" onclick="event.stopPropagation()">
@@ -666,7 +587,7 @@ const paletteItems = [
   { label: 'SSH Setup', view: 'ssh', icon: 'S', shortcut: '2' },
   { label: 'Test Connection', view: 'test', icon: 'T', shortcut: '3' },
   { label: 'Terraform Review', view: 'terraform', icon: 'R', shortcut: '4' },
-  { label: 'New Provision', action: 'provision', icon: '+' },
+  { label: 'Order approvals', action: 'orders', icon: '✓' },
   { label: 'Guide', action: 'guide', icon: '?' },
   { label: 'Toggle Theme', action: 'theme', icon: 'M' }
 ];
@@ -689,7 +610,7 @@ function execPalette(idx) {
   if (!item) return;
   closePalette();
   if (item.view) switchView(item.view);
-  else if (item.action === 'provision') openProvisionModal();
+  else if (item.action === 'orders') location.href = '/admin-orders';
   else if (item.action === 'guide') openGuideModal();
   else if (item.action === 'theme') toggleTheme();
 }
@@ -720,7 +641,7 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if ((e.metaKey || e.ctrlKey) && k === 'k') { e.preventDefault(); openPalette(); return; }
   if (k === '?' && e.shiftKey) { e.preventDefault(); openGuideModal(); return; }
-  if (k === 'n') { e.preventDefault(); openProvisionModal(); return; }
+  if (k === 'n') { e.preventDefault(); location.href = '/admin-orders'; return; }
   if (k === '1') { e.preventDefault(); switchView('infra'); return; }
   if (k === '2') { e.preventDefault(); switchView('ssh'); return; }
   if (k === '3') { e.preventDefault(); switchView('test'); return; }
@@ -740,7 +661,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const modals = document.querySelectorAll('.modal-overlay.open, .drawer-overlay.open');
     modals.forEach(m => {
-      const closeBtn = m.querySelector('[onclick*="closeGuideModal"], [onclick*="closeProvisionModal"], [onclick*="closeDrawer"]');
+      const closeBtn = m.querySelector('[onclick*="closeGuideModal"], [onclick*="closeDrawer"]');
       if (closeBtn) closeBtn.click(); else m.classList.remove('open');
     });
     const widget = document.querySelector('.agi-widget.open');
@@ -819,9 +740,7 @@ function renderTable() {
       <td style="font-size:12px;">${health}</td>
       <td style="font-family:var(--mono);font-size:12px;color:var(--ink3)">${c.vmPublicIp || '—'}</td>
       <td style="font-size:12px;color:var(--ink4)">${new Date(c.createdAt).toLocaleDateString()}</td>
-      <td style="text-align:right">
-        <button class="cred-btn" onclick="event.stopPropagation(); confirmDestroy('${c.id}')" aria-label="Destroy infrastructure">Delete</button>
-      </td>
+      <td style="text-align:right"></td>
     </tr>
   `}).join('');
   document.getElementById('tableCount').textContent = filtered.length + ' of ' + clients.length + ' nodes';
@@ -912,7 +831,6 @@ function renderDrawerContent(c) {
     </div>
 
     <div style="margin-top:40px; border-top:1px solid var(--border); padding-top:20px;">
-        <button class="btn btn-red" style="width:100%" onclick="confirmDestroy('${c.id}')">Destroy Infrastructure</button>
         <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="confirmDeleteRecord('${c.id}')">Remove Record (KV)</button>
     </div>
     `;
@@ -971,136 +889,16 @@ function getMascotMessage(status) {
 }
 
 function closeDrawer() { document.getElementById('drawerOverlay').classList.remove('open'); }
-function openProvisionModal() { document.getElementById('provisionModal').classList.add('open'); }
-function closeProvisionModal() { document.getElementById('provisionModal').classList.remove('open'); clearAllErrors(); }
 
 // Clear field errors on input
 document.addEventListener('input', (e) => {
   if (e.target.classList.contains('form-input')) clearFieldError(e.target);
 });
 
-function validateField(input, message) {
-  input.classList.add('error');
-  let errEl = input.parentElement.querySelector('.form-error');
-  if (!errEl) {
-    errEl = document.createElement('div');
-    errEl.className = 'form-error';
-    input.parentElement.appendChild(errEl);
-  }
-  errEl.textContent = message;
-  errEl.style.display = 'block';
-  return false;
-}
-
 function clearFieldError(input) {
   input.classList.remove('error');
   const errEl = input.parentElement.querySelector('.form-error');
   if (errEl) errEl.style.display = 'none';
-}
-
-function clearAllErrors() {
-  document.querySelectorAll('.form-input.error').forEach(el => clearFieldError(el));
-}
-
-// ── PROVISION POLLING ──
-let provisionPollTimers = {};
-function pollProvisionStatus(name) {
-  let attempts = 0;
-  const maxAttempts = 60;
-  const clientName = name || 'new client';
-  showNotif(` Provisioning ${clientName}...`);
-  function poll() {
-    fetch(`${WORKER}/api/clients`).then(r => r.json()).then(d => {
-      clients = d.clients || [];
-      renderStats();
-      renderTable();
-      const match = clients.find(c => c.companyName === name || c.email === name);
-      if (match && (match.status === 'deployed' || match.status === 'failed')) {
-        showNotif(match.status === 'deployed' ? `OK  ${clientName} deployed!` : `Error:  ${clientName} failed`, match.status === 'failed');
-        if (provisionPollTimers[name]) { clearInterval(provisionPollTimers[name]); delete provisionPollTimers[name]; }
-        return;
-      }
-      if (++attempts >= maxAttempts) {
-        showNotif('Provision status unknown — check dashboard', true);
-        if (provisionPollTimers[name]) { clearInterval(provisionPollTimers[name]); delete provisionPollTimers[name]; }
-      }
-    }).catch(() => {
-      if (++attempts >= maxAttempts && provisionPollTimers[name]) {
-        clearInterval(provisionPollTimers[name]);
-        delete provisionPollTimers[name];
-      }
-    });
-  }
-  provisionPollTimers[name] = setInterval(poll, 5000);
-  poll();
-}
-
-async function submitProvision() {
-  clearAllErrors();
-  
-  const companyName = document.getElementById('companyName');
-  const email = document.getElementById('email');
-  const region = document.getElementById('region');
-  const ociPrivateKey = document.getElementById('ociPrivateKey');
-  const ociTenancyOcid = document.getElementById('ociTenancyOcid');
-  const ociUserOcid = document.getElementById('ociUserOcid');
-  const ociFingerprint = document.getElementById('ociFingerprint');
-
-  let valid = true;
-  if (!companyName.value.trim()) { valid = validateField(companyName, 'Company name is required'); }
-  if (!email.value.trim()) { valid = validateField(email, 'Email is required'); }
-  else if (!email.value.includes('@')) { valid = validateField(email, 'Enter a valid email address'); }
-  if (!ociTenancyOcid.value.trim()) { valid = validateField(ociTenancyOcid, 'Tenancy OCID is required'); }
-  if (!ociUserOcid.value.trim()) { valid = validateField(ociUserOcid, 'User OCID is required'); }
-  if (!ociFingerprint.value.trim()) { valid = validateField(ociFingerprint, 'Fingerprint is required'); }
-  if (!ociPrivateKey.value.trim()) { valid = validateField(ociPrivateKey, 'Private key is required'); }
-
-  if (!valid) {
-    const firstErr = document.querySelector('.form-input.error');
-    if (firstErr) firstErr.focus();
-    return;
-  }
-
-  const btn = document.getElementById('submitBtn');
-  btn.disabled = true;
-  btn.textContent = 'Working...';
-  
-  const payload = {
-    companyName: companyName.value,
-    email: email.value,
-    region: region.value,
-    ociPrivateKey: ociPrivateKey.value,
-    ociTenancyOcid: ociTenancyOcid.value,
-    ociUserOcid: ociUserOcid.value,
-    ociFingerprint: ociFingerprint.value
-  };
-
-  try {
-    const res = await fetch(`${WORKER}/api/provision`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if(res.ok) {
-      showNotif('Provisioning started!');
-      closeProvisionModal();
-      loadClients();
-      pollProvisionStatus(payload.companyName || payload.email);
-    } else {
-      const d = await res.json();
-      showNotif(d.error || 'Failed', true);
-    }
-  } catch(e) { showNotif('Error', true); }
-  btn.disabled = false;
-  btn.textContent = 'Provision →';
-}
-
-function confirmDestroy(id) {
-    if(confirm('Are you sure you want to destroy this infrastructure?')) {
-        fetch(`${WORKER}/api/clients/${id}/destroy`, { method: 'POST' })
-            .then(() => { showNotif('Destroy initiated'); loadClients(); closeDrawer(); })
-            .catch(() => showNotif('Error', true));
-    }
 }
 
 function confirmDeleteRecord(id) {

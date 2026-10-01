@@ -93,16 +93,69 @@ if (!orders.length) {
 const orderSelect = $('#chg-order');
 for (const o of orders) {
   const state = o.status.replaceAll('_', ' ');
-  box.append(el('article', { class: 'lp-card' }, [
+  const resources = Array.isArray(o.provisioned) ? o.provisioned : (o.provisioned ? [o.provisioned] : []);
+  const cardKids = [
     el('h3', { text: `${o.services.join(', ')} — ${state}` }),
     el('p', { text: `${o.id} · ${money(o.quote?.oneTime, o.quote?.currency)} agreed` }),
     o.message ? el('p', { text: `Note: ${o.message}` }) : null,
-    o.provisioned?.hostname ? el('p', {}, [
-      document.createTextNode('Live at '),
-      el('a', { href: o.provisioned.healthUrl || `https://${o.provisioned.hostname}`, text: o.provisioned.hostname }),
-    ]) : null,
-  ]));
+  ];
+  for (const r of resources) {
+    if (!r.hostname && !r.instance) continue;
+    cardKids.push(el('p', {}, [
+      document.createTextNode(`${r.service ? r.service + ': ' : ''}${r.live === false ? 'decommissioned' : 'live at '}`),
+      (r.live !== false && r.hostname) ? el('a', { href: r.healthUrl || `https://${r.hostname}`, text: r.hostname, style: 'text-decoration:underline;text-underline-offset:2px' }) : null,
+    ]));
+  }
+  // Removal is per service, never "delete everything": each live resource gets
+  // its own form, its own fresh key, and its own confirm. The key is pasted
+  // here, used once, and never stored anywhere.
+  if (o.status === 'handed_over') {
+    for (const r of resources.filter((x) => x.live !== false && x.instance)) {
+      const key = `${o.id}:${r.service || ''}:${r.instance}`;
+      const emailInput = el('input', {
+        type: 'text', placeholder: 'Service-account email', 'aria-label': `Service-account email for ${r.service || 'service'}`,
+        style: 'width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin-top:8px',
+      });
+      const keyInput = el('input', {
+        type: 'password', placeholder: 'Fresh private-key block', autocomplete: 'off',
+        'aria-label': `Fresh private key for ${r.service || 'service'}`,
+        style: 'width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin-top:8px',
+      });
+      const delBtn = el('button', { class: 'btn btn-primary', type: 'button', text: `Decommission ${r.service || 'service'}` });
+      delBtn.addEventListener('click', async () => {
+        if (!emailInput.value.trim() || !keyInput.value) {
+          noticeBox('error', 'Paste the service-account email and a fresh private-key block first.');
+          return;
+        }
+        if (!confirm(`Delete ${r.service || 'this service'} (${r.instance})? The boot disk goes with it. This cannot be undone — your backup repo and encryption key are the only way back.`)) return;
+        delBtn.disabled = true;
+        try {
+          await api('/api/order/decommission', {
+            orderId: o.id, ...(r.service ? { service: r.service } : {}),
+            saEmail: emailInput.value.trim(), saKey: keyInput.value,
+          });
+          location.reload();
+        } catch (err) {
+          noticeBox('error', err.message);
+          delBtn.disabled = false;
+        }
+      });
+      cardKids.push(el('div', { style: 'margin-top:10px;border-top:1px solid var(--border);padding-top:10px' }, [
+        el('p', { class: 'sub', text: `Remove ${r.service || 'this service'} (${r.instance}). Needs a fresh key — we hold none of yours.` }),
+        emailInput, keyInput,
+        el('div', { style: 'margin-top:10px' }, [delBtn]),
+      ]));
+    }
+  }
+  box.append(el('article', { class: 'lp-card', id: `order-${o.id}` }, cardKids));
   orderSelect.append(el('option', { value: o.id, text: `${o.id} (${state})` }));
+}
+
+function noticeBox(kind, text) {
+  const n = $('#notice');
+  n.textContent = '';
+  n.append(el('div', { class: kind, text }));
+  n.scrollIntoView({ block: 'center' });
 }
 
 $('#change-form').addEventListener('submit', async (e) => {

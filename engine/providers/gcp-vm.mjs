@@ -31,13 +31,30 @@ const b64url = (input) => {
  * the armored PEM that the GCP console hands them — and, if they copied it out of
  * the JSON key file, with its newlines still escaped as \n. Both are handled here
  * so no caller has to know the difference, and a bare base64 key still works.
+ *
+ * Fails fast with a readable error instead of a crypto.subtle TypeError three
+ * awaits deep: the legacy workflow validated header + minimum length for the
+ * same reason — a corrupted paste should read as "bad key", not "Google is down".
  */
 function pemToDer(key) {
-  const body = String(key)
+  const text = String(key || '');
+  if (!/-----BEGIN [A-Z ]+-----/.test(text) || !/-----END [A-Z ]+-----/.test(text)) {
+    throw new Error('service-account key: not a PEM block — paste the full private_key including both marker lines');
+  }
+  const body = text
     .replace(/\\n/g, '\n')
     .replace(/-----[A-Z ]+-----/g, '')
     .replace(/\s+/g, '');
-  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+  if (body.length < 100) {
+    throw new Error('service-account key: PEM body too short — likely truncated on copy');
+  }
+  let bytes;
+  try {
+    bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+  } catch {
+    throw new Error('service-account key: not valid base64 — re-copy from the JSON key file');
+  }
+  return bytes;
 }
 
 async function accessToken(sa) {
@@ -135,6 +152,47 @@ export async function createInstance(sa, provision, spec) {
   return gcp(sa, 'POST',
     `/projects/${spec.project}/zones/${spec.zone}/instances`,
     buildInstanceBody(provision, spec));
+}
+
+/**
+ * Delete the instance. Idempotent: a machine that is already gone is the
+ * desired end state, not an error — a retry after a crash between the GCP
+ * call and the KV write must converge, not 502.
+ *
+ * The boot disk carries autoDelete: true (see buildInstanceBody), so it goes
+ * with the instance; the ephemeral external IP is released on delete. Tunnel
+ * services never got a firewall rule, so there is nothing else to remove —
+ * deleteFirewall covers the day a firewall-mode service ships.
+ */
+export async function deleteInstance(sa, project, zone, name) {
+  try {
+    await gcp(sa, 'DELETE', `/projects/${project}/zones/${zone}/instances/${name}`);
+    return { deleted: true, alreadyGone: false };
+  } catch (e) {
+    if (String(e).includes('404') || String(e).includes('not found')) {
+      return { deleted: false, alreadyGone: true };
+    }
+    throw e;
+  }
+}
+
+/**
+ * Best-effort removal of the ingress rule. Only meaningful for firewall-mode
+ * services; tunnel mode never creates one and must not touch the project's
+ * rules. A missing rule is success — something else already cleaned up.
+ */
+export async function deleteFirewall(sa, project, provision) {
+  if (provision.ingress?.mode === 'tunnel') return { deleted: false, skipped: true };
+  const name = `allow-${provision.network_tags[0]}`;
+  try {
+    await gcp(sa, 'DELETE', `/projects/${project}/global/firewalls/${name}`);
+    return { deleted: true };
+  } catch (e) {
+    if (String(e).includes('404') || String(e).includes('not found')) {
+      return { deleted: false, alreadyGone: true };
+    }
+    throw e;
+  }
 }
 
 export async function getInstance(sa, project, zone, name) {

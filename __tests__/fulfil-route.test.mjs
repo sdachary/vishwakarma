@@ -156,18 +156,19 @@ describe('POST /api/order/fulfil', () => {
 
     assert.strictEqual(res.status, 200)
     assert.strictEqual(body.status, 'handed_over')
-    assert.strictEqual(body.provisioned.hostname, 'n8n.asha.dev')
-    assert.strictEqual(body.provisioned.project, 'proj-asha-automation')
+    assert.strictEqual(body.provisioned[0].hostname, 'n8n.asha.dev')
+    assert.strictEqual(body.provisioned[0].project, 'proj-asha-automation')
     assert.strictEqual(createsInstance().length, 1, 'exactly one instance is created')
     assert.strictEqual(record().secretsEnc, null, 'secrets are wiped once the build succeeds')
 
     // The handover email is the account invitation: no magic link is ever
     // minted (retired pattern — clients sign in), just a pointer to register
     // with the order email and open the portal.
-    const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your n8n is live'))
+    const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your services are live'))
     assert.ok(handoverMail, 'a handover email goes out')
     assert.ok(String(handoverMail.body).includes('/portal'), 'it points at the customer portal')
     assert.ok(String(handoverMail.body).includes('/register'), 'it says to register with the order email')
+    assert.ok(String(handoverMail.body).includes('n8n-selfhosted'), 'it names the live service')
     assert.ok(!net.some((c) => c.href.includes('magic')), 'no magic link is minted anywhere')
   })
 
@@ -278,7 +279,8 @@ describe('POST /api/order/fulfil', () => {
 
     assert.strictEqual(res.status, 202)
     assert.strictEqual(body.status, 'provisioning')
-    assert.strictEqual(body.health.state, 'installing')
+    assert.deepStrictEqual(body.resources.map((r) => r.service), ['n8n-selfhosted'], 'the partial record names its service')
+    assert.ok(body.message.includes('n8n-selfhosted'), 'the message names what is still installing')
     assert.strictEqual(record().secretsEnc !== null, true, 'secrets are kept — the install still needs them')
     assert.strictEqual(createsInstance().length, 1)
   })
@@ -297,7 +299,7 @@ describe('POST /api/order/fulfil', () => {
     const body = await res.json()
 
     assert.strictEqual(body.status, 'handed_over')
-    assert.strictEqual(body.provisioned.created, false, 'the existing instance is reused')
+    assert.strictEqual(body.provisioned[0].created, false, 'the existing instance is reused')
     assert.strictEqual(createsInstance().length, 0, 'no second create on resume')
   })
 })

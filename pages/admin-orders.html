@@ -27,7 +27,7 @@ a{color:var(--teal-ink)}
 .error{background:var(--red-bg);border:1px solid #fecaca;color:var(--red);border-radius:8px;padding:10px 12px;margin:10px 0}
 .ok{background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green);border-radius:8px;padding:10px 12px;margin:10px 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
-input[type=text]{width:min(360px,100%);padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit}
+input[type=text],input[type=password],select{width:min(360px,100%);padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
 button.action{background:var(--teal-ink);color:#fff;border:0;border-radius:8px;padding:11px 16px;cursor:pointer}
 button.secondary{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 14px;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
@@ -38,6 +38,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .handed_over{background:var(--green-bg);color:var(--green)}
 .rejected{background:var(--red-bg);color:var(--red)}
 .needs_info{background:var(--amber-bg);color:var(--amber)}
+.decommissioned{background:var(--bg2);color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -57,6 +58,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <button type="button" role="tab" data-status="approved" aria-selected="false">Approved</button>
       <button type="button" role="tab" data-status="provisioning" aria-selected="false">Provisioning</button>
       <button type="button" role="tab" data-status="handed_over" aria-selected="false">Handed over</button>
+      <button type="button" role="tab" data-status="decommissioned" aria-selected="false">Decommissioned</button>
       <button type="button" role="tab" data-status="rejected" aria-selected="false">Rejected</button>
       <button type="button" role="tab" data-status="changes" aria-selected="false">Change requests</button>
       <button type="button" role="tab" data-status="all" aria-selected="false">All</button>
@@ -97,8 +99,17 @@ function orderCard(order) {
     ]));
   }
   if (order.lastError) card.append(el('div', { class: 'error', text: `Last error: ${order.lastError}` }));
-  if (order.provisioned) {
-    card.append(el('div', { class: 'ok', text: `Provisioned: ${order.provisioned.instance || ''} · ${order.provisioned.hostname || ''}`.trim() }));
+  const liveResources = (Array.isArray(order.provisioned) ? order.provisioned : (order.provisioned ? [order.provisioned] : [])).filter((r) => r.live !== false && r.instance);
+  if (liveResources.length) {
+    card.append(el('div', { class: 'ok' }, [
+      el('strong', { text: 'Live resources: ' }),
+      ...liveResources.map((r, i) => el('div', {
+        class: 'mono',
+        text: `${r.service || '?'} · ${r.instance || ''} · ${r.hostname || ''}`.trim(),
+      })),
+    ]));
+  } else if (order.provisioned && (Array.isArray(order.provisioned) ? order.provisioned.length : true)) {
+    card.append(el('div', { class: 'ok', text: 'No live resources — all decommissioned.' }));
   }
 
   if (order.message) {
@@ -167,8 +178,10 @@ function orderCard(order) {
       provisionBtn.disabled = true;
       try {
         const result = await api('/api/order/fulfil', { orderId: order.id });
+        const provList = Array.isArray(result.provisioned) ? result.provisioned : (result.provisioned ? [result.provisioned] : []);
+        const liveHosts = provList.map((r) => r.hostname).filter(Boolean);
         notice($('#notice'), 'ok', result.status === 'handed_over'
-          ? `${order.id} is live at ${result.provisioned?.hostname || 'the customer hostname'}.`
+          ? `${order.id} is live at ${liveHosts.join(', ') || 'the customer hostname(s)'}.`
           : `${order.id}: cloud-init is still installing. Re-run provisioning if it does not finish.`);
         await load({ clearNotice: false });
       } catch (e) {
@@ -177,6 +190,43 @@ function orderCard(order) {
       }
     });
     card.append(el('div', { class: 'row' }, [provisionBtn]));
+  }
+
+  // Admin-triggered delete: same route the customer uses, same fresh key —
+  // the customer sends it out of band and the admin pastes it here. It is
+  // never stored; it lives in this form until the request completes.
+  if (order.status === 'handed_over' && liveResources.length) {
+    const decomService = el('select', { 'aria-label': 'Service to decommission' },
+      liveResources.map((r) => el('option', { value: r.service || '', text: `${r.service || '?'} · ${r.instance || ''}` })));
+    const decomEmail = el('input', { type: 'text', placeholder: 'Service-account email', 'aria-label': 'Service-account email' });
+    const decomKey = el('input', { type: 'password', placeholder: 'Fresh private-key block', 'aria-label': 'Fresh private-key block', autocomplete: 'off' });
+    const decomBtn = el('button', { class: 'secondary', text: 'Decommission' });
+    decomBtn.addEventListener('click', async () => {
+      const service = liveResources.length > 1 ? decomService.value : (liveResources[0].service || '');
+      if (!decomEmail.value.trim() || !decomKey.value) {
+        notice($('#notice'), 'error', 'Paste the service-account email and a fresh private-key block first.');
+        return;
+      }
+      if (!confirm(`Delete ${service || 'the machine'} on ${order.id}? The boot disk goes with it. This cannot be undone — backups and the encryption key are the only way back.`)) return;
+      decomBtn.disabled = true;
+      try {
+        const result = await api('/api/order/decommission', {
+          orderId: order.id, ...(service ? { service } : {}),
+          saEmail: decomEmail.value.trim(), saKey: decomKey.value,
+        });
+        decomKey.value = '';
+        notice($('#notice'), 'ok', `${result.service || 'Service'} on ${order.id} deleted${result.status === 'decommissioned' ? '; order closed.' : '; other services still live.'}`);
+        await load({ clearNotice: false });
+      } catch (e) {
+        notice($('#notice'), 'error', e.message);
+        decomBtn.disabled = false;
+      }
+    });
+    card.append(
+      el('div', { class: 'row' }, [el('label', { class: 'k', text: 'Decommission (delete the VM)' })]),
+      ...(liveResources.length > 1 ? [el('div', { class: 'row' }, [decomService])] : []),
+      el('div', { class: 'row' }, [decomEmail, decomKey, decomBtn]),
+    );
   }
 
   refreshBtn.addEventListener('click', load);

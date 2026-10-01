@@ -3,13 +3,12 @@
 // services/vishwakarma/worker/index.js
 // Cloud Provisioning Worker
 //
-// SYSTEM: OCI Client Provisioning
-//   /api/clients/*     → client CRUD, status, logs
-//   /api/provision     → trigger GitHub Actions → Terraform → OCI VM
-//   /api/clients/:id/complete  → callback from GitHub Actions
+// SYSTEM: order-driven provisioning (OCI dispatch retired 2026-10-01 —
+//   key-in-CI-payload contradicted the in-worker credential policy, and zero
+//   legacy clients remained; see session log)
+//   /api/clients/*     → client reads (legacy records), status, logs
 //
 // KV namespaces: RESOURCES (provisioning)
-// Secrets:       GITHUB_PAT, RESEND_API_KEY
 //
 //   /api/catalog      → the service catalogue (public, read-only)
 //   /api/quote        → price a cart (public, read-only, no side effects)
@@ -69,23 +68,6 @@ async function decryptValue(encoded, env) {
   combined.set(tag, ciphertext.length);
   const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, combined);
   return new TextDecoder().decode(decrypted);
-}
-
-async function encryptOciClient(clientData, env) {
-  if (clientData.ociPrivateKeyB64) {
-    clientData.ociPrivateKeyEnc = await encryptValue(clientData.ociPrivateKeyB64, env);
-    delete clientData.ociPrivateKeyB64;
-    delete clientData.ociPrivateKey;
-  }
-  return clientData;
-}
-
-async function decryptOciClient(clientData, env) {
-  if (clientData.ociPrivateKeyEnc) {
-    clientData.ociPrivateKeyB64 = await decryptValue(clientData.ociPrivateKeyEnc, env) || '';
-    delete clientData.ociPrivateKeyEnc;
-  }
-  return clientData;
 }
 
 // Decrypt the client-facing credential fields (adminPassword, piholePassword,
@@ -238,22 +220,9 @@ async function verifyCfAccessJwt(jwt, env) {
   } catch { return false; }
 }
 
-// Optional enforcement on write-side callbacks (PATCH /logs, POST /complete)
-// from the GitHub Actions provisioning workflow. When WORKFLOW_CALLBACK_TOKEN
-// is configured, callbacks must present `Authorization: Bearer <token>`;
-// when unset the pipeline runs unchanged (staged rollout — provision the
-// worker secret and the repo secret together, then the enforcement flips on).
-function callbackAuthed(req, env) {
-  const cbToken = env.WORKFLOW_CALLBACK_TOKEN;
-  if (!cbToken) return true;
-  const auth = req.headers.get('Authorization') || '';
-  return safeEqual(auth.replace(/^Bearer\s+/i, ''), cbToken);
-}
-
 const RATE_LIMIT_WINDOW = 60;
 const RATE_LIMIT_MAX = {
-  '/api/recovery': 5,
-  '/api/provision': 10
+  '/api/recovery': 5
 };
 
 async function checkRateLimit(env, path, identifier, j, corsHeaders) {
@@ -331,26 +300,6 @@ function validateProvisionRequest(body) {
   if (!body.email.includes('@')) return { valid: false, error: 'Invalid email' };
   if (services.length === 0) return { valid: false, error: 'No services selected' };
   return { valid: true };
-}
-
-async function triggerGitHubAction(eventType, payload, env) {
-  const res = await fetch(
-    `https://api.github.com/repos/${env.GITHUB_OWNER || 'sdachary'}/${env.GITHUB_REPO || 'vishwakarma'}/dispatches`,
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${env.GITHUB_PAT}`,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'vishwakarma-worker/1.0',
-      },
-      body: JSON.stringify({ event_type: eventType, client_payload: payload }),
-    }
-  );
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`GitHub dispatch failed: ${res.status} — ${err}`);
-  }
 }
 
 async function sendEmail(options, env) {
@@ -837,7 +786,7 @@ import { MANIFESTS } from '../engine/manifests.generated.mjs';
 import { OFFERS } from '../engine/offers.generated.mjs';
 import { quote, termsSnapshot, reconcile, validateInputs, healthCheck, orderForm } from '../engine/catalog.mjs';
 import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
-import { ensureFirewall, ensureInstance, externalIp, probeUrl } from '../engine/providers/gcp-vm.mjs';
+import { ensureFirewall, ensureInstance, externalIp, probeUrl, deleteInstance, deleteFirewall } from '../engine/providers/gcp-vm.mjs';
 
 // Values the customer supplied for inputs the manifest marks `secret`. These are
 // credentials (an SSH key, a GitHub PAT) and are held apart from the order record
@@ -1278,15 +1227,25 @@ export default {
       // strip them at a new call site.
       const summarizeOrder = (order) => {
         const warningsOf = (o) => (Array.isArray(o.costWarnings) ? o.costWarnings.filter((w) => typeof w === 'string') : []);
-        const provisioned = order.provisioned ? {
-          project: order.provisioned.project || null,
-          zone: order.provisioned.zone || null,
-          instance: order.provisioned.instance || null,
-          externalIp: order.provisioned.externalIp || null,
-          hostname: order.provisioned.hostname || null,
-          ingress: order.provisioned.ingress || null,
-          healthUrl: order.provisioned.healthUrl || null,
-        } : null;
+        // Resources, not a resource: one record per provisioned service, so a
+        // later amendment can remove one and keep the rest. Legacy single
+        // object is read as a one-element list — old orders keep rendering.
+        const resourceList = Array.isArray(order.provisioned)
+          ? order.provisioned
+          : (order.provisioned ? [order.provisioned] : []);
+        const sanitizeResource = (r) => ({
+          service: r.service || null,
+          provider: r.provider || null,
+          project: r.project || null,
+          zone: r.zone || null,
+          instance: r.instance || null,
+          externalIp: r.externalIp || null,
+          hostname: r.hostname || null,
+          ingress: r.ingress || null,
+          healthUrl: r.healthUrl || null,
+          live: r.live !== false,
+        });
+        const provisioned = resourceList.map(sanitizeResource);
         return {
           id: order.id,
           status: order.status,
@@ -1324,9 +1283,9 @@ export default {
       if (method === 'GET' && path === '/api/orders') {
         if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
         const wanted = url.searchParams.get('status') || 'pending_approval';
-        const allowed = new Set(['pending_approval', 'approved', 'provisioning', 'handed_over', 'rejected', 'needs_info', 'all']);
+        const allowed = new Set(['pending_approval', 'approved', 'provisioning', 'handed_over', 'decommissioned', 'rejected', 'needs_info', 'all']);
         if (!allowed.has(wanted)) {
-          return errorJson('VALIDATION_ERROR', 'status: pending_approval, approved, provisioning, handed_over, rejected, needs_info or all', {}, 400, corsHeaders);
+          return errorJson('VALIDATION_ERROR', 'status: pending_approval, approved, provisioning, handed_over, decommissioned, rejected, needs_info or all', {}, 400, corsHeaders);
         }
 
         const orders = (await readOrderIndex())
@@ -1575,22 +1534,12 @@ export default {
         }
 
         const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
-        const manifest = chosen.find((m) => m.provision);
-        if (!manifest) {
+        if (!chosen.some((m) => m.provision)) {
           return errorJson('BAD_REQUEST', 'No service on this order declares a provision block', { services: order.services }, 400, corsHeaders);
         }
 
         const values = { ...order.values, ...(await decryptOrderSecrets(order, env)) };
-        let provision = manifest.provision;
         const now = new Date().toISOString();
-
-        // machine_type_key lets the customer size the box, which is how a requirement
-        // above the free tier gets built rather than refused. The value was validated
-        // against that input's options and priced at order time, so honouring it here is
-        // what makes the quoted price and the created instance the same thing.
-        if (provision.machine_type_key && values[provision.machine_type_key]) {
-          provision = { ...provision, machine_type: values[provision.machine_type_key] };
-        }
 
         // Claim before the first external call. If the Worker dies mid-install the
         // record has to show where it got to, not silently read 'approved'.
@@ -1601,68 +1550,97 @@ export default {
           order.status = 'provisioning';
         }
 
-        const project = values.project;
-        const zone = values.zone;
-        // RFC1035: lowercase alphanumerics and hyphens, starting with a letter.
-        // Order ids contain an underscore, which GCP rejects.
-        const instanceName = `n8n-${order.id.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-
         try {
           const sa = { client_email: values.saEmail, private_key: values.saKey };
-          const spec = {
-            project, zone, name: instanceName, serviceId: manifest.id,
-            pubkey: values.sshPubkey,
-            startup: buildStartup(manifest.id, provision.bootstrap, buildEnv(manifest, values)),
+          // Every provision manifest gets built and health-checked — never just
+          // the first. Records accumulate keyed by service, which is what lets a
+          // later amendment remove one service and keep the rest.
+          const resources = Array.isArray(order.resources)
+            ? [...order.resources]
+            : (order.provisioned ? [{ ...order.provisioned, service: order.provisioned.service || order.services[0] || null }] : []);
+          const upsertResource = (rec) => {
+            const i = resources.findIndex((r) => r.service === rec.service);
+            if (i === -1) resources.push(rec); else resources[i] = rec;
           };
+          const pending = [];
+          const orderSlug = order.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+          for (const manifest of chosen.filter((m) => m.provision)) {
+            let provision = manifest.provision;
+            if (provision.machine_type_key && values[provision.machine_type_key]) {
+              provision = { ...provision, machine_type: values[provision.machine_type_key] };
+            }
+            const project = values.project;
+            const zone = values[provision.zone_key || 'zone'] || values.zone;
+            // RFC1035: lowercase alphanumerics and hyphens, starting with a
+            // letter. Order ids contain an underscore, which GCP rejects.
+            // Service-scoped so two services on one order never share a name.
+            const svcSlug = manifest.id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+            const instanceName = `${svcSlug}-${orderSlug}`.slice(0, 63);
+            const spec = {
+              project, zone, name: instanceName, serviceId: manifest.id,
+              pubkey: values[provision.ssh_key || 'sshPubkey'],
+              startup: buildStartup(manifest.id, provision.bootstrap, buildEnv(manifest, values)),
+            };
 
-          // A tunnel service has no ingress rule to create, and no reason to ask
-          // for one: it dials out. Skipping is the whole point of the mode.
-          if (provision.ingress?.mode !== 'tunnel') {
-            await ensureFirewall(sa, project, provision);
+            // A tunnel service has no ingress rule to create, and no reason to ask
+            // for one: it dials out. Skipping is the whole point of the mode.
+            if (provision.ingress?.mode !== 'tunnel') {
+              await ensureFirewall(sa, project, provision);
+            }
+
+            const { instance, created } = await ensureInstance(sa, provision, spec);
+
+            const ready = await waitForHealth(manifest, values, env.HEALTH_BUDGET_MS);
+            upsertResource({
+              service: manifest.id, provider: provision.provider,
+              project, zone, instance: instanceName, created,
+              externalIp: externalIp(instance),
+              hostname: values[provision.ingress?.hostname_key] || null,
+              ingress: provision.ingress?.mode || 'firewall',
+              ports: provision.ports,
+              healthUrl: ready.url, live: ready.ok,
+            });
+
+            if (!ready.ok && ready.pending) {
+              pending.push(manifest.id);
+              continue;
+            }
+            if (!ready.ok) {
+              throw new Error(`Readiness check failed for ${manifest.id}: ${ready.reason || ready.url} (instance ${instanceName} exists — read its cloud-init log)`);
+            }
           }
-
-          const { instance, created } = await ensureInstance(sa, provision, spec);
-
-          const ready = await waitForHealth(manifest, values, env.HEALTH_BUDGET_MS);
           const attempts = (order.healthAttempts || 0) + 1;
 
-          if (!ready.ok && ready.pending) {
-            // The VM exists and cloud-init is still working. That is the expected
-            // case on a cold first install, not a fault: report it as pending and
-            // let the same admin re-trigger, which re-checks without rebuilding.
+          if (pending.length) {
+            // Some services are up, some still installing. That is the expected
+            // case on a cold first install, not a fault: persist what is known
+            // and let the same trigger re-check without rebuilding.
             await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
               ...order,
               status: 'provisioning',
+              resources,
               healthAttempts: attempts,
-              health: { url: ready.url, state: 'installing' },
+              health: { state: 'installing', pending },
               lastError: null,
               updatedAt: new Date().toISOString(),
             }));
             return j({
               success: true, orderId: order.id, status: 'provisioning', resumed: true,
-              message: 'Instance created; cloud-init is still installing. Re-trigger to finish.',
-              health: { url: ready.url, state: 'installing', attempts },
+              message: `Installing: ${pending.join(', ')}. Re-trigger to finish.`,
+              resources,
             }, 202);
-          }
-          if (!ready.ok) {
-            throw new Error(`Readiness check failed: ${ready.reason || ready.url} (instance ${instanceName} exists — read its cloud-init log)`);
           }
 
           // Secrets have done their job. Every secret input here carries
           // wipe_after: provision_success, so the ciphertext goes now and the order
-          // record is left readable.
-          const provisioned = {
-            project, zone, instance: instanceName, created,
-            externalIp: externalIp(instance),
-            hostname: values[provision.ingress?.hostname_key] || null,
-            ingress: provision.ingress?.mode || 'firewall',
-            ports: provision.ports,
-            healthUrl: ready.url,
-          };
+          // record is left readable. One record per service — an amendment can
+          // later remove one and keep the rest.
+          const provisioned = resources;
 
           await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
             ...order,
             status: 'handed_over',
+            resources,
             secretsEnc: null,
             secretsWipedAt: now,
             provisioned,
@@ -1671,16 +1649,18 @@ export default {
           }));
 
           if (values.email) {
+            const liveLines = resources
+              .map((r) => `<li><strong>${r.service}</strong> — live at <a href="${r.healthUrl}">${r.hostname}</a> (${r.instance}, ${r.zone})</li>`)
+              .join('');
             sendEmail({
               to: values.email,
-              subject: '✅ Vaya Labs — Your n8n is live',
-              html: `<p>Hi ${(values.name || '').trim()},</p>
-<p>Your n8n instance is up and reachable.</p>
-<p><strong>URL:</strong> <a href="${provisioned.healthUrl}">${provisioned.hostname}</a></p>
-<p>First run will ask you to create the owner account — that is yours, and we never see it.</p>
-<p>Everything else you gave us has been deleted from our records. Back up your n8n encryption key: n8n cannot decrypt your stored credentials without it.</p>
-<p>Manage this service any time: create an account at ${url.origin}/register with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>
-<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+              subject: '✅ Vaya Labs — Your services are live',
+              html: `<p>Hi ${(values.name || '').trim()},</p>`
+                + `<p>Everything you ordered is up and reachable:</p><ul>${liveLines}</ul>`
+                + `<p>First run will ask you to create the owner account — that is yours, and we never see it.</p>`
+                + `<p>Everything else you gave us has been deleted from our records. Back up your encryption keys: without them, stored credentials cannot be decrypted by anyone.</p>`
+                + `<p>Manage these services any time: create an account at ${url.origin}/register with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>`
+                + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
             }, env).catch((e) => console.warn('Handover email failed:', e));
           }
 
@@ -1690,6 +1670,149 @@ export default {
             ...order, status: 'provisioning', lastError: String(e).slice(0, 500), updatedAt: new Date().toISOString(),
           }));
           return errorJson('PROVISION_FAILED', String(e).slice(0, 300), { orderId: order.id, status: 'provisioning' }, 502, corsHeaders);
+        }
+      }
+
+      // POST /api/order/decommission — tear down a handed-over machine.
+      //
+      // The SA key was wiped at handover, so there is nothing stored to delete
+      // with: the caller supplies a fresh key per request, exactly like fulfil
+      // holds it in request memory. It is validated, used once, and never
+      // written to KV — grep the record afterwards and you will not find it.
+      // Customer (session owner) or admin; terminal `decommissioned` state that
+      // fulfil and approve both refuse, so nothing can ever build from it.
+      if (method === 'POST' && path === '/api/order/decommission') {
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+
+        const admin = await canAccess(request);
+        if (!admin) {
+          const me = await verifyCookieSession(request, env);
+          if (!me?.email) {
+            // No credential at all is 401; a signed-in stranger is 404, so one
+            // customer's order ids are not enumerable by another's session.
+            const presented = (request.headers.get('Cookie') || '').includes('better-auth.session_token');
+            return presented
+              ? errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders)
+              : errorJson('UNAUTHORIZED', 'Sign in to decommission', {}, 401, corsHeaders);
+          }
+          if ((order.contact?.email || '').toLowerCase() !== me.email.toLowerCase()) {
+            // 404, not 403: someone else's order id is none of their business.
+            return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+          }
+        }
+
+        if (order.status !== 'handed_over') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}; only a handed-over machine can be decommissioned`, {}, 409, corsHeaders);
+        }
+        // Live resources, reading the new array shape and the legacy object
+        // alike — old orders decommission exactly like new ones.
+        const liveResources = (Array.isArray(order.resources) ? order.resources
+          : (order.provisioned ? [{ ...order.provisioned, service: order.provisioned.service || order.services[0] }] : [])
+        ).filter((r) => r.live !== false && r.instance && r.project && r.zone);
+        if (!liveResources.length) {
+          // Nothing recorded to delete — the serverless-converge case. Closing
+          // the record as decommissioned instead of 409ing keeps a retry (or a
+          // double-click, or an order that never built) convergent, mirroring
+          // the legacy workflow's no-credentials short-circuit.
+          const now = new Date().toISOString();
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order,
+            status: 'decommissioned',
+            decommissionedAt: now,
+            message: 'No live machine recorded; record closed without a delete call.',
+            updatedAt: now,
+          }));
+          return j({ success: true, orderId: order.id, status: 'decommissioned', alreadyGone: true });
+        }
+        // With several live services the caller names one; with a single live
+        // service it is the obvious target. Ambiguity is a 400, never a guess.
+        let target = liveResources[0];
+        if (typeof body.service === 'string' && body.service) {
+          target = liveResources.find((r) => r.service === body.service);
+          if (!target) return errorJson('VALIDATION_ERROR', `service: ${body.service} has no live machine on this order`, {}, 400, corsHeaders);
+        } else if (liveResources.length > 1) {
+          return errorJson('VALIDATION_ERROR', 'service: this order has several live services — name the one to delete', {}, 400, corsHeaders);
+        }
+
+        // Fresh credential, validated like the order form validates it — the
+        // stored service-account email may have rotated since handover, so both
+        // come from this request and neither is trusted from storage.
+        const saEmail = typeof body.saEmail === 'string' ? body.saEmail.trim() : '';
+        const saKey = typeof body.saKey === 'string' ? body.saKey : '';
+        if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(saEmail)) {
+          return errorJson('VALIDATION_ERROR', 'saEmail: a service-account email is required to delete with', {}, 400, corsHeaders);
+        }
+        if (!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----\s*$/.test(saKey)) {
+          return errorJson('VALIDATION_ERROR', 'saKey: paste the full private-key block to delete with', {}, 400, corsHeaders);
+        }
+
+        const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
+        const manifest = chosen.find((m) => m.id === target.service && m.provision) || chosen.find((m) => m.provision);
+        if (!manifest) {
+          return errorJson('BAD_REQUEST', 'No service on this order declares a provision block', { services: order.services }, 400, corsHeaders);
+        }
+
+        try {
+          const sa = { client_email: saEmail, private_key: saKey };
+          const { project, zone, instance } = target;
+          const result = await deleteInstance(sa, project, zone, instance);
+          await deleteFirewall(sa, project, manifest.provision);
+
+          // Per-resource terminal state. The order itself closes only when its
+          // last live service goes — removing one of several keeps the rest
+          // untouched and the order handed over.
+          const now = new Date().toISOString();
+          const markResource = (r) => (r.service === target.service && r.instance === target.instance)
+            ? { ...r, live: false, decommissionedAt: now } : r;
+          const baseResources = Array.isArray(order.resources) ? order.resources : [];
+          const baseProvisioned = Array.isArray(order.provisioned) ? order.provisioned
+            : (order.provisioned ? [{ ...order.provisioned, service: order.provisioned.service || order.services[0] }] : []);
+          const resources = baseResources.map(markResource);
+          const provisioned = baseProvisioned.map(markResource);
+          const anyLive = [...resources, ...provisioned.filter((r) => !resources.some((x) => x.service === r.service && x.instance === r.instance))]
+            .some((r) => r.live !== false);
+          const closed = !anyLive;
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order,
+            resources,
+            provisioned: Array.isArray(order.provisioned) ? provisioned : (provisioned[0] || null),
+            status: closed ? 'decommissioned' : order.status,
+            decommissionedAt: closed ? now : order.decommissionedAt || null,
+            message: result.alreadyGone
+              ? `${target.service}: machine was already gone from the project; record closed.`
+              : (closed ? null : `${target.service}: machine deleted; other services on this order are untouched.`),
+            updatedAt: now,
+          }));
+
+          if (order.contact?.email) {
+            sendEmail({
+              to: order.contact.email,
+              subject: '🗑️ Vaya Labs — Service decommissioned',
+              html: `<p>Hi ${(order.contact.name || '').trim()},</p>`
+                + `<p>The machine for <code>${target.service}</code> on order <code>${order.id}</code> (${instance}, ${project}) has been deleted, along with its boot disk. The Cloudflare tunnel hostname is yours to remove.</p>`
+                + (closed ? '' : `<p>Your other services on this order are untouched and still running.</p>`)
+                + `<p>Your backup repository is untouched — snapshots stay where they are unless you delete them.</p>`
+                + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+            }, env).catch((e) => console.warn('Decommission email failed:', e));
+          }
+          if (env.ADMIN_EMAIL && order.contact?.email) {
+            sendEmail({
+              to: env.ADMIN_EMAIL,
+              subject: `🗑️ Decommissioned ${target.service} on ${order.id}`,
+              html: `<p><code>${target.service}</code> on order <code>${order.id}</code> decommissioned${result.alreadyGone ? ' (machine already gone)' : ''} by ${admin ? 'admin' : order.contact.email}.${closed ? '' : ' Other services on the order remain live.'}</p>`,
+            }, env).catch((e) => console.warn('Decommission admin email failed:', e));
+          }
+
+          return j({ success: true, orderId: order.id, service: target.service, status: closed ? 'decommissioned' : order.status, alreadyGone: result.alreadyGone });
+        } catch (e) {
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order, lastError: String(e).slice(0, 500), updatedAt: new Date().toISOString(),
+          }));
+          return errorJson('DECOMMISSION_FAILED', String(e).slice(0, 300), { orderId: order.id, status: order.status }, 502, corsHeaders);
         }
       }
 
@@ -1859,279 +1982,6 @@ export default {
           });
         }
       }
-
-      // PATCH /api/clients/:id/logs — called by GitHub Actions to stream logs
-      if (method === 'PATCH' && path.endsWith('/logs')) {
-        if (!callbackAuthed(request, env)) return errorJson('UNAUTHORIZED', 'Invalid callback token', {}, 401, corsHeaders);
-        const clientId = path.split('/')[3];
-        const body = await request.json();
-        const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
-        const logs = client.deploymentLogs || [];
-        logs.push({ timestamp: new Date().toISOString(), level: body.level || 'info', message: body.message });
-        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify({ ...client, deploymentLogs: logs, updatedAt: new Date().toISOString() }));
-        return j({ success: true });
-      }
-
-// POST /api/provision — start a new OCI provisioning
-if (path === '/api/provision' && method === 'POST') {
-  const rateLimit = await checkRateLimit(env, path, request.headers.get('CF-Connecting-IP') || 'unknown', j, corsHeaders);
-  if (!rateLimit.allowed) return errorJson('RATE_LIMIT_EXCEEDED', 'Rate limit exceeded', { remaining: rateLimit.remaining, resetIn: rateLimit.resetIn }, 429, corsHeaders);
-  
-  const body = await request.json();
-        const validation = validateProvisionRequest(body);
-        if (!validation.valid) return errorJson('VALIDATION_ERROR', validation.error, {}, 400, corsHeaders);
-
-        const adminPassword = body.adminPassword || generateRandomPassword();
-        const clientId = generateClientId(body.email);
-        const existing = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (existing) return errorJson('BAD_REQUEST', `Client "${body.email}" already exists`, {}, 409, corsHeaders);
-
-        // Base64-encode the PEM before sending through JSON dispatch payload.
-        // Raw PEM newlines get corrupted by JSON.stringify → GITHUB_ENV → shell.
-        // The workflow always receives base64 and runs `base64 -d` to restore it.
-        const pemRaw = body.ociPrivateKey || '';
-        const pemB64 = btoa(pemRaw);
-
-        // v2: generate stable project name from use case + name + email
-        const useCaseId = body.useCaseId || 'personal-cloud';
-        const projectName = body.projectName || generateProjectName(useCaseId, body.companyName, body.email);
-        const services = body.services || ['vm', 'nextcloud'];
-        const needsServerNow = services.some(s => !SERVERLESS_LIST.includes(s));
-
-        const clientData = {
-          id: clientId,
-          companyName: body.companyName,
-          email: body.email,
-          adminPassword,
-          storageSize: body.storageSize || 150,
-          region: body.region || 'ap-hyderabad-1',
-          ociTenancyOcid: body.ociTenancyOcid,
-          ociUserOcid: body.ociUserOcid,
-          ociFingerprint: body.ociFingerprint,
-          ociPrivateKeyB64: pemB64,
-          // v2 fields
-          useCaseId,
-          projectName,
-          services,
-          paymentRef: body.paymentRef || null,
-          // A request is NOT a build. Nothing exists until an admin matches the
-          // payment reference — see /api/provision/approve.
-          status: 'pending_approval',
-          deploymentLogs: [{ timestamp: new Date().toISOString(), level: 'info', message: `⏸️ Request received — ${useCaseId} stack (${services.length} services), awaiting payment confirmation` }],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-
-        await encryptOciClient(clientData, env);
-        // SECURITY: adminPassword persisted to KV ONLY encrypted (dot 3 of the
-        // 2026-09-16 secops audit) — the plaintext still flows to the workflow.
-        const { adminPassword: _ap, ...stored } = await (async () => {
-          clientData.adminPasswordEnc = await encryptValue(adminPassword, env);
-          delete clientData.adminPassword;
-          return clientData;
-        })();
-        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(stored));
-        const index = await env.RESOURCES.get('clients_index', 'json') || [];
-        if (!index.includes(clientId)) {
-          index.push(clientId);
-          await env.RESOURCES.put('clients_index', JSON.stringify(index));
-        }
-
-        if (needsServerNow) {
-          // Terraform is deliberately NOT triggered here. The build starts only
-          // once an admin has matched the payment reference via
-          // /api/provision/approve. Triggering on request meant unpaid orders
-          // created real VMs in a customer's OCI account — the one mistake we
-          // cannot take back.
-          // The customer is REQUESTING, not presenting proof of payment, so a
-          // reference is optional here and matched at approval time instead.
-          const refLine = body.paymentRef
-            ? `<p>We are confirming your payment reference <code>${body.paymentRef}</code> against our records.</p>`
-            : '<p>We confirm your payment against our records, then start provisioning.</p>';
-          sendEmail({
-            to: body.email,
-            subject: '📋 Vishwakarma — Request received',
-            html: `<p>Hi ${body.companyName},</p>
-<p>We have your request.</p>
-${refLine}
-<p>Nothing is created in your account until that matches, and we will email you the moment it does. Nothing further is needed from you.</p>
-<p><strong>Request ID:</strong> <code>${clientId}</code></p>
-<p><strong>Stack:</strong> ${useCaseId} (${services.length} services)</p>
-<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
-          }, env).catch(e => console.warn('Email send failed:', e));
-
-          return j({ success: true, clientId, status: 'pending_approval' });
-        } else {
-          // Serverless only! Skip Terraform. Clients sign in to view credentials.
-          clientData.status = 'deployed';
-          clientData.updatedAt = new Date().toISOString();
-          clientData.deploymentLogs.push({ timestamp: new Date().toISOString(), level: 'success', message: '✅ Serverless services ready. Sign in to view credentials.' });
-          await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(clientData));
-
-          const loginUrl = `https://vishwakarma.vayalabs.in/provision`;
-
-          // Send serverless deploy confirmation with sign-in link
-          sendEmail({
-            to: body.email,
-            subject: '✅ Vishwakarma — Serverless Services Ready',
-            html: `<p>Hi ${body.companyName},</p>
-<p>Your Vishwakarma serverless services are deployed and ready.</p>
-<p><strong>Request ID:</strong> <code>${clientId}</code></p>
-<p><strong>Stack:</strong> ${useCaseId} (${services.length} services)</p>
-<p>View your credentials and setup guides here:</p>
-<p><a href="${loginUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Sign In to View</a></p>
-<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
-          }, env).catch(e => console.warn('Email send failed:', e));
-
-          return j({ success: true, clientId, status: 'deployed' });
-        }
-      }
-
-      // POST /api/provision/approve — an admin matched the payment reference, so
-      // this held order may now build. The only path that fires Terraform.
-      if (method === 'POST' && path === '/api/provision/approve') {
-        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
-        const body = await request.json();
-        if (!body.clientId) return errorJson('VALIDATION_ERROR', 'Missing required field: clientId', {}, 400, corsHeaders);
-
-        const client = await env.RESOURCES.get(`client:${body.clientId}`, 'json');
-        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
-        // Refuse anything not held. A double-click must not run Terraform twice,
-        // and a stale tab must not re-trigger an order that is already building.
-        if (client.status !== 'pending_approval') {
-          return errorJson('BAD_REQUEST', `Client is ${client.status}, not pending_approval`, {}, 409, corsHeaders);
-        }
-
-        // The workflow needs the plaintext admin password and OCI key, which live
-        // in KV only encrypted. Decrypt for the dispatch payload, never to store.
-        const adminPassword = await decryptValue(client.adminPasswordEnc, env);
-        const ociPrivateKey = await decryptValue(client.ociPrivateKeyEnc, env);
-        if (!adminPassword || !ociPrivateKey) {
-          return errorJson('SERVER_ERROR', 'Stored credentials could not be decrypted', {}, 500, corsHeaders);
-        }
-
-        const now = new Date().toISOString();
-        const matchedRef = body.paymentRef || client.paymentRef || null;
-        await env.RESOURCES.put(`client:${body.clientId}`, JSON.stringify({
-          ...client,
-          status: 'provisioning',
-          approvedAt: now,
-          matchedPaymentRef: matchedRef,
-          deploymentLogs: [...(client.deploymentLogs || []), {
-            timestamp: now,
-            level: 'info',
-            message: `✅ Payment confirmed${matchedRef ? ` (ref ${matchedRef})` : ''} — provisioning started`,
-          }],
-          updatedAt: now,
-        }));
-
-        await triggerGitHubAction('provision-client', {
-          clientId: body.clientId,
-          email: client.email,
-          companyName: client.companyName,
-          storageSize: client.storageSize,
-          region: client.region,
-          adminPassword,
-          ociTenancyOcid: client.ociTenancyOcid,
-          ociUserOcid: client.ociUserOcid,
-          ociFingerprint: client.ociFingerprint,
-          ociPrivateKey,
-          useCaseId: client.useCaseId,
-          projectName: client.projectName,
-          services: JSON.stringify(client.services || []),
-        }, env);
-
-        return j({ success: true, clientId: body.clientId, status: 'provisioning' });
-      }
-
-      // POST /api/clients/:id/complete — callback from GitHub Actions after Terraform
-      if (method === 'POST' && path.endsWith('/complete')) {
-        if (!callbackAuthed(request, env)) return errorJson('UNAUTHORIZED', 'Invalid callback token', {}, 401, corsHeaders);
-        const clientId = path.split('/')[3];
-        const body = await request.json();
-        const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
-
-        // SECURITY: pihole/nextcloud/ssh credentials are persisted to KV ONLY in
-        // AES-256-GCM encrypted form (*Enc) — plaintext never touches at-rest KV
-        // (dots 3 & 4 of the 2026-09-16 secops audit).
-        const enc = {};
-        for (const k of ['piholePassword', 'nextcloudAdminPassword', 'sshKey']) {
-          if (body[k]) enc[`${k}Enc`] = await encryptValue(body[k], env);
-        }
-
-        const updated = {
-          ...client,
-          status: body.status,
-          vmPublicIp: body.vmPublicIp,
-          domain: body.domain,
-          nextcloudUrl: body.nextcloudUrl,
-          piholeAdminUrl: body.vmPublicIp ? `http://${body.vmPublicIp}/admin` : null,
-          tailscaleHostname: body.tailscaleHostname,
-          ...enc,
-          updatedAt: new Date().toISOString(),
-        };
-
-        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify(updated));
-
-        // Send deployment complete email
-        if (body.status === 'deployed') {
-          const loginUrl = `https://vishwakarma.vayalabs.in/provision`;
-          sendEmail({
-            to: updated.email,
-            subject: '🎉 Vishwakarma — Your Infrastructure is Ready',
-            html: `<p>Hi ${updated.companyName},</p>
-<p>Your Vishwakarma infrastructure is deployed and ready to use.</p>
-<p><strong>Public IP:</strong> <code>${body.vmPublicIp || 'N/A'}</code></p>
-<p>Access your credentials and management console here:</p>
-<p><a href="${loginUrl}" style="display:inline-block;padding:12px 24px;background:#0a9484;color:#fff;text-decoration:none;border-radius:8px;">🔐 Sign In to View</a></p>
-<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
-          }, env).catch(e => console.warn('Deploy email failed:', e));
-        }
-
-        return j({ success: true });
-      }
-
-      // POST /api/clients/:id/destroy — trigger terraform destroy (admin only)
-      if (method === 'POST' && path.endsWith('/destroy')) {
-        if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
-        const clientId = path.split('/')[3];
-        const client = await env.RESOURCES.get(`client:${clientId}`, 'json');
-        if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
-
-        // Send destruction notification
-        sendEmail({
-          to: client.email,
-          subject: 'ℹ️ Vishwakarma — Infrastructure Destroyed',
-          html: `<p>Hi ${client.companyName},</p>
-<p>Your Vishwakarma infrastructure has been destroyed.</p>
-<p><strong>Request ID:</strong> <code>${clientId}</code></p>
-<p>All associated cloud resources have been cleaned up.</p>
-<hr><p style="font-size:12px;color:#888;">Vishwakarma — AI Infrastructure Console</p>`
-        }, env).catch(e => console.warn('Destroy email failed:', e));
-
-        if (!client.ociTenancyOcid) {
-           // Skip Terraform entirely for serverless clients
-           await env.RESOURCES.put(`client:${clientId}`, JSON.stringify({ ...client, status: 'destroyed', updatedAt: new Date().toISOString() }));
-           return j({ success: true, status: 'destroyed' });
-        }
-
-        await decryptOciClient(client, env);
-        await env.RESOURCES.put(`client:${clientId}`, JSON.stringify({ ...client, status: 'destroying', updatedAt: new Date().toISOString() }));
-        await triggerGitHubAction('destroy-client', {
-          clientId,
-          ociTenancyOcid: client.ociTenancyOcid,
-          ociUserOcid: client.ociUserOcid,
-          ociFingerprint: client.ociFingerprint,
-          ociPrivateKey: client.ociPrivateKeyB64,
-          region: client.region,
-          storageSize: client.storageSize || 150,  // must match provisioned size
-        }, env);
-
-        return j({ success: true, status: 'destroying' });
-      }
-
 
       // DELETE /api/clients/:id — DPDP deletion (?dpdp=true) or admin immediate delete
       if (method === 'DELETE' && path.match(/^\/api\/clients\/[^/]+$/)) {

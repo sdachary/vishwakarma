@@ -7,8 +7,6 @@ compatibility_flags = ["nodejs_compat"]
 # ── Vars (non-secret) ─────────────────────────────────────────────────────────
 [vars]
 ENVIRONMENT       = "production"
-GITHUB_OWNER      = "sdachary"
-GITHUB_REPO       = "vishwakarma"
 ADMIN_EMAIL       = "sdachary@gmail.com"
 BETTER_AUTH_URL   = "https://api.vayalabs.in/api/auth"
 # ORADB_URL — set via: wrangler secret put ORADB_URL (HTTPS trycloudflare tunnel preferred)
@@ -26,11 +24,9 @@ BETTER_AUTH_URL   = "https://api.vayalabs.in/api/auth"
 #                           (X-Mail-Relay-Token). MUST also be enforced server-side.
 # MAIL_RELAY_URL          — optional override for the mail-relay base (default:
 #                           https://api.vayalabs.in/mail/send)
-# WORKFLOW_CALLBACK_TOKEN — Bearer token the GitHub Actions provisioning workflow
-#                           (and destroy workflow) sends on PATCH /logs + POST
-#                           /complete. Until this secret AND the repo secret
-#                           WORKFLOW_CALLBACK_TOKEN are both set, those callbacks
-#                           stay unauthenticated (staged rollout).
+# (WORKFLOW_CALLBACK_TOKEN retired 2026-10-01 with the CI dispatch flow —
+# no callback surface remains, so the secret is dead. Remove it from the
+# Pages dashboard and the repo secrets; see session log.)
 # CF_ACCESS_TEAM          — Cloudflare Access team subdomain (e.g. "acme"). When
 #                           set together with CF_ACCESS_AUD, the CF-Access-Jwt-
 #                           Assertion header is cryptographically verified instead
@@ -68,7 +64,7 @@ binding = "AI"
 # Note: Preview env does NOT inherit from the top level in Wrangler
 [env.preview]
 pages_build_output_dir = "pages"
-vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", GITHUB_OWNER = "sdachary", GITHUB_REPO = "vishwakarma", BETTER_AUTH_URL = "http://acharylab.140.245.227.176.nip.io/api/auth" }
+vars = { ENVIRONMENT = "dev", ALLOWED_ORIGIN = "http://localhost:8787", BETTER_AUTH_URL = "http://acharylab.140.245.227.176.nip.io/api/auth" }
 kv_namespaces = [
   { binding = "RESOURCES", id = "02168ff612364087b5807075abf6a2dc" },
   { binding = "AGENT_MEMORY", id = "19722a8b901249e6b2d0b101cc1182f8" },

@@ -1111,25 +1111,6 @@ MIIEowIBAAKCAQEA...
  </div>
 </div>
 
-<!-- Consent Modal for Auto-Signup -->
-<div class="auth-overlay" id="consent-modal" onclick="if(event.target.id==='consent-modal')closeConsentModal()">
- <div class="auth-modal" style="position:relative;text-align:center">
- <button class="auth-close" onclick="closeConsentModal()">×</button>
- <h2 class="auth-title">Data consent required</h2>
- <p class="auth-sub">To create an account and provision your services, we need to store and process your personal data. Your information is used only to deliver your setup instructions and is never shared with third parties.</p>
- <div style="text-align:left;margin:16px 0">
- <label class="auth-consent-label">
- <input type="checkbox" id="provision-consent" required>
- <span style="font-size:12px;font-weight:400;color:var(--ink3);line-height:1.5;">I consent to the storage and processing of my data for provisioning purposes as described in the <a href="/privacy" target="_blank" style="color:var(--teal);">Privacy Policy</a>.</span>
- </label>
- </div>
- <button class="auth-btn" id="consent-continue-btn" onclick="continueWithConsent()" disabled>Continue →</button>
- <div class="auth-toggle" style="margin-top:12px">
- <button onclick="closeConsentModal()" style="background:none;border:none;color:var(--ink4);cursor:pointer;font-size:13px;text-decoration:underline;font-family:var(--sans)">Cancel</button>
- </div>
- </div>
-</div>
-
 <script>
 // ════════════════════════════════════════════
 // STATE
@@ -1423,15 +1404,12 @@ async function launch() {
  };
 
  try {
- const data = await ensureAuthAndProvision(payload);
-
  // Check if serverless-only (no VM provisioning needed)
  const isServerlessOnly = S.selected.size > 0 && ![...S.selected].some(id => SVC[id].track === 'server');
 
- closeOverlay();
-
  if (isServerlessOnly) {
  // Open guide in new tab - no email needed
+ closeOverlay();
  window.open('/serverless-guides.html', '_blank');
  showToast('Setup guide opened in new tab!', 'success');
  // Reset form
@@ -1439,13 +1417,14 @@ async function launch() {
  return;
  }
 
- // Server provisioning - show progress
- document.getElementById('suc-email').textContent = payload.email;
- document.getElementById('main').style.display = 'none';
- document.getElementById('sticky').style.display = 'none';
- document.getElementById('success').classList.add('show');
- window.scrollTo({top:0,behavior:'smooth'});
- if (data.clientId) pollLogs(data.clientId);
+ // Server provisioning retired 2026-10-01: the OCI dispatch flow is gone.
+ // Server orders go through the order form now — redirect, no dispatch.
+ closeOverlay();
+ showToast('Server orders moved to the order form — taking you there…', 'success');
+ setTimeout(() => { window.location.href = '/order'; }, 1200);
+ btn.disabled = false;
+ btn.textContent = 'Confirm and launch →';
+ return;
 
  } catch(e) {
  btn.disabled = false;
@@ -1454,29 +1433,6 @@ async function launch() {
  if (document.getElementById('tnc-box').classList.contains('on')) btn.disabled = false;
  showToast('Something went wrong: ' + e.message, 'err');
  }
-}
-
-async function pollLogs(clientId) {
- const container = document.getElementById('log-items');
- let seen = 1;
- const tick = async () => {
- try {
- const res = await fetch('/api/clients/' + clientId + '/logs');
- const data = await res.json();
- if (data.logs?.length > seen) {
- data.logs.slice(seen).forEach(log => {
- const d = document.createElement('div');
- d.className = 'log-item ' + (log.level||'info');
- d.textContent = log.message;
- container.appendChild(d);
- });
- seen = data.logs.length;
- container.scrollTop = container.scrollHeight;
- }
- if (data.status!=='deployed'&&data.status!=='failed') setTimeout(tick,5000);
- } catch(_) { setTimeout(tick,8000); }
- };
- setTimeout(tick,4000);
 }
 
 // ── OCI guide ──
@@ -1623,39 +1579,6 @@ document.getElementById('ch-inp').addEventListener('input',function(){ this.styl
 
 // Init
 _CH.setSection('services');
-
-// Auto-signup: create account if not logged in during provision
-async function ensureAuthAndProvision(payload) {
-  try { localStorage.removeItem('vishwakarma_token'); } catch (_) { /* legacy token purge */ }
-  if (localStorage.getItem('vishwakarma_authed') === '1') return provisionAfterAuth(payload);
-
-  const consented = await showConsentModal();
-  if (!consented) {
-  throw new Error('Consent is required to create an account and provision services.');
-  }
-
-  const email = payload.email;
-  const password = 'temp_' + Math.random().toString(36).slice(2) + Date.now();
-  const name = payload.companyName || email.split('@')[0];
-
-  const res = await window.auth.signUp(email, password, name);
-  if (res.error && !res.error.toLowerCase().includes('already')) {
-    throw new Error(res.error);
-  }
-
-  return provisionAfterAuth(payload);
-}
-
-async function provisionAfterAuth(payload) {
- const res = await fetch('/api/provision', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify(payload)
- });
- const data = await res.json();
- if (!res.ok) throw new Error(data.error || 'Provisioning failed');
- return data;
-}
 
 // ════════════════════════════════════════════
 // ULTIMATE AI MODAL
@@ -1874,46 +1797,6 @@ async function handleRegister(e) {
   btn.textContent = 'Create Account →';
   }
 }
-
-// ════════════════════════════════════════════
-// CONSENT — auto-signup consent modal
-// ════════════════════════════════════════════
-let consentResolver = null;
-
-function showConsentModal() {
- return new Promise((resolve) => {
- consentResolver = resolve;
- document.getElementById('consent-modal').classList.add('open');
- document.body.style.overflow = 'hidden';
- document.getElementById('provision-consent').checked = false;
- document.getElementById('consent-continue-btn').disabled = true;
- });
-}
-
-function closeConsentModal() {
- document.getElementById('consent-modal').classList.remove('open');
- document.body.style.overflow = '';
- if (consentResolver) {
- consentResolver(false);
- consentResolver = null;
- }
-}
-
-function continueWithConsent() {
- if (consentResolver) {
- consentResolver(true);
- consentResolver = null;
- }
- document.getElementById('consent-modal').classList.remove('open');
- document.body.style.overflow = '';
-}
-
-document.addEventListener('change', function(e) {
-  if (e.target.id === 'provision-consent') {
-  document.getElementById('consent-continue-btn').disabled = !e.target.checked;
-  }
-});
-
 // ════════════════════════════════════════════
 // PORTAL — request history via ?token=xxx
 // ════════════════════════════════════════════
