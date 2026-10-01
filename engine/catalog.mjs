@@ -102,6 +102,18 @@ export function validateManifest(m, opts = {}) {
         }
       }
     }
+    // A guide anchor that matches no section is a link to nowhere — the one
+    // thing worse than no help. The order page trusts this anchor blindly.
+    if (i.guide !== undefined && !/^[a-z0-9-]+$/.test(i.guide)) {
+      e.push(`inputs.${i.key}.guide: anchor slug (lowercase, digits, hyphens), matching a section in pages/guide.html`);
+    }
+    for (const [n, step] of (i.steps || []).entries()) {
+      if (typeof step !== 'string' || !step.trim()) e.push(`inputs.${i.key}.steps[${n}]: one sentence, or omit it`);
+      else if (step.length > 200) e.push(`inputs.${i.key}.steps[${n}]: one sentence (200 chars) — the walkthrough lives in the guide`);
+    }
+    if (i.command !== undefined && (typeof i.command.run !== 'string' || !i.command.run.trim())) {
+      e.push(`inputs.${i.key}.command.run: the exact runnable command, so the copy button copies something real`);
+    }
     if (i.pattern) {
       try { new RegExp(i.pattern); } catch { e.push(`inputs.${i.key}.pattern: invalid regex`); }
     }

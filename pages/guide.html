@@ -43,6 +43,18 @@
  .divider { height: 1px; background: var(--border); margin: 40px 0; }
  .tip { background: var(--cyan-lo); border-left: 3px solid var(--cyan); padding: 14px; border-radius: 6px; margin: 16px 0; font-size: 13px; color: var(--ink2); }
  .tip strong { color: var(--cyan); }
+ .guide-index { list-style: none; padding: 0; margin: 0 0 24px; }
+ .guide-index li { padding: 5px 0 5px 22px; position: relative; font-size: 14px; }
+ .guide-index li::before { content: "–"; position: absolute; left: 2px; color: var(--teal); }
+ .guide-index a { color: var(--teal); }
+ .guide-field { scroll-margin-top: 24px; margin-top: 28px; }
+ .guide-field h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; margin-top: 0; }
+ .guide-field ol { padding-left: 20px; margin-bottom: 12px; }
+ .guide-field ol li { font-size: 14px; color: var(--ink2); padding: 4px 0; }
+ .cmd { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin: 10px 0 14px; }
+ .cmd code { flex: 1; font-family: var(--mono); font-size: 13px; color: var(--cyan); background: none; padding: 0; }
+ .cmd button { flex: none; font-size: 12px; font-weight: 500; color: var(--ink3); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+ .cmd button:hover { color: var(--ink); border-color: var(--teal); }
  footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
  @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } }
  </style>
@@ -88,7 +100,100 @@
  </ol>
  </div>
 
- <!-- Key Features -->
+ <!-- Order field guides: one anchored section per credential the order form
+     asks for. The form links here per field (/guide#anchor, new tab), and the
+     index below mirrors the form's own top-to-bottom order, so a user who
+     owns nothing yet can work the list front to back and end up with everything. -->
+<div class="section">
+<h2>Order field guides</h2>
+<p>Every value the order form asks you to go and create lives below, in the same order the form asks for it. Open each link from the form in a new tab, follow the steps, paste the result back.</p>
+<ul class="guide-index">
+<li><a href="#gcp-project">GCP project</a> — where your machine lives</li>
+<li><a href="#gcp-service-account-key">GCP service account email + private key</a> — what builds the machine</li>
+<li><a href="#cloudflare-tunnel">Cloudflare tunnel hostname + token</a> — how the world reaches it</li>
+<li><a href="#ssh-public-key">SSH public key</a> — how you get in yourself</li>
+<li><a href="#github-backup-repo">GitHub username + backup repository</a> — where backups live</li>
+<li><a href="#github-token">GitHub fine-grained token</a> — what lets backups be written</li>
+<li><a href="#n8n-encryption-key">n8n encryption key</a> — what protects stored credentials</li>
+</ul>
+
+<div class="guide-field" id="gcp-project">
+<h3>GCP project</h3>
+<ol>
+<li>Go to <strong>console.cloud.google.com</strong> and sign in with the Google account that will own the machine.</li>
+<li>Create a project (<strong>one per service</strong> — deleting the project later removes everything, which is the point).</li>
+<li>Copy the <strong>project ID</strong> (lowercase, e.g. <code>asha-n8n-prod</code>) — not the display name — into the form.</li>
+<li>Enable billing on the project and turn on the <strong>Compute Engine API</strong>. The free tier still requires a card; nothing is charged for an e2-micro in a free-tier region.</li>
+</ol>
+</div>
+
+<div class="guide-field" id="gcp-service-account-key">
+<h3>GCP service account email + private key</h3>
+<ol>
+<li>In your project, open <strong>IAM &amp; Admin → Service Accounts → Create service account</strong>.</li>
+<li>Grant it the <strong>Compute Admin</strong> role — this is the only permission it needs, and only inside this project.</li>
+<li>Open the account → <strong>Keys → Add key → Create new key → JSON</strong>. A file downloads.</li>
+<li>From that file: <strong>client_email</strong> goes in the email field; the whole <strong>private_key</strong> block (both marker lines included) goes in the key field.</li>
+</ol>
+<div class="tip"><strong>Scope.</strong> Use this account for this order only. It can only touch the project you made it in, and we delete our copy the moment the build succeeds.</div>
+</div>
+
+<div class="guide-field" id="cloudflare-tunnel">
+<h3>Cloudflare tunnel hostname + token</h3>
+<ol>
+<li>In your <strong>Cloudflare dashboard</strong>, open <strong>Zero Trust → Networks → Tunnels → Create a tunnel</strong> (Connector type).</li>
+<li>Add a <strong>public hostname</strong>: subdomain <code>n8n</code> on a domain whose DNS Cloudflare already manages, service <code>http://localhost:5678</code>.</li>
+<li>Use that full hostname (e.g. <code>n8n.yourdomain.com</code>) in the form.</li>
+<li>On the tunnel overview page Cloudflare shows a <strong>cloudflared install command</strong> containing a long token starting with <code>eyJhZG1pbiI6</code> — copy only the token into the form.</li>
+</ol>
+<div class="tip"><strong>Why a tunnel.</strong> The VM dials out to Cloudflare, so no port is ever opened on the machine. Your domain must already be on Cloudflare for this to work.</div>
+</div>
+
+<div class="guide-field" id="ssh-public-key">
+<h3>SSH public key</h3>
+<ol>
+<li>If you already have <code>~/.ssh/id_*.pub</code>, print it and paste the whole single line — done.</li>
+<li>Otherwise generate one with the command below, accepting all defaults (no passphrase needed for this use).</li>
+<li>Paste the <strong>.pub</strong> file contents here — the public key only, never the private one.</li>
+</ol>
+<div class="cmd"><code>ssh-keygen -t ed25519</code><button type="button" data-copy="ssh-keygen -t ed25519">Copy</button></div>
+<div class="tip"><strong>Windows.</strong> This runs as-is in PowerShell (Windows 10+), Terminal, or any shell. View the key with <code>cat ~/.ssh/id_ed25519.pub</code> (or <code>type</code> the file in PowerShell).</div>
+</div>
+
+<div class="guide-field" id="github-backup-repo">
+<h3>GitHub username + backup repository</h3>
+<ol>
+<li>Your username is the plain handle in your profile URL (<code>github.com/NAME</code>).</li>
+<li>Create a <strong>new private repository</strong> (empty — no README needed; the first backup fills it).</li>
+<li>Paste its HTTPS URL (e.g. <code>https://github.com/you/backup.git</code>) in the form.</li>
+</ol>
+<div class="tip"><strong>Keep it private.</strong> Hourly database snapshots land here. The account that owns it must match the username above, or the token below cannot write to it.</div>
+</div>
+
+<div class="guide-field" id="github-token">
+<h3>GitHub fine-grained token</h3>
+<ol>
+<li>GitHub → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</strong>.</li>
+<li>Under <strong>Repository access</strong> choose <strong>Only select repositories</strong> and pick the backup repo — nothing else.</li>
+<li>Under <strong>Permissions → Repository → Contents</strong> set <strong>Read and write</strong>. Leave everything else at no access.</li>
+<li><strong>Copy the token immediately</strong> — GitHub never shows it again. Paste it in the form right away.</li>
+</ol>
+<div class="tip"><strong>Least privilege.</strong> A classic token or an over-scoped fine-grained token works too, but then a leak reaches further. This shape is the minimum that functions.</div>
+</div>
+
+<div class="guide-field" id="n8n-encryption-key">
+<h3>n8n encryption key</h3>
+<ol>
+<li>Run the command below — it prints one random key. Same command on macOS, Linux and Windows.</li>
+<li>Paste the output in the form, then <strong>save it in a password manager</strong>.</li>
+<li>Without this exact key, nobody — not you, not us — can ever decrypt the credentials n8n stores. There is no recovery.</li>
+</ol>
+<div class="cmd"><code>openssl rand -base64 32</code><button type="button" data-copy="openssl rand -base64 32">Copy</button></div>
+<div class="tip"><strong>Windows.</strong> Run it in <strong>Git Bash</strong> (ships with Git for Windows). Native PowerShell alternative: <code>[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))</code> — same 44-character shape, either output works.</div>
+</div>
+</div>
+
+<!-- Key Features -->
  <div class="section">
  <h2>Key Features</h2>
 
@@ -198,6 +303,26 @@
  <script>
  (function() {
  try { if (localStorage.getItem('vishwakarma-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}
+ // Copy buttons on command blocks. Clipboard API with a fallback that works
+ // without permissions prompts, because a help page that cannot hand you the
+ // command has failed at its one job.
+ document.addEventListener('click', function(e) {
+   const btn = e.target.closest('[data-copy]');
+   if (!btn) return;
+   const text = btn.getAttribute('data-copy');
+   const done = function() { btn.textContent = 'Copied'; setTimeout(function() { btn.textContent = 'Copy'; }, 1500); };
+   const fallback = function() {
+     const ta = document.createElement('textarea');
+     ta.value = text;
+     document.body.appendChild(ta);
+     ta.select();
+     try { document.execCommand('copy'); done(); } catch (_) {}
+     document.body.removeChild(ta);
+   };
+   if (navigator.clipboard && navigator.clipboard.writeText) {
+     navigator.clipboard.writeText(text).then(done, function() { fallback(); });
+   } else { fallback(); }
+ });
  })();
  </script>
 </body>

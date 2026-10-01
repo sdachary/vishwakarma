@@ -138,6 +138,23 @@ describe('GET /api/catalog', () => {
     assert.ok(machine.optionDetails?.['e2-micro']?.tradeoff, 'each choice ships its tradeoff')
   })
 
+  it('carries the guide help the page needs to render the field', async () => {
+    // The order page renders "How to get this" links, inline steps and command
+    // blocks purely from these tables. If the catalog drops them, fields go
+    // back to bare hints and a fresh user is stranded — so the coupling is
+    // asserted, not assumed.
+    const form = await catalog()
+    const key = form.orderForm.find((i) => i.key === 'n8nEncryptionKey')
+    assert.strictEqual(key.guide, 'n8n-encryption-key', 'the encryption field links its guide section')
+    assert.ok(key.steps?.length >= 3, 'inline steps ship for the common case')
+    assert.strictEqual(key.command?.run, 'openssl rand -base64 32', 'the copy button copies something real')
+    for (const field of ['saKey', 'tunnelToken', 'sshPubkey', 'ghToken', 'backupRepo']) {
+      const input = form.orderForm.find((i) => i.key === field)
+      assert.ok(input.guide, `${field} links a guide section`)
+      assert.ok(input.steps?.length, `${field} ships inline steps`)
+    }
+  })
+
   it('never publishes a secret hint that would carry the value', async () => {
     const form = await catalog()
     assert.ok(form.orderForm.filter((i) => i.type === 'secret').length >= 4)

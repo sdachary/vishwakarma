@@ -25,6 +25,11 @@
       "label": "GCP project ID",
       "group": "Your GCP project",
       "hint": "6-30 characters, lowercase. Use a dedicated project for n8n.",
+      "guide": "gcp-project",
+      "steps": [
+        "Create a project at console.cloud.google.com — one per service, so deleting it later removes everything.",
+        "Use lowercase letters, digits and hyphens; the project ID is what goes here, not the display name."
+      ],
       "required": true,
       "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
     },
@@ -44,7 +49,9 @@
       "group": "Your GCP project",
       "hint": "Only the free-tier 1GB e2-micro option is offered until paid-machine pricing is final.",
       "required": true,
-      "options": ["e2-micro"],
+      "options": [
+        "e2-micro"
+      ],
       "default": "e2-micro",
       "option_prices": {
         "e2-micro": 1499800
@@ -65,6 +72,15 @@
       "label": "SSH public key",
       "group": "Your GitHub",
       "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+      "guide": "ssh-public-key",
+      "steps": [
+        "If you have no key yet, generate one with the command below, accepting all defaults.",
+        "Then print the .pub file and paste the whole single line here — public key only, never the private one."
+      ],
+      "command": {
+        "run": "ssh-keygen -t ed25519",
+        "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+      },
       "required": true,
       "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
     },
@@ -73,6 +89,11 @@
       "type": "text",
       "label": "GitHub username",
       "group": "Your GitHub",
+      "guide": "github-backup-repo",
+      "steps": [
+        "Your plain GitHub handle — the same name in your profile URL github.com/NAME.",
+        "It must own the backup repository below, so the token in the next field can write to it."
+      ],
       "required": true,
       "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
     },
@@ -82,6 +103,11 @@
       "label": "GCP service account email",
       "group": "Your GCP project",
       "hint": "The Compute Engine admin on the project above, e.g. n8n@your-project.iam.gserviceaccount.com",
+      "guide": "gcp-service-account-key",
+      "steps": [
+        "In your project: IAM & Admin → Service Accounts → Create, grant Compute Admin, then Keys → Add key → JSON.",
+        "The email is the client_email inside that JSON file; the key itself goes in the next field."
+      ],
       "required": true,
       "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
     },
@@ -91,6 +117,11 @@
       "label": "GCP service account private key",
       "group": "Your GCP project",
       "hint": "Download the JSON key for that account and paste the private_key field. We store it encrypted, use it in memory to sign a short-lived token for Google, and delete it when the build succeeds. Google receives that token, never the key.",
+      "guide": "gcp-service-account-key",
+      "steps": [
+        "Open the JSON key file you downloaded and copy only the private_key value, from -----BEGIN to -----END.",
+        "Paste the whole block including both marker lines; nothing else from the file is needed."
+      ],
       "required": true,
       "pattern": "^-----BEGIN PRIVATE KEY-----[\\s\\S]+-----END PRIVATE KEY-----\\s*$",
       "wipe_after": "provision_success"
@@ -101,6 +132,11 @@
       "label": "n8n hostname",
       "group": "Reaching it",
       "hint": "The public address you will use, e.g. n8n.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+      "guide": "cloudflare-tunnel",
+      "steps": [
+        "In your Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel.",
+        "Add a public hostname pointing at http://localhost:5678, then use that hostname here."
+      ],
       "required": true,
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
     },
@@ -110,6 +146,11 @@
       "label": "Cloudflare tunnel token",
       "group": "Reaching it",
       "hint": "From your tunnel\\u2019s cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+      "guide": "cloudflare-tunnel",
+      "steps": [
+        "On the tunnel's overview page Cloudflare shows an install command containing a long token.",
+        "Copy only the token part (it starts with eyJhZG1pbiI6) and paste it here."
+      ],
       "required": true,
       "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
       "wipe_after": "provision_success"
@@ -119,10 +160,20 @@
       "type": "secret",
       "label": "n8n encryption key",
       "group": "Backups and keys",
-      "hint": "Run: openssl rand -base64 32. n8n uses this to encrypt the credentials you store in it. We see it once, in memory, to install it, then delete our copy \u2014 so keep yours safe, because nobody can recover it for you.",
+      "hint": "n8n uses this to encrypt the credentials you store in it. We see it once, in memory, to install it, then delete our copy.",
       "required": true,
       "pattern": "^[A-Za-z0-9+/]{40,}={0,2}$",
-      "wipe_after": "provision_success"
+      "wipe_after": "provision_success",
+      "guide": "n8n-encryption-key",
+      "steps": [
+        "Run the command below in Terminal (macOS/Linux) or Git Bash (Windows) — it prints one random key.",
+        "Paste the output here, then save it somewhere safe like a password manager.",
+        "Without this exact key, nobody — not you, not us — can ever decrypt the credentials n8n stores."
+      ],
+      "command": {
+        "run": "openssl rand -base64 32",
+        "label": "Run in Terminal (macOS/Linux) or Git Bash (Windows). Paste the printed key here and keep a copy."
+      }
     },
     {
       "key": "ghToken",
@@ -130,6 +181,12 @@
       "label": "GitHub fine-grained PAT",
       "group": "Your GitHub",
       "hint": "Read and write on your n8n backup repository only. Destroyed from our records once n8n answers.",
+      "guide": "github-token",
+      "steps": [
+        "GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate.",
+        "Give it access to only the backup repository, with Contents read and write — nothing else.",
+        "Copy the token once; GitHub never shows it again, so paste it here right away."
+      ],
       "required": true,
       "wipe_after": "provision_success",
       "pattern": "^(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})$"
@@ -140,6 +197,11 @@
       "label": "n8n backup repository",
       "group": "Your GitHub",
       "hint": "e.g. https://github.com/you/backup.git",
+      "guide": "github-backup-repo",
+      "steps": [
+        "Create a new private repository on GitHub — empty, no README needed; the first backup fills it.",
+        "Paste its HTTPS URL here; keep it private, since database snapshots land in it hourly."
+      ],
       "required": true,
       "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:\\.git)?$"
     }

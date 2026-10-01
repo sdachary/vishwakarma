@@ -251,6 +251,40 @@ describe('option pricing', () => {
     assert.match(validateManifest(badText).errors.join(' '), /benefit/);
   });
 
+  it('requires guide anchors, steps and commands to be usable', () => {
+    // A guide anchor the page links blindly must be a real slug; a step must
+    // be a sentence; a command must be runnable — otherwise the "help" is a
+    // link to nowhere, a blank bullet, or a copy button that copies air.
+    const badGuide = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, guide: 'Has Spaces!' } : i)),
+    };
+    assert.match(validateManifest(badGuide).errors.join(' '), /guide/);
+
+    const badSteps = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, steps: ['Do the thing', '  ', 'x'.repeat(201)] } : i)),
+    };
+    assert.match(validateManifest(badSteps).errors.join(' '), /steps\[1\]/);
+
+    const badCommand = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, command: { label: 'no run here' } } : i)),
+    };
+    assert.match(validateManifest(badCommand).errors.join(' '), /command\.run/);
+  });
+
+  it('links every manifest guide anchor to a real guide section', () => {
+    // validateManifest checks the anchor is a slug; this checks it lands
+    // somewhere. A section renamed without updating the manifest is a "How to
+    // get this" link to nowhere, and nothing else would catch it.
+    const page = readFileSync(join(ROOT, 'pages/guide.html'), 'utf8');
+    const ids = new Set([...page.matchAll(/id="([a-z0-9-]+)"/g)].map((m) => m[1]));
+    const anchors = n8n.inputs.filter((i) => i.guide).map((i) => i.guide);
+    assert.ok(anchors.length >= 7, 'credential fields carry guide anchors');
+    for (const a of anchors) assert.ok(ids.has(a), `guide.html has no section #${a}`);
+  });
+
   it('warns instead of refusing when the requirement exceeds the free tier', () => {
     // Owner decision 2026-09-28: comply, disclose, do not veto. Uses a complete value
     // set so `ok` reflects the over-free-tier question and nothing else.

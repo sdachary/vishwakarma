@@ -188,6 +188,34 @@
           "group": {
             "type": "string",
             "description": "Which fieldset this input renders in on the order page. Keeps the form grouped by intent \u2014 who you are, your cloud, how it is exposed \u2014 instead of one flat wall of fields."
+          },
+          "guide": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "Anchor of the matching section in pages/guide.html (e.g. gcp-service-account-key). The order page renders a 'How to get this' link to /guide#anchor in a new tab. A fresh user who owns none of these credentials follows the links in form order and ends up with everything."
+          },
+          "steps": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "description": "Short inline steps shown under the field itself, so the common case never needs to leave the form. Each step is one sentence. Full walkthroughs live in the guide section, not here."
+          },
+          "command": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["run"],
+            "properties": {
+              "run": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Exact runnable command (e.g. openssl rand -base64 32). Rendered in a copyable code block; runs unchanged in PowerShell, bash and zsh unless the label says otherwise."
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "One line saying what the command does and where to run it. Shown above the command."
+              }
+            }
           }
         }
       }

@@ -1114,6 +1114,12 @@ export default {
             optionPrices: i.option_prices || null,
             optionNotes: i.option_notes || null,
             optionDetails: i.option_details || null,
+            // Help affordances: guide anchor + inline steps + runnable command.
+            // Same trust model as the pricing tables — manifest data the page
+            // renders verbatim, never anything the request supplies.
+            guide: i.guide || null,
+            steps: i.steps || null,
+            command: i.command || null,
           })),
           // Regions where the provider charges us nothing. The page turns this into the
           // "this choice is free / this one is billed to you" split.

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Order — Vaya Labs</title>
 <meta name="description" content="Order a self-hosted n8n instance. You keep the cloud account, the data and the keys.">
+<script src="/shared/theme.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -20,17 +21,21 @@
   --mono:'DM Mono','JetBrains Mono',ui-monospace,monospace;
   --radius:12px; --shadow:0 4px 24px rgba(0,0,0,.08);
 }
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#09090b; --bg2:#18181b; --surface:#131316; --border:#27272a; --border2:#3f3f46;
+/* Dark mode follows the shared toggle (html.dark, persisted in localStorage),
+   same as every other page — not the OS preference, so the choice sticks. */
+html.dark{
+  --bg:#09090b; --bg2:#18181b; --surface:#131316; --border:#27272a; --border2:#3f3f46;
     --teal:#2dd4bf; --teal-lt:#0d2b28; --teal-b:#5eead4;
   --teal-ink:#5eead4;
     --ink:#fafafa; --ink2:#d4d4d8; --ink3:#a1a1aa; --ink4:#71717a;
     --green:#4ade80; --green-lt:#0d2818; --green-b:#86efac;
     --red:#f87171; --red-lo:#2a1113; --amber:#fbbf24; --amber-lo:#2a1f08;
     --shadow:0 4px 24px rgba(0,0,0,.5);
-  }
 }
+/* Header theme toggle — same control as portal/landing, styled to this page. */
+.top-actions{display:flex;align-items:center;gap:10px}
+.theme-btn{background:none;border:1px solid var(--border2);border-radius:9px;color:var(--ink3);font:500 14px/1 var(--sans);padding:8px 11px;cursor:pointer}
+.theme-btn:hover{color:var(--teal-ink);border-color:var(--teal-b)}
 *,*::before,*::after{box-sizing:border-box}
 body{
   margin:0; background:var(--bg); color:var(--ink);
@@ -114,6 +119,18 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
    helps you fill the field in, this one tells you what it will cost you elsewhere. */
 .opt-note{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink3)}
 
+/* Inline help under a field: numbered steps for the common case, a "full guide"
+   link for the walkthrough, and a copyable command where one exists. All three
+   come from the manifest, so help text cannot drift from what the field accepts. */
+.steps{margin:7px 0 0;padding-left:22px;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.steps li{margin:2px 0}
+.guide-link{display:inline-block;margin-top:7px;font-size:12.5px}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;margin-top:7px}
+.cmd code{flex:1;font-family:var(--mono);font-size:12.5px;color:var(--ink);overflow-x:auto;white-space:nowrap}
+.cmd button{flex:none;font-size:12px;font-weight:500;color:var(--ink3);background:var(--surface);border:1px solid var(--border2);border-radius:6px;padding:6px 12px;cursor:pointer}
+.cmd button:hover{color:var(--teal-ink);border-color:var(--teal-b)}
+.cmd-label{font-size:12.5px;color:var(--ink3);margin:7px 0 0;line-height:1.5}
+
 /* Exclusive choices render as cards rather than a dropdown when the manifest says
    so: a customer choosing between machines should see the price, benefit and
    tradeoff without opening a menu first. */
@@ -192,7 +209,10 @@ button.submit:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
   <header class="top">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">V</span> Vaya Labs <small>/ order</small></a>
-    <a href="/" class="hint">Back to site</a>
+    <div class="top-actions">
+      <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+      <a href="/" class="hint">Back to site</a>
+    </div>
   </header>
 
   <main id="main">
@@ -335,6 +355,46 @@ function field(input) {
     const hint = el('span', { class: 'hint', id: `${id}-hint`, text: input.hint });
     wrap.append(hint);
     control.setAttribute('aria-describedby', hint.id);
+  }
+  // Inline steps for the common case — the field's own short version of what
+  // the guide section walks through in full. Manifest-owned, like the hint.
+  if (input.steps?.length) {
+    wrap.append(el('ol', { class: 'steps' }, input.steps.map((s) => el('li', { text: s }))));
+  }
+  // A runnable command with a copy button, where the manifest provides one.
+  // The button copies; it never runs anything — the page has no business
+  // executing shell commands on the customer's machine.
+  if (input.command?.run) {
+    if (input.command.label) wrap.append(el('p', { class: 'cmd-label', text: input.command.label }));
+    wrap.append(el('div', { class: 'cmd' }, [
+      el('code', { text: input.command.run }),
+      el('button', {
+        type: 'button', 'data-copy': input.command.run, text: 'Copy',
+        onclick: (e) => {
+          const btn = e.currentTarget;
+          const text = input.command.run;
+          const done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); };
+          const fallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (_) {}
+            document.body.removeChild(ta);
+          };
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+          else fallback();
+        },
+      }),
+    ]));
+  }
+  // The way out to the full walkthrough. New tab, so half-filled form state
+  // stays exactly where the user left it.
+  if (input.guide) {
+    wrap.append(el('a', {
+      class: 'guide-link', href: `/guide#${input.guide}`,
+      target: '_blank', rel: 'noopener', text: 'How to get this →',
+    }));
   }
   wrap.append(el('span', { class: 'err', role: 'alert' }));
   return wrap;
