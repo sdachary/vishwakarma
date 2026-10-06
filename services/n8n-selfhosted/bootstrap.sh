@@ -1,14 +1,15 @@
 #!/bin/bash
-# vishwakarma (n8n) bootstrap for a GCP VM. The memory ceiling is read from the
-# machine at boot, so the same script serves every size we sell.
-# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.
-# Reads the env file the engine wrote to $ENV_SRC.
+# vishwakarma (n8n) bootstrap for any cloud VM (GCP, OCI). The memory ceiling is
+# read from the machine at boot, so the same script serves every size we sell.
+# Shared by services/n8n-selfhosted and services/n8n-oci — change once, both
+# clouds get it. Idempotent — safe to re-run. Runs as root via cloud-init
+# startup-script. Reads the env file the engine wrote to $ENV_SRC.
 set -euo pipefail
 
 N8N_VERSION=1.111.0
 N8N_USER=n8n
 N8N_DIR=/var/lib/n8n
-ENV_SRC="${ENV_SRC:-/tmp/.env.gcp}"
+ENV_SRC="${ENV_SRC:-/tmp/.env.provision}"
 ENV_FILE=/etc/vishwakarma/n8n.env
 
 log() { echo -e "\e[36m→ $1\e[0m"; }
@@ -49,7 +50,7 @@ mkdir -p "$N8N_DIR" "$N8N_DIR/backups" /etc/vishwakarma
 chown -R "$N8N_USER:$N8N_USER" "$N8N_DIR"
 
 # WEBHOOK_URL is already the tunnel hostname — no public-IP discovery, no sed, and
-# nothing that breaks when GCP hands the machine a different address tomorrow.
+# nothing that breaks when the cloud hands the machine a different address tomorrow.
 log "install env → $ENV_FILE"
 install -m 600 "$ENV_SRC" "$ENV_FILE"
 grep -q '^N8N_USER_FOLDER=' "$ENV_FILE" || echo "N8N_USER_FOLDER=$N8N_DIR" >> "$ENV_FILE"
@@ -70,7 +71,7 @@ MEM_MAX_M=$(( ${MEM_TOTAL_KB:-0} / 1024 * 3 / 4 ))
 log "systemd unit (MemoryMax ${MEM_MAX_M}M of $(( ${MEM_TOTAL_KB:-0} / 1024 ))M box)"
 cat > /etc/systemd/system/n8n.service <<UNIT
 [Unit]
-Description=vishwakarma — n8n ${N8N_VERSION} (GCP)
+Description=vishwakarma — n8n ${N8N_VERSION} (cloud VM)
 After=network-online.target
 Wants=network-online.target
 

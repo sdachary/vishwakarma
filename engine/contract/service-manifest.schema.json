@@ -36,6 +36,22 @@
       "type": "string",
       "maxLength": 200
     },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "blurb"],
+      "description": "Product grouping for the order page. Services sharing a product id are variants of one product (e.g. n8n on GCP vs Oracle) — the page asks product first, cloud second, instead of listing near-duplicate cards.",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,39}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "blurb": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "variant_label": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Short cloud/option name shown on the variant card (e.g. Google Cloud). Required when product is set."
+    },
     "pricing": {
       "type": "object",
       "required": [
@@ -235,6 +251,7 @@
             "type": "string",
             "enum": [
               "gcp-vm",
+              "oci-vm",
               "script"
             ]
           }
@@ -285,7 +302,8 @@
         "provider": {
           "type": "string",
           "enum": [
-            "gcp-vm"
+            "gcp-vm",
+            "oci-vm"
           ],
           "description": "Implemented providers. Kept in sync with IMPLEMENTED_PROVIDERS in engine/catalog.mjs; a test asserts the two agree, because this enum is what a service author codes against and a stale list invites a service that cannot be provisioned."
         },
@@ -297,7 +315,11 @@
           "description": "Which declared input holds the machine type. When set, the customer's pick OVERRIDES the fixed machine_type above. This is how a requirement larger than the free tier gets built instead of refused: the engine validates the value against that input's `options`, prices it, and passes the same string to the provider, so the thing priced is the thing built."
         },
         "image": {
-          "type": "string"
+          "type": [
+            "string",
+            "object"
+          ],
+          "description": "GCP: image family path. OCI: image OCID, or {os, version} resolved to the newest AVAILABLE image at fulfil time (pinned OCIDs rot per region)."
         },
         "disk_gb": {
           "type": "integer",
@@ -310,6 +332,26 @@
         "ssh_key": {
           "type": "string",
           "description": "Which declared input holds the SSH public key."
+        },
+        "scope_key": {
+          "type": "string",
+          "description": "Which declared input holds the scope: GCP project, OCI compartment OCID. Defaults to the project input."
+        },
+        "region_key": {
+          "type": "string",
+          "description": "Which declared input holds the region (OCI: selects the API realm host). Defaults to the region input."
+        },
+        "subnet_key": {
+          "type": "string",
+          "description": "OCI only: which declared input holds the customer subnet OCID. Required for oci-vm — its security lists stay theirs to own."
+        },
+        "shape_config": {
+          "type": "object",
+          "description": "OCI Flex shapes: {ocpus, memory_gbs} within the Always Free ceilings (4 OCPU, 24GB).",
+          "properties": {
+            "ocpus": { "type": "integer" },
+            "memory_gbs": { "type": "integer" }
+          }
         },
         "ssh_user": {
           "type": "string"

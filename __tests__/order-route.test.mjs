@@ -1,5 +1,8 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import worker from '../pages/_worker.js'
 import { MANIFESTS } from '../engine/manifests.generated.mjs'
 
@@ -106,10 +109,52 @@ async function submit(env = ENV(), mutate = (v) => v) {
 }
 
 describe('GET /api/catalog', () => {
-  const catalog = async () => {
+  const catalog = async (id = 'n8n-selfhosted') => {
     const res = await worker.fetch(new Request('https://vishwakarma.test/api/catalog'), ENV())
-    return (await res.json()).services[0]
+    const services = (await res.json()).services
+    // Pin the service under test: with several services published, services[0]
+    // is build order, not a contract. The picker test below covers discovery.
+    return services.find((s) => s.id === id)
   }
+
+  it('publishes every service with a form', async () => {
+    const res = await worker.fetch(new Request('https://vishwakarma.test/api/catalog'), ENV())
+    const services = (await res.json()).services
+    assert.ok(services.length >= 2, 'gcp and oci services both published')
+    for (const s of services) {
+      assert.ok(s.orderForm?.length, `${s.id} ships a form`)
+      assert.ok(s.orderForm.every((i) => i.group), `${s.id}: no field left ungrouped`)
+    }
+  })
+
+  it('groups n8n variants under one product for the picker', async () => {
+    // Product-first UX: the page asks product, then cloud. If the two n8n
+    // services ever drift to different product ids, the picker shows two
+    // near-duplicate products instead of one cloud choice.
+    const res = await worker.fetch(new Request('https://vishwakarma.test/api/catalog'), ENV())
+    const services = (await res.json()).services
+    const n8n = services.filter((s) => s.product?.id === 'n8n')
+    assert.strictEqual(n8n.length, 2, 'both clouds grouped under product n8n')
+    for (const s of n8n) {
+      assert.ok(s.variantLabel, `${s.id} names its variant for the cloud card`)
+      assert.strictEqual(s.pricing.oneTime, 1499800, `${s.id}: same box class, same fee`)
+    }
+  })
+
+  it('renders every manifest group instead of dropping unknown ones', async () => {
+    // Regression pin: when the second service arrived with group
+    // 'Your Oracle Cloud', the page's hardcoded GROUP_ORDER silently dropped
+    // all 8 of its fields — no error, just a form missing its cloud section.
+    // Groups render in story order first, then any manifest group the page
+    // does not know yet, so a new cloud can never vanish without a trace.
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+    const page = readFileSync(join(root, 'pages/order.html'), 'utf8')
+    assert.ok(page.includes('[...grouped.keys()]'), 'unknown groups render after known ones')
+    const groups = new Set(MANIFESTS.flatMap((m) => m.inputs.map((i) => i.group || 'Details')))
+    for (const g of groups) {
+      assert.ok(page.includes(`'${g}'`), `group "${g}" has a story note on the page`)
+    }
+  })
 
   it('publishes a form containing every field the order route demands', async () => {
     // The order page renders from this list. If it and validateInputs disagree, a
@@ -311,6 +356,29 @@ describe('POST /api/quote', () => {
     assert.strictEqual(res.status, 200)
     assert.strictEqual(body.oneTime, MANIFESTS.find((m) => m.id === 'n8n-selfhosted').pricing.one_time)
     assert.ok(body.warnings.some((w) => /asia-south1/.test(w)), 'the page must show the billed region beside the price')
+  })
+})
+
+describe('POST /api/propose', () => {
+  it('ranks placements without creating anything', async () => {
+    const res = await post('/api/propose', { requirements: [{ product: 'n8n' }] })
+    const body = await res.json()
+
+    assert.strictEqual(res.status, 200)
+    assert.ok(body.placements.length >= 2, 'defaults plus an all-free placement')
+    assert.ok(body.placements.every((p) => Array.isArray(p.lines) && typeof p.vayaOneTime === 'number'))
+  })
+
+  it('rejects unresolvable requirements instead of guessing', async () => {
+    const res = await post('/api/propose', { requirements: [{ product: 'nope' }] })
+    assert.strictEqual(res.status, 400)
+    const body = await res.json()
+    assert.ok(body.error.details.errors.length, 'the UI gets something to show')
+  })
+
+  it('requires at least one requirement', async () => {
+    const res = await post('/api/propose', { requirements: [] })
+    assert.strictEqual(res.status, 400)
   })
 })
 

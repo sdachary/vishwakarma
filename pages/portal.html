@@ -58,7 +58,7 @@
 </div>
 
 <script type="module">
-import { $, el, money, api } from '/shared/ui.js';
+import { $, el, money, api, deleteCredentialInputs } from '/shared/ui.js';
 
 const gate = $('#gate');
 let orders = [];
@@ -107,24 +107,20 @@ for (const o of orders) {
     ]));
   }
   // Removal is per service, never "delete everything": each live resource gets
-  // its own form, its own fresh key, and its own confirm. The key is pasted
-  // here, used once, and never stored anywhere.
+  // its own form, its own fresh credential, and its own confirm. The fields
+  // come from the shared provider table, so adding a cloud never means
+  // editing this page — and the key is pasted here, used once, never stored.
   if (o.status === 'handed_over') {
     for (const r of resources.filter((x) => x.live !== false && x.instance)) {
-      const key = `${o.id}:${r.service || ''}:${r.instance}`;
-      const emailInput = el('input', {
-        type: 'text', placeholder: 'Service-account email', 'aria-label': `Service-account email for ${r.service || 'service'}`,
-        style: 'width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin-top:8px',
-      });
-      const keyInput = el('input', {
-        type: 'password', placeholder: 'Fresh private-key block', autocomplete: 'off',
-        'aria-label': `Fresh private key for ${r.service || 'service'}`,
-        style: 'width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin-top:8px',
+      const creds = deleteCredentialInputs(r.provider || 'gcp-vm', r.service || 'service');
+      creds.wrap.querySelectorAll('input').forEach((input) => {
+        input.style.cssText = 'width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin-top:8px';
       });
       const delBtn = el('button', { class: 'btn btn-primary', type: 'button', text: `Decommission ${r.service || 'service'}` });
       delBtn.addEventListener('click', async () => {
-        if (!emailInput.value.trim() || !keyInput.value) {
-          noticeBox('error', 'Paste the service-account email and a fresh private-key block first.');
+        const filled = creds.read();
+        if (Object.values(filled).some((v) => !String(v || '').trim())) {
+          noticeBox('error', 'Fill every credential field first — the delete runs as you, so it needs your key.');
           return;
         }
         if (!confirm(`Delete ${r.service || 'this service'} (${r.instance})? The boot disk goes with it. This cannot be undone — your backup repo and encryption key are the only way back.`)) return;
@@ -132,8 +128,9 @@ for (const o of orders) {
         try {
           await api('/api/order/decommission', {
             orderId: o.id, ...(r.service ? { service: r.service } : {}),
-            saEmail: emailInput.value.trim(), saKey: keyInput.value,
+            ...Object.fromEntries(Object.entries(filled).map(([k, v]) => [k, String(v).trim()])),
           });
+          creds.clearSecrets();
           location.reload();
         } catch (err) {
           noticeBox('error', err.message);
@@ -141,8 +138,8 @@ for (const o of orders) {
         }
       });
       cardKids.push(el('div', { style: 'margin-top:10px;border-top:1px solid var(--border);padding-top:10px' }, [
-        el('p', { class: 'sub', text: `Remove ${r.service || 'this service'} (${r.instance}). Needs a fresh key — we hold none of yours.` }),
-        emailInput, keyInput,
+        el('p', { class: 'sub', text: `Remove ${r.service || 'this service'} (${r.instance}). Needs a fresh credential — we hold none of yours.` }),
+        creds.wrap,
         el('div', { style: 'margin-top:10px' }, [delBtn]),
       ]));
     }

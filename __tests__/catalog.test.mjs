@@ -9,7 +9,7 @@ import { MANIFESTS } from '../engine/manifests.generated.mjs';
 import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
 import { buildFirewallBody, buildInstanceBody } from '../engine/providers/gcp-vm.mjs';
 import { IDS } from '../engine/providers/index.mjs';
-import { healthCheck, IMPLEMENTED_PROVIDERS, quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
+import { healthCheck, IMPLEMENTED_PROVIDERS, propose, quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const n8n = MANIFESTS.find((m) => m.id === 'n8n-selfhosted');
@@ -280,9 +280,25 @@ describe('option pricing', () => {
     // get this" link to nowhere, and nothing else would catch it.
     const page = readFileSync(join(ROOT, 'pages/guide.html'), 'utf8');
     const ids = new Set([...page.matchAll(/id="([a-z0-9-]+)"/g)].map((m) => m[1]));
-    const anchors = n8n.inputs.filter((i) => i.guide).map((i) => i.guide);
-    assert.ok(anchors.length >= 7, 'credential fields carry guide anchors');
-    for (const a of anchors) assert.ok(ids.has(a), `guide.html has no section #${a}`);
+    // Every service, not just the first: a second service's anchor rots exactly
+    // as quietly as the first one's would.
+    for (const manifest of MANIFESTS) {
+      const anchors = manifest.inputs.filter((i) => i.guide).map((i) => i.guide);
+      for (const a of anchors) assert.ok(ids.has(a), `${manifest.id}: guide.html has no section #${a}`);
+    }
+    const total = MANIFESTS.flatMap((m) => m.inputs.filter((i) => i.guide));
+    assert.ok(total.length >= 9, 'credential fields carry guide anchors');
+  });
+
+  it('requires a usable product block when services group into variants', () => {
+    // The order page groups by product.id and cards by variant_label. A bad
+    // slug breaks grouping silently; a missing label renders an empty card.
+    const badSlug = { ...n8n, product: { id: 'N8N!', title: 'n8n', blurb: 'b' }, variant_label: 'GCP' };
+    assert.match(validateManifest(badSlug).errors.join(' '), /product\.id/);
+    const noLabel = { ...n8n, product: { id: 'n8n', title: 'n8n', blurb: 'b' }, variant_label: undefined };
+    assert.match(validateManifest(noLabel).errors.join(' '), /variant_label/);
+    const noBlurb = { ...n8n, product: { id: 'n8n', title: 'n8n', blurb: '' }, variant_label: 'GCP' };
+    assert.match(validateManifest(noBlurb).errors.join(' '), /product/);
   });
 
   it('warns instead of refusing when the requirement exceeds the free tier', () => {
@@ -299,6 +315,100 @@ describe('option pricing', () => {
     const free = validateInputs([n8n], complete({ machine: 'e2-micro', zone: 'us-central1-a' }));
     assert.strictEqual(free.ok, true);
     assert.deepStrictEqual(free.warnings, []);
+  });
+});
+
+describe('proposals', () => {
+  // propose() answers product → services → requirements with ranked placements.
+  // Every fee below comes from the manifests, never from the test — pinning a
+  // literal would only re-test the number and rot on every price change.
+  const req = (product, pins = {}) => ({ product, ...pins });
+
+  it('rejects empty, oversized, and unresolvable requirements', () => {
+    assert.deepStrictEqual(propose(MANIFESTS, { now: NOW }).placements, []);
+    assert.ok(propose(MANIFESTS, { requirements: [], now: NOW }).errors.length, 'empty');
+    assert.ok(propose(MANIFESTS, {
+      requirements: Array.from({ length: 9 }, (_, i) => req(`p${i}`)), now: NOW,
+    }).errors.length, 'bounded');
+    assert.ok(propose(MANIFESTS, { requirements: [req('nope')], now: NOW }).errors.length, 'unknown product');
+    assert.ok(propose(MANIFESTS, { requirements: [req('n8n', { machine: 'e2-giant' })], now: NOW }).errors.length, 'unpickable machine');
+    assert.ok(propose(MANIFESTS, { requirements: [req('n8n', { provider: 'azure-vm' })], now: NOW }).errors.length, 'unimplemented provider');
+    for (const r of [
+      propose(MANIFESTS, { requirements: [req('nope')], now: NOW }),
+      propose(MANIFESTS, { requirements: [req('n8n', { machine: 'e2-giant' })], now: NOW }),
+    ]) {
+      assert.deepStrictEqual(r.placements, [], 'an error is never half an answer');
+    }
+  });
+
+  it('proposes defaults and an all-free placement for one product', () => {
+    const { placements, errors } = propose(MANIFESTS, { requirements: [req('n8n')], now: NOW });
+    assert.deepStrictEqual(errors, []);
+    const ids = placements.map((p) => p.id);
+    assert.ok(ids.includes('defaults'), 'always answers the defaults');
+    assert.ok(ids.includes('free'), 'an all-free placement exists while both clouds have free tiers');
+    const free = placements.find((p) => p.id === 'free');
+    assert.ok(free.lines.every((l) => l.providerStatus === 'free'), 'free means free on every line');
+    assert.strictEqual(free.providerBilled, false);
+    assert.strictEqual(free.vayaOneTime, n8n.pricing.one_time, 'fee from the manifest, not the test');
+    assert.ok(free.lines.every((l) => typeof l.providerNote === 'string' && l.providerNote), 'every line explains its provider cost');
+  });
+
+  it('places repeated requirements independently', () => {
+    // Two n8n requirements with no pins: each resolves to its own cheapest-free
+    // line. Cross-requirement quota distribution (one box per free tier, so the
+    // second spills to the other cloud) is future work — the placement shape
+    // already carries per-line provider/machine/region, which is what a
+    // quota-aware ranker will need.
+    const { placements, errors } = propose(MANIFESTS, { requirements: [req('n8n'), req('n8n')], now: NOW });
+    assert.deepStrictEqual(errors, []);
+    const free = placements.find((p) => p.id === 'free');
+    assert.ok(free, 'two free boxes are placeable');
+    assert.strictEqual(free.lines.length, 2);
+    assert.ok(free.lines.every((l) => l.providerStatus === 'free'));
+    assert.strictEqual(free.vayaOneTime, n8n.pricing.one_time * 2);
+  });
+
+  it('honours pins and discloses what they cost', () => {
+    const oci = propose(MANIFESTS, { requirements: [req('n8n', { provider: 'oci-vm' })], now: NOW });
+    assert.deepStrictEqual(oci.errors, []);
+    assert.ok(oci.placements[0].lines.every((l) => l.provider === 'oci-vm'), 'provider pin filters variants');
+
+    const paid = propose(MANIFESTS, { requirements: [req('n8n', { region: 'asia-south1' })], now: NOW });
+    assert.deepStrictEqual(paid.errors, []);
+    assert.strictEqual(paid.placements[0].providerBilled, true, 'a pinned paid region is disclosed, not vetoed');
+    assert.ok(paid.placements[0].lines.every((l) => l.providerStatus === 'billed'));
+    assert.ok(!paid.placements.some((p) => p.id === 'free'), 'no all-free placement when the pin forbids it');
+
+    const big = propose(
+      [{
+        ...n8n,
+        inputs: n8n.inputs.map((i) => (i.key === 'machine' ? {
+          ...i,
+          options: ['e2-micro', 'e2-medium'],
+          option_prices: { 'e2-micro': n8n.pricing.one_time, 'e2-medium': 1999800 },
+          option_notes: { ...(i.option_notes || {}), 'e2-medium': 'paid box note' },
+        } : i)),
+      }, MANIFESTS.find((m) => m.id === 'n8n-oci')],
+      { requirements: [req('n8n', { machine: 'e2-medium' })], now: NOW },
+    );
+    assert.deepStrictEqual(big.errors, []);
+    assert.ok(big.placements[0].lines.every((l) => l.service === 'n8n-selfhosted'),
+      'a machine only GCP sells filters the Oracle variant out');
+    assert.strictEqual(big.placements[0].providerBilled, true, 'matches the validateInputs warning logic');
+  });
+
+  it('never quotes a price the catalogue did not publish', () => {
+    const { placements } = propose(MANIFESTS, { requirements: [req('n8n')], now: NOW });
+    const table = n8n.inputs.find((i) => i.key === 'machine').option_prices;
+    for (const p of placements) {
+      for (const l of p.lines) {
+        const manifest = MANIFESTS.find((m) => m.id === l.service);
+        const input = (manifest.inputs || []).find((i) => i.option_prices);
+        const expected = input?.option_prices?.[l.machine] ?? manifest.pricing.one_time;
+        assert.strictEqual(l.vayaFee, expected, `${l.service}/${l.machine} priced from its own table`);
+      }
+    }
   });
 });
 

@@ -3,6 +3,12 @@
   "contract": 1,
   "title": "Self-hosted n8n on your GCP",
   "blurb": "Self-hosted n8n in a Google Cloud project you own and can delete at any time. Sized to what you need — the smallest option runs on Google's free tier.",
+  "product": {
+    "id": "n8n",
+    "title": "Self-hosted n8n",
+    "blurb": "Your workflows on a machine you own — set up, handed over, credentials wiped. Pick a cloud below."
+  },
+  "variant_label": "Google Cloud",
   "pricing": {
     "currency": "INR",
     "one_time": 1499800,

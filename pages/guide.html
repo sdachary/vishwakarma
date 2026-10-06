@@ -114,6 +114,8 @@
 <li><a href="#ssh-public-key">SSH public key</a> — how you get in yourself</li>
 <li><a href="#github-backup-repo">GitHub username + backup repository</a> — where backups live</li>
 <li><a href="#github-token">GitHub fine-grained token</a> — what lets backups be written</li>
+<li><a href="#oci-credentials">Oracle API credentials</a> — who builds the machine</li>
+<li><a href="#oci-network">Oracle network</a> — where it lives</li>
 <li><a href="#n8n-encryption-key">n8n encryption key</a> — what protects stored credentials</li>
 </ul>
 
@@ -179,6 +181,28 @@
 <li><strong>Copy the token immediately</strong> — GitHub never shows it again. Paste it in the form right away.</li>
 </ol>
 <div class="tip"><strong>Least privilege.</strong> A classic token or an over-scoped fine-grained token works too, but then a leak reaches further. This shape is the minimum that functions.</div>
+</div>
+
+<div class="guide-field" id="oci-credentials">
+<h3>Oracle Cloud API credentials (tenancy, user, fingerprint, key)</h3>
+<ol>
+<li>Sign in to the OCI console and click your profile icon (top right) → <strong>Tenancy</strong>. Copy the tenancy OCID — that is the first field.</li>
+<li>Open <strong>Identity → Users</strong> and create a dedicated user for automation (not your root login). Open it and copy its OCID — that is the second field.</li>
+<li>On that user page: <strong>API keys → Add API key → Generate key pair</strong>. Download the private key, and copy the <strong>fingerprint</strong> shown beside it — sixteen hex pairs like <code>aa:bb:cc:…</code>.</li>
+<li>Paste the whole downloaded private-key file, both marker lines included, in the key field.</li>
+</ol>
+<div class="tip"><strong>Scope.</strong> Give the user membership in a group with permission to manage instances in one compartment only — never tenancy-wide admin. We hold the key in request memory and delete our copy at handover.</div>
+</div>
+
+<div class="guide-field" id="oci-network">
+<h3>Oracle network (compartment, region, availability domain, subnet)</h3>
+<ol>
+<li><strong>Compartment:</strong> Identity → Compartments — copy the OCID. Your tenancy root OCID works too, since it is itself a compartment. One compartment per service keeps deletion clean.</li>
+<li><strong>Region:</strong> use your tenancy's home region (the region selector in the console header shows it). The Always Free micro is only free there — anywhere else bills at standard rates.</li>
+<li><strong>Availability domain:</strong> the region menu lists ADs like <code>Uocm:AP-HYDERABAD-1-AD-1</code>. Copy the full name exactly, including the prefix.</li>
+<li><strong>Subnet:</strong> Networking → Virtual cloud networks → your VCN → Subnets — copy any subnet OCID with internet access. The tunnel dials out, so no ingress rule is needed, and its security lists stay entirely yours.</li>
+</ol>
+<div class="tip"><strong>Free-tier shapes.</strong> E2.1 Micro is fixed-size (1 OCPU, 1GB). The Ampere A1 Flex shape follows later with its own sizing step — for now the catalogue offers the free micro only.</div>
 </div>
 
 <div class="guide-field" id="n8n-encryption-key">

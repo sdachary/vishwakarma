@@ -68,7 +68,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </main>
 </div>
 <script type="module">
-import { $, el, money, api, notice, requireAdmin } from '/shared/ui.js';
+import { $, el, money, api, notice, requireAdmin, deleteCredentialInputs } from '/shared/ui.js';
 let status = 'pending_approval';
 
 function orderCard(order) {
@@ -198,13 +198,26 @@ function orderCard(order) {
   if (order.status === 'handed_over' && liveResources.length) {
     const decomService = el('select', { 'aria-label': 'Service to decommission' },
       liveResources.map((r) => el('option', { value: r.service || '', text: `${r.service || '?'} · ${r.instance || ''}` })));
-    const decomEmail = el('input', { type: 'text', placeholder: 'Service-account email', 'aria-label': 'Service-account email' });
-    const decomKey = el('input', { type: 'password', placeholder: 'Fresh private-key block', 'aria-label': 'Fresh private-key block', autocomplete: 'off' });
+    const credRow = el('div', { class: 'row' });
+    const rebuildCreds = () => {
+      const picked = liveResources.length > 1
+        ? liveResources.find((r) => (r.service || '') === decomService.value) || liveResources[0]
+        : liveResources[0];
+      credRow.textContent = '';
+      // Fields follow the picked service's provider — a GCP key and an OCI key
+      // bundle are different shapes, and one static form cannot serve both.
+      const creds = deleteCredentialInputs(picked.provider || 'gcp-vm', picked.service || 'service');
+      credRow.append(creds.wrap);
+      return creds;
+    };
+    let creds = rebuildCreds();
+    decomService.addEventListener('change', () => { creds = rebuildCreds(); });
     const decomBtn = el('button', { class: 'secondary', text: 'Decommission' });
     decomBtn.addEventListener('click', async () => {
       const service = liveResources.length > 1 ? decomService.value : (liveResources[0].service || '');
-      if (!decomEmail.value.trim() || !decomKey.value) {
-        notice($('#notice'), 'error', 'Paste the service-account email and a fresh private-key block first.');
+      const filled = creds.read();
+      if (Object.values(filled).some((v) => !String(v || '').trim())) {
+        notice($('#notice'), 'error', 'Fill every credential field first — the customer sent them out of band.');
         return;
       }
       if (!confirm(`Delete ${service || 'the machine'} on ${order.id}? The boot disk goes with it. This cannot be undone — backups and the encryption key are the only way back.`)) return;
@@ -212,9 +225,9 @@ function orderCard(order) {
       try {
         const result = await api('/api/order/decommission', {
           orderId: order.id, ...(service ? { service } : {}),
-          saEmail: decomEmail.value.trim(), saKey: decomKey.value,
+          ...Object.fromEntries(Object.entries(filled).map(([k, v]) => [k, String(v).trim()])),
         });
-        decomKey.value = '';
+        creds.clearSecrets();
         notice($('#notice'), 'ok', `${result.service || 'Service'} on ${order.id} deleted${result.status === 'decommissioned' ? '; order closed.' : '; other services still live.'}`);
         await load({ clearNotice: false });
       } catch (e) {
@@ -225,7 +238,8 @@ function orderCard(order) {
     card.append(
       el('div', { class: 'row' }, [el('label', { class: 'k', text: 'Decommission (delete the VM)' })]),
       ...(liveResources.length > 1 ? [el('div', { class: 'row' }, [decomService])] : []),
-      el('div', { class: 'row' }, [decomEmail, decomKey, decomBtn]),
+      credRow,
+      el('div', { class: 'row' }, [decomBtn]),
     );
   }
 

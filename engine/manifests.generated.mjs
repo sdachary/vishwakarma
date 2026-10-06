@@ -4,10 +4,318 @@
 
 export const MANIFESTS = [
   {
+    "id": "n8n-oci",
+    "contract": 1,
+    "title": "Self-hosted n8n on your Oracle Cloud",
+    "blurb": "Self-hosted n8n in an Oracle Cloud tenancy you own, on an Always Free VM. Same handover, same wiped credentials — different cloud.",
+    "product": {
+      "id": "n8n",
+      "title": "Self-hosted n8n",
+      "blurb": "Your workflows on a machine you own — set up, handed over, credentials wiped. Pick a cloud below."
+    },
+    "variant_label": "Oracle Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 1499800,
+      "recurring": 300000,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
+    },
+    "inputs": [
+      {
+        "key": "compartment",
+        "type": "text",
+        "label": "Compartment OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.compartment.… — use your tenancy root or a dedicated compartment for n8n.",
+        "guide": "oci-network",
+        "steps": [
+          "In the OCI console, open Identity → Compartments and copy the OCID.",
+          "Your tenancy root OCID works too — it is itself a compartment."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.(compartment|tenancy)\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "region",
+        "type": "select",
+        "label": "Region",
+        "group": "Your Oracle Cloud",
+        "hint": "The Always Free micro is only free in some regions — pick your home region.",
+        "guide": "oci-network",
+        "steps": [
+          "Use the region your tenancy was created in (its home region).",
+          "Always Free shapes outside the home region bill at standard rates."
+        ],
+        "required": true,
+        "options": [
+          "ap-hyderabad-1",
+          "ap-mumbai-1"
+        ],
+        "default": "ap-hyderabad-1"
+      },
+      {
+        "key": "ad",
+        "type": "text",
+        "label": "Availability domain",
+        "group": "Your Oracle Cloud",
+        "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+        "guide": "oci-network",
+        "steps": [
+          "In the console header, open the region menu — availability domains are listed under it.",
+          "Copy the full AD name exactly, including the Uocm: prefix."
+        ],
+        "required": true,
+        "pattern": "^[\\s\\S]{4,80}$"
+      },
+      {
+        "key": "subnet",
+        "type": "text",
+        "label": "Subnet OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.subnet.… — a subnet you own. Its security lists stay yours; we never touch them.",
+        "guide": "oci-network",
+        "steps": [
+          "Networking → Virtual cloud networks → your VCN → Subnets, and copy a subnet OCID.",
+          "Any subnet with internet access works — the tunnel dials out, so no ingress rule is needed."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.subnet\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "tenancyOcid",
+        "type": "text",
+        "label": "Tenancy OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.tenancy.… — Profile menu → Tenancy in the console.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Click your profile icon (top right) → Tenancy, and copy the OCID.",
+          "This scopes every call below to your tenancy and nothing else."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.tenancy\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociUserOcid",
+        "type": "text",
+        "label": "User OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.user.… — Identity → Users → your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Identity → Users, open your user, and copy its OCID.",
+          "Use a dedicated user for automation rather than your root login."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.user\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociFingerprint",
+        "type": "text",
+        "label": "API key fingerprint",
+        "group": "Your Oracle Cloud",
+        "hint": "aa:bb:cc:… — shown when you add the API key to your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "On your user page: API keys → Add API key → Generate, then download the private key.",
+          "Copy the fingerprint shown beside it — sixteen hex pairs separated by colons."
+        ],
+        "required": true,
+        "pattern": "^([0-9a-f]{2}:){15}[0-9a-f]{2}$"
+      },
+      {
+        "key": "ociPrivateKey",
+        "type": "secret",
+        "label": "API private key",
+        "group": "Your Oracle Cloud",
+        "hint": "The private key downloaded above. Stored encrypted, used in memory to sign API calls, deleted at handover.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Paste the whole downloaded private-key file, both marker lines included.",
+          "It signs requests from our side only — Oracle never sees anything else of yours."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----[\\s\\S]+-----END (?:RSA )?PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Your GitHub",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — public key only, never the private one."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      },
+      {
+        "key": "ghUser",
+        "type": "text",
+        "label": "GitHub username",
+        "group": "Your GitHub",
+        "guide": "github-backup-repo",
+        "steps": [
+          "Your plain GitHub handle — the same name in your profile URL github.com/NAME.",
+          "It must own the backup repository below, so the token in the next field can write to it."
+        ],
+        "required": true,
+        "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+      },
+      {
+        "key": "hostname",
+        "type": "text",
+        "label": "n8n hostname",
+        "group": "Reaching it",
+        "hint": "The public address you will use, e.g. n8n.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "In your Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel.",
+          "Add a public hostname pointing at http://localhost:5678, then use that hostname here."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      },
+      {
+        "key": "tunnelToken",
+        "type": "secret",
+        "label": "Cloudflare tunnel token",
+        "group": "Reaching it",
+        "hint": "From your tunnel’s cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "On the tunnel's overview page Cloudflare shows an install command containing a long token.",
+          "Copy only the token part (it starts with eyJhZG1pbiI6) and paste it here."
+        ],
+        "required": true,
+        "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "n8nEncryptionKey",
+        "type": "secret",
+        "label": "n8n encryption key",
+        "group": "Backups and keys",
+        "hint": "n8n uses this to encrypt the credentials you store in it. We see it once, in memory, to install it, then delete our copy.",
+        "guide": "n8n-encryption-key",
+        "steps": [
+          "Run the command below in Terminal (macOS/Linux) or Git Bash (Windows) — it prints one random key.",
+          "Paste the output here, then save it somewhere safe like a password manager.",
+          "Without this exact key, nobody — not you, not us — can ever decrypt the credentials n8n stores."
+        ],
+        "command": {
+          "run": "openssl rand -base64 32",
+          "label": "Run in Terminal (macOS/Linux) or Git Bash (Windows). Paste the printed key here and keep a copy."
+        },
+        "required": true,
+        "pattern": "^[A-Za-z0-9+/]{40,}={0,2}$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "ghToken",
+        "type": "secret",
+        "label": "GitHub fine-grained PAT",
+        "group": "Your GitHub",
+        "hint": "Read and write on your n8n backup repository only. Destroyed from our records once n8n answers.",
+        "guide": "github-token",
+        "steps": [
+          "GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate.",
+          "Give it access to only the backup repository, with Contents read and write — nothing else.",
+          "Copy the token once; GitHub never shows it again, so paste it here right away."
+        ],
+        "required": true,
+        "wipe_after": "provision_success",
+        "pattern": "^(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})$"
+      },
+      {
+        "key": "backupRepo",
+        "type": "text",
+        "label": "n8n backup repository",
+        "group": "Your GitHub",
+        "hint": "e.g. https://github.com/you/backup.git",
+        "guide": "github-backup-repo",
+        "steps": [
+          "Create a new private repository on GitHub — empty, no README needed; the first backup fills it.",
+          "Paste its HTTPS URL here; keep it private, since database snapshots land in it hourly."
+        ],
+        "required": true,
+        "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:\\.git)?$"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "oci-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "ap-hyderabad-1",
+        "ap-mumbai-1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "oci-vm",
+      "machine_type": "VM.Standard.E2.1.Micro",
+      "image": {
+        "os": "Canonical Ubuntu",
+        "version": "24.04"
+      },
+      "disk_gb": 50,
+      "zone_key": "ad",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "scope_key": "compartment",
+      "region_key": "region",
+      "subnet_key": "subnet",
+      "secret_env": {
+        "ghToken": "N8N_SOURCECONTROL_HTTPS_TOKEN",
+        "n8nEncryptionKey": "N8N_ENCRYPTION_KEY",
+        "tunnelToken": "TUNNEL_TOKEN"
+      },
+      "ports": [],
+      "network_tags": [
+        "n8n-oci"
+      ],
+      "http_port": 5678,
+      "health_path": "/healthz",
+      "env": {
+        "WEBHOOK_URL": "https://{hostname}",
+        "N8N_USER_FOLDER": "/var/lib/n8n",
+        "N8N_DATABASE_TYPE": "sqlite",
+        "N8N_SOURCECONTROL_REPO": "{backupRepo}",
+        "N8N_SOURCECONTROL_BRANCH": "n8n"
+      },
+      "ingress": {
+        "mode": "tunnel",
+        "token_input": "tunnelToken",
+        "hostname_key": "hostname"
+      },
+      "bootstrap": "#!/bin/bash\n# vishwakarma (n8n) bootstrap for any cloud VM (GCP, OCI). The memory ceiling is\n# read from the machine at boot, so the same script serves every size we sell.\n# Shared by services/n8n-selfhosted and services/n8n-oci — change once, both\n# clouds get it. Idempotent — safe to re-run. Runs as root via cloud-init\n# startup-script. Reads the env file the engine wrote to $ENV_SRC.\nset -euo pipefail\n\nN8N_VERSION=1.111.0\nN8N_USER=n8n\nN8N_DIR=/var/lib/n8n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.provision}\"\nENV_FILE=/etc/vishwakarma/n8n.env\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\n# The env file is the single input: WEBHOOK_URL, the backup repo and the tunnel\n# token all arrive from the manifest, none of them hardcoded here.\nset -a; . \"$ENV_SRC\"; set +a\n: \"${N8N_SOURCECONTROL_HTTPS_TOKEN:?missing from env}\"\n: \"${N8N_ENCRYPTION_KEY:?missing from env}\"\n: \"${TUNNEL_TOKEN:?missing from env}\"\n: \"${WEBHOOK_URL:?missing from env}\"\n: \"${N8N_SOURCECONTROL_REPO:?missing from env}\"\n: \"${N8N_SOURCECONTROL_BRANCH:=n8n}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\nlog \"system packages\"\napt-get update -qq\n# Lazy host pick: only the daemonized service (n8n native, no container so the\n# whole 1GB belongs to n8n instead of half going to dockerd).\ncommand -v node >/dev/null || { curl -fsSL https://deb.nodesource.com/setup_24.x | bash -; apt-get install -y nodejs; }\napt-get install -y sqlite3 git curl >/dev/null\nok \"node $(node -v) / npm $(npm -v)\"\n\nif ! command -v n8n >/dev/null; then\n  log \"install n8n@${N8N_VERSION} (global — pinned, matches Dockerfile)\"\n  npm install -g \"n8n@${N8N_VERSION}\"\nfi\nok \"n8n $(command -v n8n)\"\n\nlog \"system user + dirs\"\nid -u \"$N8N_USER\" >/dev/null 2>&1 || useradd -r -m -d \"$N8N_DIR\" -s /usr/sbin/nologin \"$N8N_USER\"\nmkdir -p \"$N8N_DIR\" \"$N8N_DIR/backups\" /etc/vishwakarma\nchown -R \"$N8N_USER:$N8N_USER\" \"$N8N_DIR\"\n\n# WEBHOOK_URL is already the tunnel hostname — no public-IP discovery, no sed, and\n# nothing that breaks when the cloud hands the machine a different address tomorrow.\nlog \"install env → $ENV_FILE\"\ninstall -m 600 \"$ENV_SRC\" \"$ENV_FILE\"\ngrep -q '^N8N_USER_FOLDER=' \"$ENV_FILE\" || echo \"N8N_USER_FOLDER=$N8N_DIR\" >> \"$ENV_FILE\"\ngrep -q '^N8N_DATABASE_TYPE=' \"$ENV_FILE\" || echo \"N8N_DATABASE_TYPE=sqlite\" >> \"$ENV_FILE\"\n\nN8N_BIN=$(command -v n8n)\n# Cap the unit against the RAM this box actually has, not against the size one\n# option happens to offer. A hardcoded 768M was tuned for the 1GB option, and\n# a customer who paid for the 4GB option would have been throttled to a quarter of\n# what they bought. 75% leaves the OS and its headroom alone, and on the 1GB option\n# works out to the same 768M this always used.\nMEM_TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)\n# Fall back to the 1GB figure rather than trusting a failed read: `set -e` would\n# otherwise kill the whole bootstrap, and MemoryMax=0M would drop the ceiling\n# entirely on a box that is not even 1GB.\nMEM_MAX_M=$(( ${MEM_TOTAL_KB:-0} / 1024 * 3 / 4 ))\n[ \"$MEM_MAX_M\" -ge 128 ] || MEM_MAX_M=768\nlog \"systemd unit (MemoryMax ${MEM_MAX_M}M of $(( ${MEM_TOTAL_KB:-0} / 1024 ))M box)\"\ncat > /etc/systemd/system/n8n.service <<UNIT\n[Unit]\nDescription=vishwakarma — n8n ${N8N_VERSION} (cloud VM)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=${N8N_USER}\nGroup=${N8N_USER}\nEnvironmentFile=${ENV_FILE}\nWorkingDirectory=${N8N_DIR}\nExecStart=${N8N_BIN} start\nRestart=on-failure\nRestartSec=5\n    # Ceiling scaled to the box this was built on (see MEM_MAX_M above).\n    MemoryMax=${MEM_MAX_M}M\n    MemorySwapMax=0\nNoNewPrivileges=true\nProtectSystem=full\nProtectHome=true\nReadWritePaths=${N8N_DIR} /tmp\n\n[Install]\nWantedBy=multi-user.target\nUNIT\n\nlog \"sqlite → backup repo branch n8n-db (exports live on ${N8N_SOURCECONTROL_BRANCH} — never collide)\"\ncat > /usr/local/bin/vishwakarma-db-backup.sh <<'SH'\n#!/bin/bash\n# Hourly: push a consistent SQLite snapshot to the CUSTOMER's backup repo, branch\n# n8n-db. n8n's own source-control exports go to $N8N_SOURCECONTROL_BRANCH; this\n# script deliberately never touches that branch.\nset -euo pipefail\nENV=/etc/vishwakarma/n8n.env\n[ -f \"$ENV\" ] || exit 0\nset -a; . \"$ENV\"; set +a\nDB=\"${N8N_USER_FOLDER:-/var/lib/n8n}/database.sqlite\"\n[ -f \"$DB\" ] || exit 0\nREPO=/var/lib/n8n/.backup-repo\nURL=\"https://x-access-token:${N8N_SOURCECONTROL_HTTPS_TOKEN}@${N8N_SOURCECONTROL_REPO}\"\nexport GIT_TERMINAL_PROMPT=0\nif [ ! -d \"$REPO/.git\" ]; then\n  mkdir -p \"$REPO\"\n  git -C \"$REPO\" init -q -b n8n-db\n  git -C \"$REPO\" remote add origin \"$URL\"\n  git -C \"$REPO\" pull -q origin n8n-db 2>/dev/null || true\nfi\nsqlite3 \"$DB\" -cmd \".timeout 15000\" \".backup '$REPO/database.sqlite'\"\ngit -C \"$REPO\" add -A\ngit -C \"$REPO\" -c user.name=vishwakarma -c user.email=n8n@localhost commit -qm \"n8n db $(date -u +%FT%TZ)\" || true\ngit -C \"$REPO\" push -q -u origin n8n-db 2>/dev/null || git -C \"$REPO\" push -q origin n8n-db\nSH\nchmod 700 /usr/local/bin/vishwakarma-db-backup.sh\ncat > /etc/cron.d/vishwakarma-db-backup <<CRON\n# vishwakarma sqlite → customer backup repo, branch n8n-db\n15 * * * * root /usr/local/bin/vishwakarma-db-backup.sh >/dev/null 2>&1\nCRON\n\nlog \"start n8n + wait for /healthz (local — the tunnel is verified from outside)\"\nsystemctl daemon-reload\nsystemctl enable -q n8n\nsystemctl restart n8n\nfor i in $(seq 1 30); do\n  curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1 && break\n  sleep 2\ndone\n\nif curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1; then\n  ok \"n8n healthy on 127.0.0.1:5678\"\nelse\n  echo -e \"\\e[31m✗ healthz not up — check: journalctl -u n8n -e\\e[0m\"\n  exit 1\nfi\n\n# n8n must answer before the tunnel points at it, or Cloudflare returns a 502 the\n# customer sees as \"your n8n is broken\" rather than \"it is still starting\".\nlog \"cloudflared tunnel → $WEBHOOK_URL\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 2\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"tunnel connected (no inbound port is open on this machine)\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\"\n  exit 1\nfi\n\necho\necho \"──────────────────────────────────────────────────────\"\necho \"  n8n is live:  $WEBHOOK_URL  (first-run setup)\"\necho \"  env:          $ENV_FILE (chmod 600)\"\necho \"  db backup:    hourly → $N8N_SOURCECONTROL_REPO, branch n8n-db\"\necho \"  exports:      n8n Source Control → branch $N8N_SOURCECONTROL_BRANCH\"\necho \"  ssh:          the only inbound path is your own key\"\necho \"──────────────────────────────────────────────────────\""
+    },
+    "artifacts": {
+      "bootstrap": "../n8n-selfhosted/bootstrap.sh"
+    }
+  },
+  {
     "id": "n8n-selfhosted",
     "contract": 1,
     "title": "Self-hosted n8n on your GCP",
     "blurb": "Self-hosted n8n in a Google Cloud project you own and can delete at any time. Sized to what you need — the smallest option runs on Google's free tier.",
+    "product": {
+      "id": "n8n",
+      "title": "Self-hosted n8n",
+      "blurb": "Your workflows on a machine you own — set up, handed over, credentials wiped. Pick a cloud below."
+    },
+    "variant_label": "Google Cloud",
     "pricing": {
       "currency": "INR",
       "one_time": 1499800,
@@ -256,7 +564,7 @@ export const MANIFESTS = [
         "token_input": "tunnelToken",
         "hostname_key": "hostname"
       },
-      "bootstrap": "#!/bin/bash\n# vishwakarma (n8n) bootstrap for a GCP VM. The memory ceiling is read from the\n# machine at boot, so the same script serves every size we sell.\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\n# Reads the env file the engine wrote to $ENV_SRC.\nset -euo pipefail\n\nN8N_VERSION=1.111.0\nN8N_USER=n8n\nN8N_DIR=/var/lib/n8n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.gcp}\"\nENV_FILE=/etc/vishwakarma/n8n.env\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\n# The env file is the single input: WEBHOOK_URL, the backup repo and the tunnel\n# token all arrive from the manifest, none of them hardcoded here.\nset -a; . \"$ENV_SRC\"; set +a\n: \"${N8N_SOURCECONTROL_HTTPS_TOKEN:?missing from env}\"\n: \"${N8N_ENCRYPTION_KEY:?missing from env}\"\n: \"${TUNNEL_TOKEN:?missing from env}\"\n: \"${WEBHOOK_URL:?missing from env}\"\n: \"${N8N_SOURCECONTROL_REPO:?missing from env}\"\n: \"${N8N_SOURCECONTROL_BRANCH:=n8n}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\nlog \"system packages\"\napt-get update -qq\n# Lazy host pick: only the daemonized service (n8n native, no container so the\n# whole 1GB belongs to n8n instead of half going to dockerd).\ncommand -v node >/dev/null || { curl -fsSL https://deb.nodesource.com/setup_24.x | bash -; apt-get install -y nodejs; }\napt-get install -y sqlite3 git curl >/dev/null\nok \"node $(node -v) / npm $(npm -v)\"\n\nif ! command -v n8n >/dev/null; then\n  log \"install n8n@${N8N_VERSION} (global — pinned, matches Dockerfile)\"\n  npm install -g \"n8n@${N8N_VERSION}\"\nfi\nok \"n8n $(command -v n8n)\"\n\nlog \"system user + dirs\"\nid -u \"$N8N_USER\" >/dev/null 2>&1 || useradd -r -m -d \"$N8N_DIR\" -s /usr/sbin/nologin \"$N8N_USER\"\nmkdir -p \"$N8N_DIR\" \"$N8N_DIR/backups\" /etc/vishwakarma\nchown -R \"$N8N_USER:$N8N_USER\" \"$N8N_DIR\"\n\n# WEBHOOK_URL is already the tunnel hostname — no public-IP discovery, no sed, and\n# nothing that breaks when GCP hands the machine a different address tomorrow.\nlog \"install env → $ENV_FILE\"\ninstall -m 600 \"$ENV_SRC\" \"$ENV_FILE\"\ngrep -q '^N8N_USER_FOLDER=' \"$ENV_FILE\" || echo \"N8N_USER_FOLDER=$N8N_DIR\" >> \"$ENV_FILE\"\ngrep -q '^N8N_DATABASE_TYPE=' \"$ENV_FILE\" || echo \"N8N_DATABASE_TYPE=sqlite\" >> \"$ENV_FILE\"\n\nN8N_BIN=$(command -v n8n)\n# Cap the unit against the RAM this box actually has, not against the size one\n# option happens to offer. A hardcoded 768M was tuned for the 1GB option, and\n# a customer who paid for the 4GB option would have been throttled to a quarter of\n# what they bought. 75% leaves the OS and its headroom alone, and on the 1GB option\n# works out to the same 768M this always used.\nMEM_TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)\n# Fall back to the 1GB figure rather than trusting a failed read: `set -e` would\n# otherwise kill the whole bootstrap, and MemoryMax=0M would drop the ceiling\n# entirely on a box that is not even 1GB.\nMEM_MAX_M=$(( ${MEM_TOTAL_KB:-0} / 1024 * 3 / 4 ))\n[ \"$MEM_MAX_M\" -ge 128 ] || MEM_MAX_M=768\nlog \"systemd unit (MemoryMax ${MEM_MAX_M}M of $(( ${MEM_TOTAL_KB:-0} / 1024 ))M box)\"\ncat > /etc/systemd/system/n8n.service <<UNIT\n[Unit]\nDescription=vishwakarma — n8n ${N8N_VERSION} (GCP)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=${N8N_USER}\nGroup=${N8N_USER}\nEnvironmentFile=${ENV_FILE}\nWorkingDirectory=${N8N_DIR}\nExecStart=${N8N_BIN} start\nRestart=on-failure\nRestartSec=5\n    # Ceiling scaled to the box this was built on (see MEM_MAX_M above).\n    MemoryMax=${MEM_MAX_M}M\n    MemorySwapMax=0\nNoNewPrivileges=true\nProtectSystem=full\nProtectHome=true\nReadWritePaths=${N8N_DIR} /tmp\n\n[Install]\nWantedBy=multi-user.target\nUNIT\n\nlog \"sqlite → backup repo branch n8n-db (exports live on ${N8N_SOURCECONTROL_BRANCH} — never collide)\"\ncat > /usr/local/bin/vishwakarma-db-backup.sh <<'SH'\n#!/bin/bash\n# Hourly: push a consistent SQLite snapshot to the CUSTOMER's backup repo, branch\n# n8n-db. n8n's own source-control exports go to $N8N_SOURCECONTROL_BRANCH; this\n# script deliberately never touches that branch.\nset -euo pipefail\nENV=/etc/vishwakarma/n8n.env\n[ -f \"$ENV\" ] || exit 0\nset -a; . \"$ENV\"; set +a\nDB=\"${N8N_USER_FOLDER:-/var/lib/n8n}/database.sqlite\"\n[ -f \"$DB\" ] || exit 0\nREPO=/var/lib/n8n/.backup-repo\nURL=\"https://x-access-token:${N8N_SOURCECONTROL_HTTPS_TOKEN}@${N8N_SOURCECONTROL_REPO}\"\nexport GIT_TERMINAL_PROMPT=0\nif [ ! -d \"$REPO/.git\" ]; then\n  mkdir -p \"$REPO\"\n  git -C \"$REPO\" init -q -b n8n-db\n  git -C \"$REPO\" remote add origin \"$URL\"\n  git -C \"$REPO\" pull -q origin n8n-db 2>/dev/null || true\nfi\nsqlite3 \"$DB\" -cmd \".timeout 15000\" \".backup '$REPO/database.sqlite'\"\ngit -C \"$REPO\" add -A\ngit -C \"$REPO\" -c user.name=vishwakarma -c user.email=n8n@localhost commit -qm \"n8n db $(date -u +%FT%TZ)\" || true\ngit -C \"$REPO\" push -q -u origin n8n-db 2>/dev/null || git -C \"$REPO\" push -q origin n8n-db\nSH\nchmod 700 /usr/local/bin/vishwakarma-db-backup.sh\ncat > /etc/cron.d/vishwakarma-db-backup <<CRON\n# vishwakarma sqlite → customer backup repo, branch n8n-db\n15 * * * * root /usr/local/bin/vishwakarma-db-backup.sh >/dev/null 2>&1\nCRON\n\nlog \"start n8n + wait for /healthz (local — the tunnel is verified from outside)\"\nsystemctl daemon-reload\nsystemctl enable -q n8n\nsystemctl restart n8n\nfor i in $(seq 1 30); do\n  curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1 && break\n  sleep 2\ndone\n\nif curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1; then\n  ok \"n8n healthy on 127.0.0.1:5678\"\nelse\n  echo -e \"\\e[31m✗ healthz not up — check: journalctl -u n8n -e\\e[0m\"\n  exit 1\nfi\n\n# n8n must answer before the tunnel points at it, or Cloudflare returns a 502 the\n# customer sees as \"your n8n is broken\" rather than \"it is still starting\".\nlog \"cloudflared tunnel → $WEBHOOK_URL\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 2\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"tunnel connected (no inbound port is open on this machine)\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\"\n  exit 1\nfi\n\necho\necho \"──────────────────────────────────────────────────────\"\necho \"  n8n is live:  $WEBHOOK_URL  (first-run setup)\"\necho \"  env:          $ENV_FILE (chmod 600)\"\necho \"  db backup:    hourly → $N8N_SOURCECONTROL_REPO, branch n8n-db\"\necho \"  exports:      n8n Source Control → branch $N8N_SOURCECONTROL_BRANCH\"\necho \"  ssh:          the only inbound path is your own key\"\necho \"──────────────────────────────────────────────────────\""
+      "bootstrap": "#!/bin/bash\n# vishwakarma (n8n) bootstrap for any cloud VM (GCP, OCI). The memory ceiling is\n# read from the machine at boot, so the same script serves every size we sell.\n# Shared by services/n8n-selfhosted and services/n8n-oci — change once, both\n# clouds get it. Idempotent — safe to re-run. Runs as root via cloud-init\n# startup-script. Reads the env file the engine wrote to $ENV_SRC.\nset -euo pipefail\n\nN8N_VERSION=1.111.0\nN8N_USER=n8n\nN8N_DIR=/var/lib/n8n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.provision}\"\nENV_FILE=/etc/vishwakarma/n8n.env\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\n# The env file is the single input: WEBHOOK_URL, the backup repo and the tunnel\n# token all arrive from the manifest, none of them hardcoded here.\nset -a; . \"$ENV_SRC\"; set +a\n: \"${N8N_SOURCECONTROL_HTTPS_TOKEN:?missing from env}\"\n: \"${N8N_ENCRYPTION_KEY:?missing from env}\"\n: \"${TUNNEL_TOKEN:?missing from env}\"\n: \"${WEBHOOK_URL:?missing from env}\"\n: \"${N8N_SOURCECONTROL_REPO:?missing from env}\"\n: \"${N8N_SOURCECONTROL_BRANCH:=n8n}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\nlog \"system packages\"\napt-get update -qq\n# Lazy host pick: only the daemonized service (n8n native, no container so the\n# whole 1GB belongs to n8n instead of half going to dockerd).\ncommand -v node >/dev/null || { curl -fsSL https://deb.nodesource.com/setup_24.x | bash -; apt-get install -y nodejs; }\napt-get install -y sqlite3 git curl >/dev/null\nok \"node $(node -v) / npm $(npm -v)\"\n\nif ! command -v n8n >/dev/null; then\n  log \"install n8n@${N8N_VERSION} (global — pinned, matches Dockerfile)\"\n  npm install -g \"n8n@${N8N_VERSION}\"\nfi\nok \"n8n $(command -v n8n)\"\n\nlog \"system user + dirs\"\nid -u \"$N8N_USER\" >/dev/null 2>&1 || useradd -r -m -d \"$N8N_DIR\" -s /usr/sbin/nologin \"$N8N_USER\"\nmkdir -p \"$N8N_DIR\" \"$N8N_DIR/backups\" /etc/vishwakarma\nchown -R \"$N8N_USER:$N8N_USER\" \"$N8N_DIR\"\n\n# WEBHOOK_URL is already the tunnel hostname — no public-IP discovery, no sed, and\n# nothing that breaks when the cloud hands the machine a different address tomorrow.\nlog \"install env → $ENV_FILE\"\ninstall -m 600 \"$ENV_SRC\" \"$ENV_FILE\"\ngrep -q '^N8N_USER_FOLDER=' \"$ENV_FILE\" || echo \"N8N_USER_FOLDER=$N8N_DIR\" >> \"$ENV_FILE\"\ngrep -q '^N8N_DATABASE_TYPE=' \"$ENV_FILE\" || echo \"N8N_DATABASE_TYPE=sqlite\" >> \"$ENV_FILE\"\n\nN8N_BIN=$(command -v n8n)\n# Cap the unit against the RAM this box actually has, not against the size one\n# option happens to offer. A hardcoded 768M was tuned for the 1GB option, and\n# a customer who paid for the 4GB option would have been throttled to a quarter of\n# what they bought. 75% leaves the OS and its headroom alone, and on the 1GB option\n# works out to the same 768M this always used.\nMEM_TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)\n# Fall back to the 1GB figure rather than trusting a failed read: `set -e` would\n# otherwise kill the whole bootstrap, and MemoryMax=0M would drop the ceiling\n# entirely on a box that is not even 1GB.\nMEM_MAX_M=$(( ${MEM_TOTAL_KB:-0} / 1024 * 3 / 4 ))\n[ \"$MEM_MAX_M\" -ge 128 ] || MEM_MAX_M=768\nlog \"systemd unit (MemoryMax ${MEM_MAX_M}M of $(( ${MEM_TOTAL_KB:-0} / 1024 ))M box)\"\ncat > /etc/systemd/system/n8n.service <<UNIT\n[Unit]\nDescription=vishwakarma — n8n ${N8N_VERSION} (cloud VM)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=${N8N_USER}\nGroup=${N8N_USER}\nEnvironmentFile=${ENV_FILE}\nWorkingDirectory=${N8N_DIR}\nExecStart=${N8N_BIN} start\nRestart=on-failure\nRestartSec=5\n    # Ceiling scaled to the box this was built on (see MEM_MAX_M above).\n    MemoryMax=${MEM_MAX_M}M\n    MemorySwapMax=0\nNoNewPrivileges=true\nProtectSystem=full\nProtectHome=true\nReadWritePaths=${N8N_DIR} /tmp\n\n[Install]\nWantedBy=multi-user.target\nUNIT\n\nlog \"sqlite → backup repo branch n8n-db (exports live on ${N8N_SOURCECONTROL_BRANCH} — never collide)\"\ncat > /usr/local/bin/vishwakarma-db-backup.sh <<'SH'\n#!/bin/bash\n# Hourly: push a consistent SQLite snapshot to the CUSTOMER's backup repo, branch\n# n8n-db. n8n's own source-control exports go to $N8N_SOURCECONTROL_BRANCH; this\n# script deliberately never touches that branch.\nset -euo pipefail\nENV=/etc/vishwakarma/n8n.env\n[ -f \"$ENV\" ] || exit 0\nset -a; . \"$ENV\"; set +a\nDB=\"${N8N_USER_FOLDER:-/var/lib/n8n}/database.sqlite\"\n[ -f \"$DB\" ] || exit 0\nREPO=/var/lib/n8n/.backup-repo\nURL=\"https://x-access-token:${N8N_SOURCECONTROL_HTTPS_TOKEN}@${N8N_SOURCECONTROL_REPO}\"\nexport GIT_TERMINAL_PROMPT=0\nif [ ! -d \"$REPO/.git\" ]; then\n  mkdir -p \"$REPO\"\n  git -C \"$REPO\" init -q -b n8n-db\n  git -C \"$REPO\" remote add origin \"$URL\"\n  git -C \"$REPO\" pull -q origin n8n-db 2>/dev/null || true\nfi\nsqlite3 \"$DB\" -cmd \".timeout 15000\" \".backup '$REPO/database.sqlite'\"\ngit -C \"$REPO\" add -A\ngit -C \"$REPO\" -c user.name=vishwakarma -c user.email=n8n@localhost commit -qm \"n8n db $(date -u +%FT%TZ)\" || true\ngit -C \"$REPO\" push -q -u origin n8n-db 2>/dev/null || git -C \"$REPO\" push -q origin n8n-db\nSH\nchmod 700 /usr/local/bin/vishwakarma-db-backup.sh\ncat > /etc/cron.d/vishwakarma-db-backup <<CRON\n# vishwakarma sqlite → customer backup repo, branch n8n-db\n15 * * * * root /usr/local/bin/vishwakarma-db-backup.sh >/dev/null 2>&1\nCRON\n\nlog \"start n8n + wait for /healthz (local — the tunnel is verified from outside)\"\nsystemctl daemon-reload\nsystemctl enable -q n8n\nsystemctl restart n8n\nfor i in $(seq 1 30); do\n  curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1 && break\n  sleep 2\ndone\n\nif curl -fs \"http://127.0.0.1:5678/healthz\" >/dev/null 2>&1; then\n  ok \"n8n healthy on 127.0.0.1:5678\"\nelse\n  echo -e \"\\e[31m✗ healthz not up — check: journalctl -u n8n -e\\e[0m\"\n  exit 1\nfi\n\n# n8n must answer before the tunnel points at it, or Cloudflare returns a 502 the\n# customer sees as \"your n8n is broken\" rather than \"it is still starting\".\nlog \"cloudflared tunnel → $WEBHOOK_URL\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 2\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"tunnel connected (no inbound port is open on this machine)\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\"\n  exit 1\nfi\n\necho\necho \"──────────────────────────────────────────────────────\"\necho \"  n8n is live:  $WEBHOOK_URL  (first-run setup)\"\necho \"  env:          $ENV_FILE (chmod 600)\"\necho \"  db backup:    hourly → $N8N_SOURCECONTROL_REPO, branch n8n-db\"\necho \"  exports:      n8n Source Control → branch $N8N_SOURCECONTROL_BRANCH\"\necho \"  ssh:          the only inbound path is your own key\"\necho \"──────────────────────────────────────────────────────\""
     },
     "artifacts": {
       "bootstrap": "bootstrap.sh"

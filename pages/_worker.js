@@ -12,6 +12,7 @@
 //
 //   /api/catalog      → the service catalogue (public, read-only)
 //   /api/quote        → price a cart (public, read-only, no side effects)
+//   /api/propose      → rank placements for requirements (public, read-only)
 //   /api/order        → place an order — held pending_approval, never builds
 //   /api/order/approve → the ONLY thing that starts a build (admin)
 //   /api/order/fulfil  → the human trigger that actually provisions (admin),
@@ -784,9 +785,10 @@ const ALLOWED_ORIGINS = [
 // storefront, the checkout and the contract can never drift apart.
 import { MANIFESTS } from '../engine/manifests.generated.mjs';
 import { OFFERS } from '../engine/offers.generated.mjs';
-import { quote, termsSnapshot, reconcile, validateInputs, healthCheck, orderForm } from '../engine/catalog.mjs';
+import { propose, quote, termsSnapshot, reconcile, validateInputs, healthCheck, orderForm } from '../engine/catalog.mjs';
 import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
-import { ensureFirewall, ensureInstance, externalIp, probeUrl, deleteInstance, deleteFirewall } from '../engine/providers/gcp-vm.mjs';
+import { probeUrl } from '../engine/providers/gcp-vm.mjs';
+import { PROVIDERS } from '../engine/providers/index.mjs';
 
 // Values the customer supplied for inputs the manifest marks `secret`. These are
 // credentials (an SSH key, a GitHub PAT) and are held apart from the order record
@@ -1070,6 +1072,11 @@ export default {
             steps: i.steps || null,
             command: i.command || null,
           })),
+          // Product grouping for the picker: services sharing a product id are
+          // variants (cloud choices), not separate products. Same trust model —
+          // manifest data rendered verbatim.
+          product: m.product || null,
+          variantLabel: m.variant_label || null,
           // Regions where the provider charges us nothing. The page turns this into the
           // "this choice is free / this one is billed to you" split.
           freeTierRegions: m.requires.allowed_regions || [],
@@ -1109,6 +1116,18 @@ export default {
         // customer is filling the form in, and only /api/order validates a submission.
         const { warnings } = validateInputs(chosen, body.values || {});
         return j({ ...cart, currency: chosen[0].pricing.currency, warnings });
+      }
+
+      // POST /api/propose — rank placements for a set of requirements. Same
+      // posture as /api/quote: public, read-only, no side effects, priced from
+      // the manifests so the page can show options it cannot invent. The order
+      // route still re-quotes and re-validates whatever the customer picks.
+      if (method === 'POST' && path === '/api/propose') {
+        const body = await request.json().catch(() => ({}));
+        const requirements = Array.isArray(body.requirements) ? body.requirements : [];
+        const { placements, errors } = propose(MANIFESTS, { requirements, now: Date.now() });
+        if (errors.length) return errorJson('VALIDATION_ERROR', 'check the requested products', { errors }, 400, corsHeaders);
+        return j({ placements, count: placements.length });
       }
 
       // POST /api/order — a request, not a build. Held as pending_approval; the
@@ -1238,7 +1257,11 @@ export default {
           provider: r.provider || null,
           project: r.project || null,
           zone: r.zone || null,
+          region: r.region || null,
           instance: r.instance || null,
+          // The provider-native handle (GCP instance name, OCI OCID). Needed
+          // by the delete path; opaque to the customer, harmless to show.
+          providerRef: r.providerRef || null,
           externalIp: r.externalIp || null,
           hostname: r.hostname || null,
           ingress: r.ingress || null,
@@ -1566,35 +1589,38 @@ export default {
           const orderSlug = order.id.toLowerCase().replace(/[^a-z0-9]/g, '');
           for (const manifest of chosen.filter((m) => m.provision)) {
             let provision = manifest.provision;
+            // One engine, every cloud: the worker never branches on provider.
+            // Each provider speaks the same five verbs; the cloud nouns stay
+            // inside the provider module.
+            const prov = PROVIDERS[provision.provider];
+            if (!prov) throw new Error(`provision.provider: ${provision.provider} is not implemented`);
             if (provision.machine_type_key && values[provision.machine_type_key]) {
               provision = { ...provision, machine_type: values[provision.machine_type_key] };
             }
-            const project = values.project;
-            const zone = values[provision.zone_key || 'zone'] || values.zone;
-            // RFC1035: lowercase alphanumerics and hyphens, starting with a
-            // letter. Order ids contain an underscore, which GCP rejects.
-            // Service-scoped so two services on one order never share a name.
-            const svcSlug = manifest.id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
-            const instanceName = `${svcSlug}-${orderSlug}`.slice(0, 63);
+            let creds;
+            try {
+              creds = prov.credentialsFromValues(values);
+            } catch (e) {
+              return errorJson('VALIDATION_ERROR', String(e.message || e), {}, 400, corsHeaders);
+            }
             const spec = {
-              project, zone, name: instanceName, serviceId: manifest.id,
-              pubkey: values[provision.ssh_key || 'sshPubkey'],
+              ...prov.buildSpec(values, provision, { orderSlug, serviceId: manifest.id }),
               startup: buildStartup(manifest.id, provision.bootstrap, buildEnv(manifest, values)),
             };
 
-            // A tunnel service has no ingress rule to create, and no reason to ask
-            // for one: it dials out. Skipping is the whole point of the mode.
-            if (provision.ingress?.mode !== 'tunnel') {
-              await ensureFirewall(sa, project, provision);
-            }
-
-            const { instance, created } = await ensureInstance(sa, provision, spec);
+            const { instance, created } = await prov.ensureResource(creds, provision, spec);
 
             const ready = await waitForHealth(manifest, values, env.HEALTH_BUDGET_MS);
+            const ref = prov.instanceRef(instance);
+            const externalIp = await prov.externalIp(creds, {
+              project: spec.scope, zone: spec.area, region: spec.region || null,
+              providerRef: ref, instance,
+            });
             upsertResource({
               service: manifest.id, provider: provision.provider,
-              project, zone, instance: instanceName, created,
-              externalIp: externalIp(instance),
+              project: spec.scope, zone: spec.area, region: spec.region || null,
+              instance: spec.name, providerRef: ref, created,
+              externalIp,
               hostname: values[provision.ingress?.hostname_key] || null,
               ingress: provision.ingress?.mode || 'firewall',
               ports: provision.ports,
@@ -1606,7 +1632,7 @@ export default {
               continue;
             }
             if (!ready.ok) {
-              throw new Error(`Readiness check failed for ${manifest.id}: ${ready.reason || ready.url} (instance ${instanceName} exists — read its cloud-init log)`);
+              throw new Error(`Readiness check failed for ${manifest.id}: ${ready.reason || ready.url} (instance ${spec.name} exists — read its cloud-init log)`);
             }
           }
           const attempts = (order.healthAttempts || 0) + 1;
@@ -1738,29 +1764,33 @@ export default {
           return errorJson('VALIDATION_ERROR', 'service: this order has several live services — name the one to delete', {}, 400, corsHeaders);
         }
 
-        // Fresh credential, validated like the order form validates it — the
-        // stored service-account email may have rotated since handover, so both
-        // come from this request and neither is trusted from storage.
-        const saEmail = typeof body.saEmail === 'string' ? body.saEmail.trim() : '';
-        const saKey = typeof body.saKey === 'string' ? body.saKey : '';
-        if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(saEmail)) {
-          return errorJson('VALIDATION_ERROR', 'saEmail: a service-account email is required to delete with', {}, 400, corsHeaders);
-        }
-        if (!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----\s*$/.test(saKey)) {
-          return errorJson('VALIDATION_ERROR', 'saKey: paste the full private-key block to delete with', {}, 400, corsHeaders);
-        }
-
+        // Fresh credential per request — the stored identity may have rotated
+        // since handover, so the delete credential always comes from this call
+        // and is never trusted from storage. The provider validates its own
+        // shape (GCP email+key, OCI tenancy bundle); a readable error is a 400.
         const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
         const manifest = chosen.find((m) => m.id === target.service && m.provision) || chosen.find((m) => m.provision);
         if (!manifest) {
           return errorJson('BAD_REQUEST', 'No service on this order declares a provision block', { services: order.services }, 400, corsHeaders);
         }
+        const prov = PROVIDERS[manifest.provision.provider];
+        if (!prov) {
+          return errorJson('BAD_REQUEST', `provision.provider: ${manifest.provision.provider} is not implemented`, {}, 400, corsHeaders);
+        }
+        // The body alone carries the fresh credential — nothing usable survives
+        // handover by design, so there is no stored value to merge with.
+        let creds;
+        try {
+          creds = prov.credentialsFromValues(body);
+        } catch (e) {
+          return errorJson('VALIDATION_ERROR', String(e.message || e), {}, 400, corsHeaders);
+        }
 
         try {
-          const sa = { client_email: saEmail, private_key: saKey };
-          const { project, zone, instance } = target;
-          const result = await deleteInstance(sa, project, zone, instance);
-          await deleteFirewall(sa, project, manifest.provision);
+          // One call, whichever cloud: the provider deletes its own resource
+          // (instance + firewall where one exists) from the stored record.
+          const result = await prov.removeResource(creds, manifest.provision, target);
+          const { instance, project } = target;
 
           // Per-resource terminal state. The order itself closes only when its
           // last live service goes — removing one of several keeps the rest

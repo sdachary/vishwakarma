@@ -15,6 +15,8 @@
 // it in request memory and passes it in. Do not "fix" this by reading an SA from
 // env — that would reintroduce the single operator credential this design removed.
 
+import { pemToDer } from './pem.mjs';
+
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/compute';
 const API = 'https://compute.googleapis.com/compute/v1';
@@ -25,37 +27,6 @@ const b64url = (input) => {
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
-
-/**
- * PEM to raw DER. crypto.subtle wants the key bytes, but a customer only ever has
- * the armored PEM that the GCP console hands them — and, if they copied it out of
- * the JSON key file, with its newlines still escaped as \n. Both are handled here
- * so no caller has to know the difference, and a bare base64 key still works.
- *
- * Fails fast with a readable error instead of a crypto.subtle TypeError three
- * awaits deep: the legacy workflow validated header + minimum length for the
- * same reason — a corrupted paste should read as "bad key", not "Google is down".
- */
-function pemToDer(key) {
-  const text = String(key || '');
-  if (!/-----BEGIN [A-Z ]+-----/.test(text) || !/-----END [A-Z ]+-----/.test(text)) {
-    throw new Error('service-account key: not a PEM block — paste the full private_key including both marker lines');
-  }
-  const body = text
-    .replace(/\\n/g, '\n')
-    .replace(/-----[A-Z ]+-----/g, '')
-    .replace(/\s+/g, '');
-  if (body.length < 100) {
-    throw new Error('service-account key: PEM body too short — likely truncated on copy');
-  }
-  let bytes;
-  try {
-    bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
-  } catch {
-    throw new Error('service-account key: not valid base64 — re-copy from the JSON key file');
-  }
-  return bytes;
-}
 
 async function accessToken(sa) {
   const der = pemToDer(sa.private_key);
@@ -199,7 +170,8 @@ export async function getInstance(sa, project, zone, name) {
   return gcp(sa, 'GET', `/projects/${project}/zones/${zone}/instances/${name}`);
 }
 
-export function externalIp(instance) {
+export function externalIp(_creds, target) {
+  const instance = target?.instance;
   return instance?.networkInterfaces?.[0]?.accessConfigs?.[0]?.natIP ?? null;
 }
 
@@ -246,3 +218,57 @@ export async function probeHealth(host, provision, timeoutMs = 8000) {
 }
 
 export const id = 'gcp-vm';
+
+/**
+ * Provider interface (see engine/providers/index.mjs): the worker drives every
+ * cloud through these names, so fulfil and decommission never branch on
+ * provider. Signatures stay native per cloud; the record carries both the
+ * human fields (project/zone/instance) and the opaque providerRef.
+ */
+export function credentialsFromValues(values) {
+  const email = typeof values.saEmail === 'string' ? values.saEmail.trim() : '';
+  const key = typeof values.saKey === 'string' ? values.saKey : '';
+  if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+    throw new Error('saEmail: a service-account email is required');
+  }
+  pemToDer(key); // throws a readable error on garbage; the key itself is never logged
+  return { client_email: email, private_key: key };
+}
+
+export function buildSpec(values, provision, naming) {
+  const svcSlug = naming.serviceId.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+  return {
+    project: values.project,
+    zone: values[provision.zone_key || 'zone'] || values.zone,
+    // Normalized aliases the worker records from — same values, second names,
+    // so the worker never learns what a zone is called.
+    scope: values.project,
+    area: values[provision.zone_key || 'zone'] || values.zone,
+    region: null,
+    // RFC1035: lowercase alphanumerics and hyphens. Service-scoped so two
+    // services on one order never share a name.
+    name: `${svcSlug}-${naming.orderSlug}`.slice(0, 63),
+    serviceId: naming.serviceId,
+    pubkey: values[provision.ssh_key || 'sshPubkey'],
+  };
+}
+
+/** Stable ref stored on the resource record; the delete path reads this back. */
+export function instanceRef(instance) {
+  return instance?.name || null;
+}
+
+export async function ensureResource(creds, provision, spec) {
+  // A tunnel service has no ingress rule to create, and no reason to ask
+  // for one: it dials out. Skipping is the whole point of the mode.
+  if (provision.ingress?.mode !== 'tunnel') {
+    await ensureFirewall(creds, spec.project, provision);
+  }
+  return ensureInstance(creds, provision, spec);
+}
+
+export async function removeResource(creds, provision, resource) {
+  const result = await deleteInstance(creds, resource.project, resource.zone, resource.instance);
+  await deleteFirewall(creds, resource.project, provision);
+  return result;
+}

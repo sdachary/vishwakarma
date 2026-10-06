@@ -402,7 +402,11 @@ function field(input) {
 
 function render(service, form) {
   const app = $('#app');
-  app.textContent = '';
+  // Clear only the previous form body, never the service picker above it:
+  // switching services re-renders the form, and wiping the picker with it
+  // would strand the user on a form they can no longer switch away from.
+  app.querySelector('#order-body')?.remove();
+  const body = el('div', { id: 'order-body' });
 
   // ponytail: Care is priced in the manifest as an optional recurring add-on but is
   // deliberately NOT sold here — it is invoiced by UPI after handover, so this page
@@ -427,7 +431,7 @@ function render(service, form) {
     );
   }
   strip.append(el('span', { class: 'note', text: 'No gateway. Pay by UPI or bank transfer, then put the reference in the form.' }));
-  app.append(strip);
+  body.append(strip);
 
   const formEl = el('form', { id: 'order-form', novalidate: true });
   const grouped = new Map();
@@ -439,12 +443,20 @@ function render(service, form) {
   const NOTES = {
     'You': 'So we know who to build for and where to send the link.',
     'Your GCP project': 'We never hold an account of our own. These are yours, and the service account only ever builds the one machine you asked for.',
+    'Your Oracle Cloud': 'We never hold an account of our own. These are yours, and the API key only ever builds the one machine you asked for.',
     'Reaching it': 'A Cloudflare tunnel in your own account. No port is opened on the machine, and n8n never sees your IP.',
     'Your GitHub': 'Where n8n keeps its workflow backups. Use a private repo you own.',
     'Backups and keys': 'The one key that cannot be replaced. Write it down somewhere that is not this browser.',
     'Payment': 'We build nothing until this matches our bank statement.',
   };
-  const visibleGroups = GROUP_ORDER.filter((g) => grouped.has(g));
+  // GROUP_ORDER is the story order for the known groups; any group a manifest
+  // introduces later (a new cloud, a new section) renders after them instead of
+  // silently dropping — a form that eats fields without an error is the exact
+  // failure this guards against.
+  const visibleGroups = [
+    ...GROUP_ORDER.filter((g) => grouped.has(g)),
+    ...[...grouped.keys()].filter((g) => !GROUP_ORDER.includes(g)),
+  ];
   for (const g of visibleGroups) {
     if (!grouped.has(g)) continue;
     const fs = el('fieldset');
@@ -676,7 +688,9 @@ function render(service, form) {
     }
   });
 
-  $('#app').append(el('div', { class: 'cols' }, [formEl, rail]));
+  const cols = el('div', { class: 'cols' }, [formEl, rail]);
+  body.append(cols);
+  $('#app').append(body);
   $('#loading').hidden = true;
   $('#app').hidden = false;
 }
@@ -697,9 +711,98 @@ function success({ orderId, quote }) {
 fetch('/api/catalog')
   .then((r) => r.json())
   .then(({ services }) => {
-    const service = services[0];
-    if (!service) throw new Error('no services published');
-    render(service, service.orderForm || []);
+    if (!services?.length) throw new Error('no services published');
+    // Product first, cloud second: services sharing a product id are variants
+    // of one product (n8n on GCP vs Oracle), not separate products. Each
+    // variant keeps its own order — amendments link them, they never merge.
+    const groups = new Map();
+    for (const s of services) {
+      const pid = s.product?.id || s.id;
+      if (!groups.has(pid)) {
+        groups.set(pid, {
+          meta: s.product || { id: s.id, title: s.title, blurb: s.blurb || '' },
+          services: [],
+        });
+      }
+      groups.get(pid).services.push(s);
+    }
+    const app = $('#app');
+    const showForm = (s, backLabel, backFn) => {
+      app.querySelector('.backline')?.remove();
+      if (backLabel) {
+        const back = el('button', {
+          type: 'button', class: 'guide-link backline', text: backLabel,
+          onclick: backFn, style: 'margin-bottom:18px;background:none;border:0;cursor:pointer;padding:0',
+        });
+        app.prepend(back);
+      }
+      render(s, s.orderForm || []);
+    };
+    const variantName = (s) => s.variantLabel || s.title;
+    const showVariants = (g, back) => {
+      // One variant = no choice to make: straight to the form.
+      if (g.services.length === 1) {
+        app.textContent = '';
+        showForm(g.services[0], back?.label, back?.fn);
+        return;
+      }
+      app.textContent = '';
+      const group = el('div', { class: 'choices', role: 'radiogroup', 'aria-label': `Choose your cloud for ${g.meta.title}` });
+      // Default to the proven path (see single-service default below).
+      const preferred = g.services.find((s) => s.id === 'n8n-selfhosted') || g.services[0];
+      for (const s of g.services) {
+        const radio = el('input', { type: 'radio', name: 'cloud-pick', value: s.id, checked: s.id === preferred.id });
+        group.append(el('label', { class: 'choice' }, [
+          radio,
+          el('div', {}, [
+            el('div', { class: 'opt', text: variantName(s) }),
+            el('div', { class: 'why', text: '1GB RAM — same box class on either cloud.' }),
+            s.blurb ? el('div', { class: 'trade', text: s.blurb }) : null,
+          ]),
+          el('span', { class: 'price', text: money(s.pricing?.oneTime, s.pricing?.currency) }),
+        ]));
+      }
+      group.addEventListener('change', () => {
+        const picked = g.services.find((s) => s.id === group.querySelector('input:checked').value);
+        showForm(picked, back?.label, back?.fn);
+      });
+      app.append(
+        el('p', { class: 'eyebrow', text: g.meta.title }),
+        el('h1', { text: `Where should your ${g.meta.title.toLowerCase()} live?`, style: 'font-size:clamp(24px,3.4vw,34px)' }),
+        el('p', { class: 'lede', text: g.meta.blurb || '' }),
+        group,
+      );
+      showForm(preferred, back?.label, back?.fn);
+    };
+    if (groups.size === 1) {
+      // Single product: skip the product step, choose cloud directly.
+      showVariants([...groups.values()][0], null);
+      return;
+    }
+    app.textContent = '';
+    const group = el('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Choose a product' });
+    for (const g of groups.values()) {
+      const from = Math.min(...g.services.map((s) => s.pricing?.oneTime ?? Infinity));
+      const radio = el('input', { type: 'radio', name: 'product-pick', value: g.meta.id });
+      group.append(el('label', { class: 'choice' }, [
+        radio,
+        el('div', {}, [
+          el('div', { class: 'opt', text: g.meta.title }),
+          g.meta.blurb ? el('div', { class: 'why', text: g.meta.blurb }) : null,
+        ]),
+        el('span', { class: 'price', text: Number.isFinite(from) ? `from ${money(from)}` : '' }),
+      ]));
+    }
+    group.addEventListener('change', () => {
+      const g = groups.get(group.querySelector('input:checked').value);
+      showVariants(g, { label: '← All products', fn: () => location.reload() });
+    });
+    app.append(
+      el('p', { class: 'eyebrow', text: 'What do you want to run?' }),
+      group,
+    );
+    $('#loading').hidden = true;
+    $('#app').hidden = false;
   })
   .catch(() => {
     $('#loading').textContent = 'Could not load the order form. Please try again in a moment.';

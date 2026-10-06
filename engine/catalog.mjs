@@ -8,7 +8,7 @@
 
 import { offerEvidence } from './offers.mjs';
 
-export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'script'];
+export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'oci-vm', 'script'];
 export const INPUT_TYPES = [
   'text', 'textarea', 'email', 'number', 'select', 'radio', 'checkbox', 'secret', 'consent',
 ];
@@ -61,6 +61,11 @@ export function validateManifest(m, opts = {}) {
 
   if (!/^[a-z][a-z0-9-]{2,39}$/.test(m.id)) e.push('id: must be a lowercase slug');
   if (m.contract !== 1) e.push(`contract: engine implements 1, got ${m.contract}`);
+  if (m.product !== undefined) {
+    if (!/^[a-z][a-z0-9-]{2,39}$/.test(m.product.id || '')) e.push('product.id: must be a lowercase slug');
+    if (!m.product.title || !m.product.blurb) e.push('product: title and blurb are required when product is set');
+    if (!m.variant_label) e.push('product: variant_label is required — the variant card needs a short cloud name');
+  }
 
   const p = m.pricing;
   if (p.currency !== 'INR') e.push('pricing.currency: must be INR');
@@ -131,8 +136,8 @@ export function validateManifest(m, opts = {}) {
     }
   }
   if (r.allowed_regions && !r.allowed_regions.length) e.push('requires.allowed_regions: empty');
-  if (r.allowed_regions && r.allowed_regions.some((x) => !/^[a-z]+-[a-z]+\d+$/.test(x))) {
-    e.push('requires.allowed_regions: e.g. us-central1 (region, not zone)');
+  if (r.allowed_regions && r.allowed_regions.some((x) => !/^[a-z]{2}-[a-z-]+\d+$/.test(x))) {
+    e.push('requires.allowed_regions: e.g. us-central1 or ap-hyderabad-1 (region, not zone)');
   }
 
   // The dangerous flag cannot be set without the evidence flag. This is the
@@ -191,6 +196,32 @@ function validateProvision(m, e) {
           e.push(`provision.machine_type_key: "${p.machine_type_key}" needs an option_prices entry for every option — unpriced (${missing.join(', ')}) would build for the base fee`);
         }
       }
+    }
+    // OCI shapes need their own bounds: an A1.Flex without ocpus/memory is an
+    // API rejection at fulfil time, and one above the free ceilings is provider
+    // billing the option notes must disclose. Validate the ceilings here so a
+    // too-big box fails the build, not the customer's install.
+    if (p.provider === 'oci-vm' && p.shape_config !== undefined) {
+      const sc = p.shape_config;
+      if (!Number.isInteger(sc?.ocpus) || sc.ocpus < 1 || sc.ocpus > 4) {
+        e.push('provision.shape_config.ocpus: integer 1–4 (the Always Free ceiling)');
+      }
+      if (!Number.isInteger(sc?.memory_gbs) || sc.memory_gbs < 1 || sc.memory_gbs > 24) {
+        e.push('provision.shape_config.memory_gbs: integer 1–24 (the Always Free ceiling)');
+      }
+    }
+  }
+  // OCI addressing: compartment + subnet come from declared inputs, named here.
+  // The subnet is customer-provided on purpose — its security lists stay theirs
+  // to own, and the engine never touches networking it was not asked to manage.
+  if (p.provider === 'oci-vm') {
+    for (const [field, label] of [['scope_key', 'compartment'], ['subnet_key', 'subnet']]) {
+      if (field === 'scope_key' && !p[field]) continue; // defaults to the `project` input
+      if (!p[field]) e.push(`provision.${field}: required for oci-vm (the customer's ${label})`);
+      else if (!keys.has(p[field])) e.push(`provision.${field}: "${p[field]}" is not a declared input`);
+    }
+    if (p.image !== undefined && typeof p.image !== 'string' && (typeof p.image !== 'object' || !p.image.os)) {
+      e.push('provision.image: an image OCID or {os, version} to resolve at fulfil time — pinned OCIDs rot per region');
     }
   }
 
@@ -281,6 +312,174 @@ function selectedOneTime(m, values, now) {
   // A value outside the table means validateInputs has not run yet, or the customer
   // is asking for a price we never published. Charge list rather than guess.
   return typeof priced === 'number' ? priced : base;
+}
+
+/**
+ * Machine candidates for one variant: every priced option, or the fixed box.
+ * `free` mirrors the validateInputs warning — anything but the manifest's own
+ * machine_type is provider-billed — so proposal and disclosure can never disagree.
+ */
+function machineOptions(m, now) {
+  const key = m.provision?.machine_type_key;
+  const input = (m.inputs || []).find((i) => i.key === key);
+  if (key && input?.options?.length) {
+    return input.options.map((o) => ({
+      machine: o,
+      fee: typeof input.option_prices?.[o] === 'number' ? input.option_prices[o] : effectiveOneTime(m, now),
+      free: o === m.provision.machine_type,
+    }));
+  }
+  return [{ machine: m.provision?.machine_type || null, fee: effectiveOneTime(m, now), free: true }];
+}
+
+function regionStatus(m, region) {
+  if (!region) {
+    return { status: 'unknown', note: 'No region pinned — pick one at order time; outside the free list it bills to your card.' };
+  }
+  const allowed = m.requires.allowed_regions || [];
+  if (!allowed.length) {
+    return { status: 'unknown', note: 'No free-tier region list published for this service.' };
+  }
+  return allowed.includes(region)
+    ? { status: 'free', note: `${region} is inside the free tier — the provider bills nothing.` }
+    : { status: 'billed', note: `${region} is outside the free-tier regions (${allowed.join(', ')}) — the provider bills it to your own card.` };
+}
+
+/**
+ * Propose placements for a set of requirements: product → services →
+ * requirements → the concrete resources a customer can choose.
+ *
+ * Each requirement names a product (or a single service id) and may pin
+ * machine, region, or provider. The engine answers with up to three ranked
+ * placements: the defaults, the cheapest all-free one (multi-cloud when the
+ * catalogue allows it — n8n on GCP *and* Oracle free tiers is exactly how a
+ * customer pays us while paying the providers nothing), and the cheapest
+ * overall. Every line carries the Vaya fee and the provider-billed split, so
+ * the page shows both without inventing either number.
+ *
+ * Pure and bounded: at most 8 requirements, prices read from the manifests
+ * like quote() does, regions stay at region granularity (zones are an
+ * order-time detail). An unresolvable requirement is an error, not a guess —
+ * a half-answer the UI cannot render honestly.
+ */
+export function propose(manifests, opts = {}) {
+  const { requirements = [], now = Date.now() } = opts;
+  const errors = [];
+  if (!requirements.length) errors.push('requirements: name at least one product');
+  if (requirements.length > 8) errors.push('requirements: at most 8 products per proposal');
+  if (errors.length) return { placements: [], errors };
+
+  const groups = new Map();
+  for (const m of manifests) {
+    const pid = m.product?.id || m.id;
+    if (!groups.has(pid)) groups.set(pid, []);
+    groups.get(pid).push(m);
+  }
+
+  const makeLine = (m, mo, region) => {
+    const st = regionStatus(m, region);
+    // Both halves bill independently: a paid box in a free region still bills,
+    // and so does a free box outside its regions. Either one flips the line.
+    const status = mo.free ? st.status : 'billed';
+    const note = mo.free ? st.note
+      : `"${mo.machine}" is a paid machine type — the provider bills it to your own card, separately from our fee.`;
+    return {
+      product: m.product?.id || m.id,
+      service: m.id,
+      variantLabel: m.variant_label || m.title,
+      provider: m.provision?.provider || null,
+      machine: mo.machine,
+      region,
+      vayaFee: mo.fee,
+      currency: m.pricing.currency,
+      providerStatus: status,
+      providerNote: note,
+      freeTierRegions: m.requires.allowed_regions || [],
+    };
+  };
+
+  // One requirement → the candidate lines that can satisfy it.
+  const candidatesFor = (req) => {
+    const group = groups.get(req.product) ||
+      (manifests.find((m) => m.id === req.product) ? [manifests.find((m) => m.id === req.product)] : null);
+    if (!group) return { error: `requirements: unknown product "${req.product}"` };
+    const variants = req.provider ? group.filter((m) => m.provision?.provider === req.provider) : group;
+    if (!variants.length) return { error: `requirements: product "${req.product}" has no ${req.provider} variant` };
+
+    const lines = [];
+    for (const m of variants) {
+      const machines = machineOptions(m, now).filter((o) => !req.machine || o.machine === req.machine);
+      if (req.machine && !machines.length) continue;
+      for (const mo of machines) {
+        const regions = req.region ? [req.region] : [...(m.requires.allowed_regions || [])];
+        if (!regions.length) {
+          lines.push(makeLine(m, mo, null));
+          continue;
+        }
+        for (const region of regions) lines.push(makeLine(m, mo, region));
+      }
+    }
+    if (!lines.length) return { error: `requirements: nothing in "${req.product}" satisfies the pins` };
+    return { lines };
+  };
+
+  const resolved = [];
+  for (const req of requirements) {
+    if (!req || typeof req.product !== 'string') {
+      errors.push('requirements: each entry names a product');
+      continue;
+    }
+    const r = candidatesFor(req);
+    if (r.error) errors.push(r.error);
+    else resolved.push({ req, lines: r.lines });
+  }
+  if (errors.length) return { placements: [], errors };
+
+  const rankLines = (lines) => [...lines].sort((a, b) =>
+    (a.providerStatus === 'free' ? 0 : 1) - (b.providerStatus === 'free' ? 0 : 1) ||
+    a.vayaFee - b.vayaFee);
+
+  const build = (id, title, lines, note) => ({
+    id,
+    title,
+    lines,
+    vayaOneTime: lines.reduce((s, l) => s + l.vayaFee, 0),
+    currency: lines[0]?.currency || 'INR',
+    providerBilled: lines.some((l) => l.providerStatus !== 'free'),
+    note,
+  });
+
+  const defaults = resolved.map(({ lines }) => {
+    const firstService = manifests.find((x) => x.id === lines[0].service);
+    const defMachine = firstService.provision?.machine_type;
+    return rankLines(lines.filter((l) => l.machine === defMachine))[0] || rankLines(lines)[0];
+  });
+  const placements = [build(
+    'defaults', 'As specified',
+    defaults,
+    'Each product on its default variant, machine, and a free-tier region.',
+  )];
+
+  const freeLines = resolved.map(({ lines }) => rankLines(lines.filter((l) => l.providerStatus === 'free'))[0]);
+  if (freeLines.every(Boolean)) {
+    placements.push(build(
+      'free', 'Cheapest all-free',
+      freeLines,
+      'Every service on a free-tier machine in a free-tier region — providers bill nothing. Multi-cloud when the catalogue allows it.',
+    ));
+  }
+
+  const cheapest = resolved.map(({ lines }) => rankLines(lines)[0]);
+  const key = (lines) => lines.map((l) => `${l.service}|${l.machine}|${l.region}`).join(';');
+  if (!placements.some((p) => key(p.lines) === key(cheapest))) {
+    placements.push(build(
+      'cheapest', 'Cheapest overall',
+      cheapest,
+      'Lowest Vaya fee regardless of provider billing — check the per-line split.',
+    ));
+  }
+
+  return { placements, errors: [] };
 }
 
 function mergeInputs(manifests) {
