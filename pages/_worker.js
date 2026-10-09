@@ -466,7 +466,7 @@ async function verifyCookieSession(request, env) {
     const user = data?.user || data?.data?.user || null;
     if (!user) return null;
     if (user.app && user.app !== APP_NAME) return null;
-    return { id: user.id, email: user.email, name: user.name };
+    return { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified === true || user.email_verified === true };
   } catch { return null; }
 }
 
@@ -478,7 +478,12 @@ async function sessionIsAdmin(request, env) {
   const allow = adminEmails(env);
   if (!allow.length) return false;
   const me = await verifyCookieSession(request, env);
-  return !!me?.email && allow.includes(me.email.toLowerCase());
+  // Verified-email gate (matches bepara/chitragupta/udhyam): autoSignIn grants
+  // sessions before verification, so the email match alone is spoofable.
+  // Fail closed: absent flag = deny (revert this commit if a legit admin
+  // session ever lacks the field - it would show as sudden 403s, not silent).
+  if (!me?.email || me.emailVerified !== true) return false;
+  return allow.includes(me.email.toLowerCase());
 }
 
 const BETTER_AUTH_FALLBACK = 'https://api.vayalabs.in';
