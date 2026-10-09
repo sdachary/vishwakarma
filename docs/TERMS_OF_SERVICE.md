@@ -46,4 +46,4 @@ We reserve the right to modify these terms at any time. We will notify users of 
 These terms shall be governed by the laws of India. Any disputes shall be resolved in the courts of [City, State].
 
 ## 12. Contact
-For questions about these terms: sdachary@gmail.com
+For questions about these terms: hello@vayalabs.in

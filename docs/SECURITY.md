@@ -6,7 +6,7 @@ Only the latest deployed version of Vishwakarma receives security updates.
 ## Reporting a Vulnerability
 We take security seriously. If you discover a security vulnerability, please report it privately:
 
-**Email:** sdachary@gmail.com
+**Email:** hello@vayalabs.in
 
 **Do not** file a public GitHub issue or discuss the vulnerability in public forums.
 

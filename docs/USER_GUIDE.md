@@ -86,6 +86,6 @@ Before provisioning, register your cloud provider credentials:
 
 ## Support
 
-- **Email**: [sdachary@gmail.com](mailto:sdachary@gmail.com)
+- **Email**: [hello@vayalabs.in](mailto:hello@vayalabs.in)
 - **Response time**: Within 24 hours on business days
 - **Emergency**: Reply to your provisioning confirmation email with "URGENT" in the subject line

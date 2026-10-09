@@ -123,7 +123,17 @@
   .pw-wrap { position: relative; }
   .pw-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--ink3); font-size: 16px; padding: 4px; line-height: 1; }
   .pw-toggle:hover { color: var(--ink); }
-  </style>
+  
+@media (max-width: 480px) {
+  .container { padding: 24px 16px; }
+  .card, .box { padding: 24px 16px; border-radius: 12px; }
+  .logo h1 { font-size: 24px; }
+  .subtitle { font-size: 13px; }
+  .form-group { margin-bottom: 16px; }
+  input { padding: 10px; font-size: 16px; }
+  .btn { padding: 11px; font-size: 15px; }
+}
+</style>
   <script src="/shared/sentry.js"></script>
 </head>
 <body>
