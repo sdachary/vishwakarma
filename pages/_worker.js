@@ -1614,19 +1614,32 @@ export default {
             };
 
             const { instance, created } = await prov.ensureResource(creds, provision, spec);
-
-            const ready = await waitForHealth(manifest, values, env.HEALTH_BUDGET_MS);
             const ref = prov.instanceRef(instance);
-            const externalIp = await prov.externalIp(creds, {
+            const ipTarget = {
               project: spec.scope, zone: spec.area, region: spec.region || null,
               providerRef: ref, instance,
-            });
+            };
+
+            // A firewall-mode service is reached at the public IP the cloud just
+            // assigned — only known once the instance exists, never submitted in
+            // the order. The tunnel-mode URL comes from an order value (the
+            // customer's own hostname), so the two must be resolved in different
+            // orders, and a bare VM's probe is http://{host}:{http_port}/{health}
+            // with {host} = that IP. Tunnel services stay byte-identical.
+            const tunnel = provision.ingress?.mode === 'tunnel';
+            const probeHost = tunnel ? undefined : await prov.externalIp(creds, ipTarget);
+            const ready = await waitForHealth(
+              manifest,
+              tunnel ? values : { ...values, host: probeHost },
+              env.HEALTH_BUDGET_MS,
+            );
+            const externalIp = tunnel ? await prov.externalIp(creds, ipTarget) : probeHost;
             upsertResource({
               service: manifest.id, provider: provision.provider,
               project: spec.scope, zone: spec.area, region: spec.region || null,
               instance: spec.name, providerRef: ref, created,
               externalIp,
-              hostname: values[provision.ingress?.hostname_key] || null,
+              hostname: values[provision.ingress?.hostname_key] || externalIp || null,
               ingress: provision.ingress?.mode || 'firewall',
               ports: provision.ports,
               healthUrl: ready.url, live: ready.ok,
@@ -2154,7 +2167,7 @@ sudo bash golden-path.sh
 
       // ── ROUTING ─────────────────────────────────────────────────────────────
       // /            → landing.html   (customer landing, public)
-      // /provision   → provision.html (legacy self-serve portal, public)
+      // /provision   → 301 → /order  (legacy self-serve portal retired 2026-10-11)
       // /order       → order.html     (customer order form, public)
       // /admin       → index.html     (operator dashboard, admin-gated)
       // /admin/*     → index.html     (SPA sub-routes for operator)
@@ -2176,9 +2189,14 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/register', request.url), request));
         }
 
-        // /provision.html - PUBLIC (for clients to provision VMs)
+        // /provision.html → retired 2026-10-11. The legacy self-serve portal
+        // listed 13 services that are not orderable here; the order form is the
+        // only live surface. Redirect preserves old bookmarks and links.
         if (path === '/provision' || path === '/provision.html' || path.startsWith('/provision/')) {
-          return env.ASSETS.fetch(new Request(new URL('/provision', request.url), request));
+          return new Response(null, {
+            status: 301,
+            headers: { Location: new URL('/order', request.url).toString() },
+          });
         }
 
         // /admin* → only admin/owner
@@ -2189,8 +2207,8 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
         }
 
-        // / (root) → customer landing page (PUBLIC). The legacy portal stays
-        // reachable at /provision; the operator console stays at /admin.
+        // / (root) → customer landing page (PUBLIC). The legacy portal is
+        // retired (301 → /order); the operator console stays at /admin.
         if (path === '/' || path === '') {
           return env.ASSETS.fetch(new Request(new URL('/landing', request.url), request));
         }

@@ -581,6 +581,32 @@ describe('provider boundary', () => {
     });
   });
 
+  it('probes a bare VM at its firewall-host IP, which the fulfil loop injects as {host}', () => {
+    // The bare-VM services are firewall-mode: no tunnel, no hostname input. The
+    // public IP is only known after creation, so the fulfil loop resolves it and
+    // passes values.host — the readiness URL must be built for exactly that.
+    for (const id of ['vm-gcp', 'vm-oci']) {
+      const m = MANIFESTS.find((x) => x.id === id);
+      assert.ok(m, `${id} is published`);
+      assert.deepStrictEqual(healthCheck(m), {
+        type: 'http', url: 'http://{host}:8080/healthz', expect: 200,
+      });
+      assert.ok(!m.provision.ingress, `${id} must be firewall-mode, not tunnel`);
+      assert.ok((m.provision.ports || []).includes(8080), `${id} opens the health port`);
+    }
+  });
+
+  it('sells a bare VM below the n8n setup fee, per the provisional ₹6,999 decision', () => {
+    for (const id of ['vm-gcp', 'vm-oci']) {
+      const m = MANIFESTS.find((x) => x.id === id);
+      const cart = quote([m], { now: NOW, values: { machine: 'e2-micro' } });
+      assert.strictEqual(cart.oneTime, 699900, `${id} setup is ₹6,999`);
+      assert.strictEqual(cart.recurring, 0, `${id} has no recurring fee`);
+      assert.ok(cart.oneTime < n8n.pricing.one_time, `${id} must undercut the n8n fee`);
+      assert.strictEqual(cart.autoApprovable, false, 'a paid setup needs a human to approve it');
+    }
+  });
+
   it('checks a tunnel service at its hostname, because no VM IP is reachable', () => {
     // The Worker cannot dial 127.0.0.1 on someone else's VM. For a tunnel service
     // the customer's hostname is the only route in, so that is what gets probed.

@@ -294,7 +294,7 @@
   const res = await window.auth.signIn(email, password);
   if (res.token) {
     setAuthed();
-    window.location.href = '/provision';
+    window.location.href = '/portal';
   } else {
     showError(res.error || res.message || 'Login failed');
     setLoading(false, btn, 'Login');
@@ -347,7 +347,7 @@
     setLoading(false, btn, 'Create Account');
   } else if (res.token) {
     setAuthed();
-    window.location.href = '/provision';
+    window.location.href = '/portal';
   } else {
     errorEl.textContent = 'Account created! Please check your email to confirm.';
     errorEl.style.display = 'block';

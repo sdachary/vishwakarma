@@ -41,6 +41,9 @@
       the backups and the encryption key — we build it, hand it over, and delete
       every credential from our records.
     </p>
+    <p class="lede" style="font-size:14px;color:var(--ink3)">
+      Don't have a cloud account yet? <a href="/guide#cloud-account" target="_blank" rel="noopener">Both clouds sign you up in about five minutes</a> — nothing here is hosted for you, so the account has to be yours first.
+    </p>
 
     <div id="loading" class="skeleton">Loading what you need to fill in…</div>
     <div id="app" hidden></div>
@@ -54,7 +57,7 @@ import { $, el, money } from '/shared/ui.js';
 // form top to bottom as a story — who they are, then the cloud, then exposure,
 // then the money — and "backups" wedged between two credential fields helps
 // nobody.
-const GROUP_ORDER = ['You', 'Your Oracle Cloud', 'Your GCP project', 'Reaching it', 'Your GitHub', 'Backups and keys', 'Payment', 'Details'];
+const GROUP_ORDER = ['You', 'Your Oracle Cloud', 'Your GCP project', 'Getting in', 'Reaching it', 'Your GitHub', 'Backups and keys', 'Payment', 'Details'];
 
 /** Render one input. The manifest decides the type, the pattern and the label. */
 function field(input) {
@@ -262,6 +265,7 @@ function render(service, form) {
     'You': 'So we know who to build for and where to send the link.',
     'Your Oracle Cloud', 'Your GCP project': 'We never hold an account of our own. These are yours, and the service account only ever builds the one machine you asked for.',
     'Your Oracle Cloud': 'We never hold an account of our own. These are yours, and the API key only ever builds the one machine you asked for.',
+    'Getting in': 'The SSH public key is the only way onto the machine. We never see the private half.',
     'Reaching it': 'A Cloudflare tunnel in your own account. No port is opened on the machine, and n8n never sees your IP.',
     'Your GitHub': 'Where n8n keeps its workflow backups. Use a private repo you own.',
     'Backups and keys': 'The one key that cannot be replaced. Write it down somewhere that is not this browser.',

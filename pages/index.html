@@ -1331,7 +1331,7 @@ async function gateAdminConsole() {
       return;
     }
   } catch (_) { /* fall through to restricted view */ }
-  document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg,#0b0d10);color:var(--ink,#e8eaed);font-family:inherit;text-align:center;padding:24px;"><div><div style="font-size:15px;font-weight:700;margin-bottom:8px;">Restricted area</div><div style="font-size:13px;color:var(--ink3,#9aa0a6);margin-bottom:16px;">The admin console is visible to administrator accounts only.</div><a href="/provision" style="color:var(--accent,#FF3D00);font-size:13px;">Go to client portal →</a></div></div>';
+  document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg,#0b0d10);color:var(--ink,#e8eaed);font-family:inherit;text-align:center;padding:24px;"><div><div style="font-size:15px;font-weight:700;margin-bottom:8px;">Restricted area</div><div style="font-size:13px;color:var(--ink3,#9aa0a6);margin-bottom:16px;">The admin console is visible to administrator accounts only.</div><a href="/portal" style="color:var(--accent,#FF3D00);font-size:13px;">Go to client portal →</a></div></div>';
 }
 gateAdminConsole();
 </script>

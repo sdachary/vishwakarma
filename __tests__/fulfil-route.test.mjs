@@ -233,6 +233,36 @@ describe('POST /api/order/fulfil', () => {
       'the ephemeral IP is never treated as a service address')
   })
 
+  it('probes a bare VM at its public IP, which the fulfil loop resolves before readiness', async () => {
+    // vm-gcp is firewall-mode: it has no hostname input, and a firewall-host URL
+    // cannot be built until the cloud assigns the public IP. The fulfil loop must
+    // fetch externalIp BEFORE waitForHealth and feed it in as {host}, or the probe
+    // would dial a placeholder and the handover would never go live.
+    const env = ENV()
+    const vmValues = { ...VALUES }
+    delete vmValues.ghUser
+    delete vmValues.ghToken
+    delete vmValues.backupRepo
+    delete vmValues.hostname
+    delete vmValues.tunnelToken
+    delete vmValues.n8nEncryptionKey
+    const placed = await (await post('/api/order', { ids: ['vm-gcp'], values: vmValues }, env)).json()
+    await post('/api/order/approve', { orderId: placed.orderId }, env)
+    const res = await post('/api/order/fulfil', { orderId: placed.orderId }, env)
+    assert.strictEqual(res.status, 200)
+
+    const probe = net.find((c) => /healthz/.test(c.href))
+    assert.ok(probe, 'a readiness probe happens for the bare VM')
+    assert.strictEqual(probe.href, 'http://34.1.2.3:8080/healthz',
+      'readiness is checked at the public IP on the declared health port')
+    assert.ok(net.some((c) => c.href.includes('/global/firewalls')),
+      'a firewall-mode VM gets its ports opened by a rule')
+    const body = await res.json()
+    assert.strictEqual(body.provisioned[0].hostname, '34.1.2.3',
+      'the handover records the public IP as the way in')
+    assert.strictEqual(body.provisioned[0].ingress, 'firewall')
+  })
+
   it('keeps the service account key out of the VM', async () => {
     // The key builds the instance. The instance has no reason to hold it, and a
     // key sitting in instance metadata is a key a customer can read at leisure.

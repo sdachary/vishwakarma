@@ -108,6 +108,7 @@
 <h2>Order field guides</h2>
 <p>Every value the order form asks you to go and create lives below, in the same order the form asks for it. Open each link from the form in a new tab, follow the steps, paste the result back.</p>
 <ul class="guide-index">
+<li><a href="#cloud-account">Don't have a cloud account?</a> — both clouds sign up in ~5 minutes with a free tier</li>
 <li><a href="#gcp-project">GCP project</a> — where your machine lives</li>
 <li><a href="#gcp-service-account-key">GCP service account email + private key</a> — what builds the machine</li>
 <li><a href="#cloudflare-tunnel">Cloudflare tunnel hostname + token</a> — how the world reaches it</li>
@@ -118,6 +119,16 @@
 <li><a href="#oci-network">Oracle network</a> — where it lives</li>
 <li><a href="#n8n-encryption-key">n8n encryption key</a> — what protects stored credentials</li>
 </ul>
+
+<div class="guide-field" id="cloud-account">
+<h3>Don't have a cloud account? Either cloud signs up in about five minutes.</h3>
+<p>Vishwakarma never hosts anything — every service lives on a cloud account <strong>you</strong> own, so you need the account before you order. Both clouds below offer a free tier that covers the smallest machine we sell. Signing up costs nothing and does not commit you to an order.</p>
+<ol>
+<li><strong>Google Cloud:</strong> go to <strong>console.cloud.google.com</strong> → sign in with a Google account → accept the terms and create a free-trial project. No card is required to explore; the order form adds the project, service account and SSH key step by step.</li>
+<li><strong>Oracle Cloud:</strong> go to <strong>signup.oraclecloud.com</strong> → create an account with an email and a card (Oracle holds it but does not charge the Always Free tier). Your home region is where the free VM is free, so pick the one nearest you (hyderabad or mumbai).</li>
+</ol>
+<div class="tip"><strong>No account — no order.</strong> If you prefer not to create a cloud account, Vishwakarma cannot host a service for you: the machine, data and keys stay in your account by design, and we do not rent capacity of our own.</div>
+</div>
 
 <div class="guide-field" id="gcp-project">
 <h3>GCP project</h3>
@@ -200,8 +211,9 @@
 <li><strong>Compartment:</strong> Identity → Compartments — copy the OCID. Your tenancy root OCID works too, since it is itself a compartment. One compartment per service keeps deletion clean.</li>
 <li><strong>Region:</strong> use your tenancy's home region (the region selector in the console header shows it). The Always Free micro is only free there — anywhere else bills at standard rates.</li>
 <li><strong>Availability domain:</strong> the region menu lists ADs like <code>Uocm:AP-HYDERABAD-1-AD-1</code>. Copy the full name exactly, including the prefix.</li>
-<li><strong>Subnet:</strong> Networking → Virtual cloud networks → your VCN → Subnets — copy any subnet OCID with internet access. The tunnel dials out, so no ingress rule is needed, and its security lists stay entirely yours.</li>
+<li><strong>Subnet:</strong> Networking → Virtual cloud networks → your VCN → Subnets — copy any subnet OCID with internet access. Its security lists stay entirely yours: the engine never writes them.</li>
 </ol>
+<div class="tip"><strong>Which ports must be open?</strong> For n8n (tunnel-backed) the VM dials out, so no ingress rule is needed. For a bare VM the subnet's security list must already allow <strong>TCP 22 inbound</strong> (your SSH login) and <strong>TCP 8080 inbound</strong> (the readiness check we probe at handover) — add those two rules before the order is approved.</div>
 <div class="tip"><strong>Free-tier shapes.</strong> E2.1 Micro is fixed-size (1 OCPU, 1GB). The Ampere A1 Flex shape follows later with its own sizing step — for now the catalogue offers the free micro only.</div>
 </div>
 
