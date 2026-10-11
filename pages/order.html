@@ -283,30 +283,36 @@ function render(service, form) {
     const box = el('div', { class: 'fields' });
     for (const input of grouped.get(g)) {
       if (input.type === 'consent') {
-        // Wrapped in .field so the shared validation loop finds its error slot:
-        // a checkbox that silently refuses to submit is the worst kind of dead end.
-        // Privacy and terms render different words from the same shape: one tick
-        // cannot prove agreement to two different things.
-        const words = input.key === 'terms'
-          ? [
-              document.createTextNode('I agree to the '),
-              el('a', { href: '/terms.html', target: '_blank', rel: 'noopener' }, 'terms'),
-              document.createTextNode(': the amount shown is the one-time setup fee, builds start only after my payment matches, provider charges are billed by Google to my own account, and credentials are deleted at handover.'),
-            ]
-          : [
-              document.createTextNode('I agree to the '),
-              el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
-              document.createTextNode(' and to Vaya Labs storing what I typed here in order to build and hand over this service. Credentials are deleted once it is live.'),
-              // The price we quote is our own fee for the setup. Google may still bill
-              // the customer directly — for example, for a region outside the free
-              // tier — not by us and not through this order. Saying so in the
-              // consent is what keeps that from being a surprise later.
-              el('span', { class: 'consent-cost' }, [
-                document.createTextNode(' I understand the amount shown is Vaya Labs\' fee for the setup. Cloud and hosting charges from Google are billed by Google directly to my own account, are not included in that amount, and may continue after handover — I can see the current rates at '),
-                el('a', { href: 'https://cloud.google.com/compute/all-pricing', target: '_blank', rel: 'noopener' }, 'Google Cloud pricing'),
-                document.createTextNode('.'),
-              ]),
-            ];
+          // Wrapped in .field so the shared validation loop finds its error slot:
+          // a checkbox that silently refuses to submit is the worst kind of dead end.
+          // Privacy and terms render different words from the same shape: one tick
+          // cannot prove agreement to two different things.
+          // The cloud bills the customer's own account directly, never through us —
+          // which cloud that is depends on the variant actually being ordered, so
+          // the consent says the provider by name instead of assuming one cloud.
+          const provider = /oracle/i.test(service.variantLabel || '')
+            ? { name: 'Oracle', pricing: 'https://www.oracle.com/in/cloud/pricing/', label: 'Oracle Cloud pricing' }
+            : { name: 'Google', pricing: 'https://cloud.google.com/compute/all-pricing', label: 'Google Cloud pricing' };
+          const words = input.key === 'terms'
+            ? [
+                document.createTextNode('I agree to the '),
+                el('a', { href: '/terms.html', target: '_blank', rel: 'noopener' }, 'terms'),
+                document.createTextNode(`: the amount shown is the one-time setup fee, builds start only after my payment matches, provider charges are billed by ${provider.name} to my own account, and credentials are deleted at handover.`),
+              ]
+            : [
+                document.createTextNode('I agree to the '),
+                el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
+                document.createTextNode(' and to Vaya Labs storing what I typed here in order to build and hand over this service. Credentials are deleted once it is live.'),
+                // The price we quote is our own fee for the setup. The cloud may still bill
+                // the customer directly — for example, for a region outside the free
+                // tier — not by us and not through this order. Saying so in the
+                // consent is what keeps that from being a surprise later.
+                el('span', { class: 'consent-cost' }, [
+                  document.createTextNode(` I understand the amount shown is Vaya Labs' fee for the setup. Cloud and hosting charges from ${provider.name} are billed by ${provider.name} directly to my own account, are not included in that amount, and may continue after handover — I can see the current rates at `),
+                  el('a', { href: provider.pricing, target: '_blank', rel: 'noopener' }, provider.label),
+                  document.createTextNode('.'),
+                ]),
+              ];
         box.append(el('div', { class: 'field', 'data-key': input.key }, [
           el('label', { class: 'consent' }, [
             el('input', { type: 'checkbox', id: `f-${input.key}`, name: input.key, required: true }),
