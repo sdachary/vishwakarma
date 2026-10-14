@@ -628,6 +628,57 @@ describe('provider boundary', () => {
   });
 });
 
+describe('docker host', () => {
+  const ids = ['docker-gcp', 'docker-oci'];
+  const dockers = ids.map((id) => MANIFESTS.find((m) => m.id === id));
+
+  it('is published on both clouds as one product, contract-clean', () => {
+    dockers.forEach((m, n) => {
+      assert.ok(m, `${ids[n]} is published`);
+      assert.strictEqual(m.product.id, 'docker-host', 'the order page groups by product id');
+      assert.deepStrictEqual(validateManifest(m), { ok: true, errors: [] });
+    });
+    assert.deepStrictEqual(dockers.map((m) => m.variant_label).sort(), ['Google Cloud', 'Oracle Cloud']);
+  });
+
+  it('opens 22 and 8080 only — the Docker API is never a firewall port', () => {
+    // An unauthenticated Docker socket on a public IP is root for whoever
+    // finds it, so the daemon stays on its unix socket and SSH is the route in.
+    for (const m of dockers) {
+      assert.deepStrictEqual(m.provision.ports, [22, 8080], `${m.id} opens SSH and readiness only`);
+      assert.ok(!m.provision.ingress, `${m.id} must be firewall-mode, not tunnel`);
+      assert.deepStrictEqual(healthCheck(m), {
+        type: 'http', url: 'http://{host}:8080/healthz', expect: 200,
+      });
+    }
+  });
+
+  it('installs Docker before the readiness unit answers, so healthz means ready', () => {
+    for (const m of dockers) {
+      const boot = m.provision.bootstrap;
+      assert.match(boot, /docker-ce docker-ce-cli containerd\.io docker-buildx-plugin docker-compose-plugin/);
+      assert.ok(
+        boot.indexOf('docker compose version') < boot.indexOf('systemctl restart "${HEALTHZ_SERVICE}"'),
+        `${m.id}: the install must finish before healthz can go green`,
+      );
+      assert.ok(!/tcp:\/\/|2375/.test(boot), `${m.id} must not bind the Docker API to a port`);
+    }
+    // Both clouds ship the same artifact — one install, one source of truth.
+    assert.strictEqual(dockers[0].provision.bootstrap, dockers[1].provision.bootstrap);
+  });
+
+  it('sits between the bare VM and the n8n setup fee, with no recurring line', () => {
+    for (const m of dockers) {
+      const cart = quote([m], { now: NOW, values: { machine: 'e2-micro' } });
+      assert.strictEqual(cart.oneTime, 899900, `${m.id} setup is ₹8,999`);
+      assert.strictEqual(cart.recurring, 0, `${m.id} has no recurring fee`);
+      assert.ok(cart.oneTime > 699900, 'costs more than the bare VM it builds on');
+      assert.ok(cart.oneTime < n8n.pricing.one_time, 'undercuts the n8n setup fee');
+      assert.strictEqual(cart.autoApprovable, false, 'a paid setup needs a human to approve it');
+    }
+  });
+});
+
 describe('gcp-vm provider', () => {
   const spec = {
     project: 'asha-n8n-prod', zone: 'us-central1-a', name: 'n8n-abc123',

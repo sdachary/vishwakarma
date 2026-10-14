@@ -213,7 +213,7 @@
 <li><strong>Availability domain:</strong> the region menu lists ADs like <code>Uocm:AP-HYDERABAD-1-AD-1</code>. Copy the full name exactly, including the prefix.</li>
 <li><strong>Subnet:</strong> Networking → Virtual cloud networks → your VCN → Subnets — copy any subnet OCID with internet access. Its security lists stay entirely yours: the engine never writes them.</li>
 </ol>
-<div class="tip"><strong>Which ports must be open?</strong> For n8n (tunnel-backed) the VM dials out, so no ingress rule is needed. For a bare VM the subnet's security list must already allow <strong>TCP 22 inbound</strong> (your SSH login) and <strong>TCP 8080 inbound</strong> (the readiness check we probe at handover) — add those two rules before the order is approved.</div>
+<div class="tip"><strong>Which ports must be open?</strong> For n8n (tunnel-backed) the VM dials out, so no ingress rule is needed. For a bare VM or a Docker host the subnet's security list must already allow <strong>TCP 22 inbound</strong> (your SSH login — and your Docker CLI, since the Docker API is never exposed) and <strong>TCP 8080 inbound</strong> (the readiness check we probe at handover) — add those two rules before the order is approved.</div>
 <div class="tip"><strong>Free-tier shapes.</strong> E2.1 Micro is fixed-size (1 OCPU, 1GB). The Ampere A1 Flex shape follows later with its own sizing step — for now the catalogue offers the free micro only.</div>
 </div>
 

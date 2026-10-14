@@ -4,6 +4,348 @@
 
 export const MANIFESTS = [
   {
+    "id": "docker-gcp",
+    "contract": 1,
+    "title": "A Docker host on your GCP",
+    "blurb": "An Ubuntu VM in a Google Cloud project you own with Docker Engine and Compose installed — deploy containers with the Docker CLI over SSH. Smallest option runs on Google's free tier.",
+    "product": {
+      "id": "docker-host",
+      "title": "Docker Host",
+      "blurb": "A machine that runs your containers — Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
+    },
+    "variant_label": "Google Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 899900
+    },
+    "inputs": [
+      {
+        "key": "project",
+        "type": "text",
+        "label": "GCP project ID",
+        "group": "Your GCP project",
+        "hint": "6-30 characters, lowercase. Use a dedicated project for your Docker host, so deleting it later removes everything.",
+        "guide": "gcp-project",
+        "steps": [
+          "Create a project at console.cloud.google.com — one per service, so deleting it later removes everything.",
+          "Use lowercase letters, digits and hyphens; the project ID is what goes here, not the display name."
+        ],
+        "required": true,
+        "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+      },
+      {
+        "key": "zone",
+        "type": "text",
+        "label": "Zone",
+        "group": "Your GCP project",
+        "hint": "Google's free tier covers us-east1, us-west1 and us-central1 only — any other region is billed to your card. We will still build it; you just need to know the cost is yours.",
+        "required": true,
+        "pattern": "^([a-z]+-[a-z]+\\d+)-[a-z]$"
+      },
+      {
+        "key": "machine",
+        "type": "radio",
+        "label": "Machine",
+        "group": "Your GCP project",
+        "hint": "Only the free-tier 1GB e2-micro option is offered until paid-machine pricing is final.",
+        "required": true,
+        "options": [
+          "e2-micro"
+        ],
+        "default": "e2-micro",
+        "option_prices": {
+          "e2-micro": 899900
+        },
+        "option_notes": {
+          "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1."
+        },
+        "option_details": {
+          "e2-micro": {
+            "benefit": "Lowest ongoing cloud cost; a couple of small containers run fine.",
+            "tradeoff": "1GB is tight for anything bigger; regions outside the free tier still bill your card."
+          }
+        }
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      },
+      {
+        "key": "saEmail",
+        "type": "text",
+        "label": "GCP service account email",
+        "group": "Your GCP project",
+        "hint": "The Compute Engine admin on the project above, e.g. vm@your-project.iam.gserviceaccount.com",
+        "guide": "gcp-service-account-key",
+        "steps": [
+          "In your project: IAM & Admin → Service Accounts → Create, grant Compute Admin, then Keys → Add key → JSON.",
+          "The email is the client_email inside that JSON file; the key itself goes in the next field."
+        ],
+        "required": true,
+        "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      },
+      {
+        "key": "saKey",
+        "type": "secret",
+        "label": "GCP service account private key",
+        "group": "Your GCP project",
+        "hint": "Download the JSON key for that account and paste the private_key field. We store it encrypted, use it in memory to sign a short-lived token for Google, and delete it when the build succeeds.",
+        "guide": "gcp-service-account-key",
+        "steps": [
+          "Open the JSON key file you downloaded and copy only the private_key value, from -----BEGIN to -----END.",
+          "Paste the whole block including both marker lines; nothing else from the file is needed."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN PRIVATE KEY-----[\\s\\S]+-----END PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "gcp-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "us-east1",
+        "us-west1",
+        "us-central1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "gcp-vm",
+      "machine_type": "e2-micro",
+      "machine_type_key": "machine",
+      "image": "projects/ubuntu-os-cloud/global/images/family/ubuntu-2404-lts",
+      "disk_gb": 30,
+      "zone_key": "zone",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "ports": [
+        22,
+        8080
+      ],
+      "network_tags": [
+        "docker-gcp"
+      ],
+      "http_port": 8080,
+      "health_path": "/healthz",
+      "bootstrap": "#!/bin/bash\n# vishwakarma (Docker host) bootstrap — shared by services/docker-gcp and\n# services/docker-oci, in the same shape as the bare-VM bootstrap: a systemd\n# unit answering http://<ip>:8080/healthz. One deliverable comes before it —\n# Docker Engine and Compose — so a 200 on /healthz means the machine is ready\n# to run containers, not merely that the OS booted.\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\nset -euo pipefail\n\nHEALTHZ_PORT=\"${HEALTHZ_PORT:-8080}\"\nHEALTHZ_DIR=/srv/vishwakarma/healthz\nHEALTHZ_SERVICE=vishwakarma-healthz\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n\n# Docker's own apt repo rather than Ubuntu's docker.io: docker-ce and\n# docker-compose-plugin are the package names the handover copy refers to, and\n# Compose is the half customers actually use.\nlog \"installing Docker Engine\"\ninstall -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nchmod a+r /etc/apt/keyrings/docker.asc\n. /etc/os-release\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable\" > /etc/sources.list.d/docker.list\napt-get update -q\nDEBIAN_FRONTEND=noninteractive apt-get install -y -q \\\n  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\nsystemctl enable -q docker\nsystemctl restart docker\n\n# The Docker API is deliberately never bound to a TCP port: an unauthenticated\n# Docker socket is root for anyone who can reach it, and this box has a public\n# IP. The route in is SSH, which needs no port beyond 22 — both checks below\n# fail the install loudly rather than handing over a box that cannot run\n# containers.\ndocker info >/dev/null\ndocker compose version >/dev/null\nok \"docker ready (engine + compose; reach it over SSH only)\"\n\n# python3 ships on the Ubuntu images we offer; http.server is the lightest\n# thing that serves a 200 for /healthz. A plain file answers generated pages\n# and keeps certificates, TLS and app code out of the image entirely.\nmkdir -p \"$HEALTHZ_DIR\"\nprintf 'ok\\n' > \"$HEALTHZ_DIR/healthz\"\n\ncat > \"/etc/systemd/system/${HEALTHZ_SERVICE}.service\" <<UNIT\n[Unit]\nDescription=vishwakarma — Docker host readiness responder\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nExecStart=/usr/bin/python3 -m http.server ${HEALTHZ_PORT} --bind 0.0.0.0 --directory ${HEALTHZ_DIR}\nRestart=on-failure\nRestartSec=5\nNoNewPrivileges=true\n\n[Install]\nWantedBy=multi-user.target\nUNIT\n\nsystemctl daemon-reload\nsystemctl enable -q \"${HEALTHZ_SERVICE}\"\nsystemctl restart \"${HEALTHZ_SERVICE}\"\n\n# Readiness loop: the healthz file is static, so a 200 on the unit's port is\n# the whole story — the server is up, bound, and the firewall the customer\n# owns (security list on OCI, tag rule on GCP) is outside this script.\nfor i in $(seq 1 30); do\n  if curl -fs \"http://127.0.0.1:${HEALTHZ_PORT}/healthz\" >/dev/null 2>&1; then\n    ok \"readiness on 127.0.0.1:${HEALTHZ_PORT}/healthz\"\n    exit 0\n  fi\n  sleep 1\ndone\necho -e \"\\e[31m✗ healthz did not come up — journalctl -u ${HEALTHZ_SERVICE} -e\\e[0m\" >&2\nexit 1\n"
+    },
+    "artifacts": {
+      "bootstrap": "bootstrap.sh"
+    }
+  },
+  {
+    "id": "docker-oci",
+    "contract": 1,
+    "title": "A Docker host on your Oracle Cloud",
+    "blurb": "An Ubuntu VM in an Oracle Cloud tenancy you own, on an Always Free VM, with Docker Engine and Compose installed — deploy containers with the Docker CLI over SSH.",
+    "product": {
+      "id": "docker-host",
+      "title": "Docker Host",
+      "blurb": "A machine that runs your containers — Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
+    },
+    "variant_label": "Oracle Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 899900
+    },
+    "inputs": [
+      {
+        "key": "compartment",
+        "type": "text",
+        "label": "Compartment OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.compartment.… — use your tenancy root or a dedicated compartment for your VM.",
+        "guide": "oci-network",
+        "steps": [
+          "In the OCI console, open Identity → Compartments and copy the OCID.",
+          "Your tenancy root OCID works too — it is itself a compartment."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.(compartment|tenancy)\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "region",
+        "type": "select",
+        "label": "Region",
+        "group": "Your Oracle Cloud",
+        "hint": "The Always Free micro is only free in your home region.",
+        "guide": "oci-network",
+        "steps": [
+          "Use the region your tenancy was created in (its home region).",
+          "Always Free shapes outside the home region bill at standard rates."
+        ],
+        "required": true,
+        "options": [
+          "ap-hyderabad-1",
+          "ap-mumbai-1"
+        ],
+        "default": "ap-hyderabad-1"
+      },
+      {
+        "key": "ad",
+        "type": "text",
+        "label": "Availability domain",
+        "group": "Your Oracle Cloud",
+        "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+        "guide": "oci-network",
+        "steps": [
+          "In the console header, open the region menu — availability domains are listed there.",
+          "Copy the full name exactly, prefix included, for the region you picked above."
+        ],
+        "required": true,
+        "pattern": "^[\\s\\S]{4,80}$"
+      },
+      {
+        "key": "subnet",
+        "type": "text",
+        "label": "Subnet OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.subnet.… — a public subnet you own. Its security list is yours to manage; we never touch it, so it must already allow TCP 22 (SSH) and TCP 8080 (readiness) inbound.",
+        "guide": "oci-network",
+        "steps": [
+          "Networking → Virtual cloud networks → your VCN → Subnets, and copy a subnet OCID.",
+          "Its security list must already allow TCP 22 and 8080 inbound — the engine never writes security lists.",
+          "TCP 22 carries your SSH login (and your Docker CLI); TCP 8080 carries the readiness check we probe at handover."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.subnet\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "tenancyOcid",
+        "type": "text",
+        "label": "Tenancy OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.tenancy.… — Profile menu → Tenancy in the console.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Click your profile icon (top right) → Tenancy, and copy the OCID.",
+          "This scopes every call below to your tenancy and nothing else."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.tenancy\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociUserOcid",
+        "type": "text",
+        "label": "User OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.user.… — Identity → Users → your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Identity → Users, open your user, and copy its OCID.",
+          "Use a dedicated user for automation rather than your root login."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.user\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociFingerprint",
+        "type": "text",
+        "label": "API key fingerprint",
+        "group": "Your Oracle Cloud",
+        "hint": "aa:bb:cc:… — shown when you add the API key to your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "On your user page: API keys → Add API key → Generate, then download the private key.",
+          "Copy the fingerprint shown beside it — sixteen hex pairs separated by colons."
+        ],
+        "required": true,
+        "pattern": "^([0-9a-f]{2}:){15}[0-9a-f]{2}$"
+      },
+      {
+        "key": "ociPrivateKey",
+        "type": "secret",
+        "label": "API private key",
+        "group": "Your Oracle Cloud",
+        "hint": "The private key downloaded above. Stored encrypted, used in memory to sign API calls, deleted at handover.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Paste the whole downloaded private-key file, both marker lines included.",
+          "It signs requests from our side only — Oracle never sees anything else of yours."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----[\\s\\S]+-----END (?:RSA )?PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "oci-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "ap-hyderabad-1",
+        "ap-mumbai-1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "oci-vm",
+      "machine_type": "VM.Standard.E2.1.Micro",
+      "image": {
+        "os": "Canonical Ubuntu",
+        "version": "24.04"
+      },
+      "disk_gb": 50,
+      "zone_key": "ad",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "scope_key": "compartment",
+      "region_key": "region",
+      "subnet_key": "subnet",
+      "ports": [
+        22,
+        8080
+      ],
+      "network_tags": [
+        "docker-oci"
+      ],
+      "http_port": 8080,
+      "health_path": "/healthz",
+      "bootstrap": "#!/bin/bash\n# vishwakarma (Docker host) bootstrap — shared by services/docker-gcp and\n# services/docker-oci, in the same shape as the bare-VM bootstrap: a systemd\n# unit answering http://<ip>:8080/healthz. One deliverable comes before it —\n# Docker Engine and Compose — so a 200 on /healthz means the machine is ready\n# to run containers, not merely that the OS booted.\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\nset -euo pipefail\n\nHEALTHZ_PORT=\"${HEALTHZ_PORT:-8080}\"\nHEALTHZ_DIR=/srv/vishwakarma/healthz\nHEALTHZ_SERVICE=vishwakarma-healthz\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n\n# Docker's own apt repo rather than Ubuntu's docker.io: docker-ce and\n# docker-compose-plugin are the package names the handover copy refers to, and\n# Compose is the half customers actually use.\nlog \"installing Docker Engine\"\ninstall -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nchmod a+r /etc/apt/keyrings/docker.asc\n. /etc/os-release\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable\" > /etc/sources.list.d/docker.list\napt-get update -q\nDEBIAN_FRONTEND=noninteractive apt-get install -y -q \\\n  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\nsystemctl enable -q docker\nsystemctl restart docker\n\n# The Docker API is deliberately never bound to a TCP port: an unauthenticated\n# Docker socket is root for anyone who can reach it, and this box has a public\n# IP. The route in is SSH, which needs no port beyond 22 — both checks below\n# fail the install loudly rather than handing over a box that cannot run\n# containers.\ndocker info >/dev/null\ndocker compose version >/dev/null\nok \"docker ready (engine + compose; reach it over SSH only)\"\n\n# python3 ships on the Ubuntu images we offer; http.server is the lightest\n# thing that serves a 200 for /healthz. A plain file answers generated pages\n# and keeps certificates, TLS and app code out of the image entirely.\nmkdir -p \"$HEALTHZ_DIR\"\nprintf 'ok\\n' > \"$HEALTHZ_DIR/healthz\"\n\ncat > \"/etc/systemd/system/${HEALTHZ_SERVICE}.service\" <<UNIT\n[Unit]\nDescription=vishwakarma — Docker host readiness responder\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nExecStart=/usr/bin/python3 -m http.server ${HEALTHZ_PORT} --bind 0.0.0.0 --directory ${HEALTHZ_DIR}\nRestart=on-failure\nRestartSec=5\nNoNewPrivileges=true\n\n[Install]\nWantedBy=multi-user.target\nUNIT\n\nsystemctl daemon-reload\nsystemctl enable -q \"${HEALTHZ_SERVICE}\"\nsystemctl restart \"${HEALTHZ_SERVICE}\"\n\n# Readiness loop: the healthz file is static, so a 200 on the unit's port is\n# the whole story — the server is up, bound, and the firewall the customer\n# owns (security list on OCI, tag rule on GCP) is outside this script.\nfor i in $(seq 1 30); do\n  if curl -fs \"http://127.0.0.1:${HEALTHZ_PORT}/healthz\" >/dev/null 2>&1; then\n    ok \"readiness on 127.0.0.1:${HEALTHZ_PORT}/healthz\"\n    exit 0\n  fi\n  sleep 1\ndone\necho -e \"\\e[31m✗ healthz did not come up — journalctl -u ${HEALTHZ_SERVICE} -e\\e[0m\" >&2\nexit 1\n"
+    },
+    "artifacts": {
+      "bootstrap": "../docker-gcp/bootstrap.sh"
+    }
+  },
+  {
     "id": "n8n-oci",
     "contract": 1,
     "title": "Self-hosted n8n on your Oracle Cloud",
