@@ -155,6 +155,12 @@
     ]
   },
   "auto_approvable": false,
+  "handover": [
+    "Open your vault address and create your account — signups stay open until you close them, and only your tunnel can reach the vault.",
+    "Then close signups: ssh in with your key, run sudo cat /var/lib/vaultwarden/admin_token, open your vault address /admin with that token, and turn signups off.",
+    "Install any official Bitwarden app and point it at your vault address. The vault is encrypted on your device — also export a backup from Tools → Export and keep it somewhere safe.",
+    "Password-reset and verification emails need SMTP: set one up later in /admin if you want them."
+  ],
   "provision": {
     "provider": "gcp-vm",
     "machine_type": "e2-micro",

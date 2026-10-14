@@ -1284,6 +1284,9 @@ ${free
           ingress: r.ingress || null,
           healthUrl: r.healthUrl || null,
           live: r.live !== false,
+          // What to do with it: the manifest's per-service next steps, stamped
+          // at fulfil. Filtered to strings — this reaches the customer's portal.
+          handover: Array.isArray(r.handover) ? r.handover.filter((s) => typeof s === 'string') : null,
         });
         const provisioned = resourceList.map(sanitizeResource);
         return {
@@ -1667,6 +1670,10 @@ ${free
               ingress: provision.ingress?.mode || 'firewall',
               ports: provision.ports,
               healthUrl: ready.url, live: ready.ok,
+              // The manifest's next steps ride along with the resource: the
+              // handover email and the portal render them, so the customer
+              // learns what to do with the URL — not merely that it exists.
+              handover: manifest.handover || null,
             });
 
             if (!ready.ok && ready.pending) {
@@ -1721,18 +1728,29 @@ ${free
             // an address, and the paragraphs below only make sense for something
             // that was actually built and handed over with credentials.
             const built = resources.some((r) => r.instance);
+            // One line per service, and for a built one its next steps ride
+            // under it — stamped from the manifest at fulfil, so the customer
+            // gets "what do I do now" in the same breath as the URL. This
+            // replaces two generic paragraphs that assumed n8n and told
+            // bare-VM and Docker buyers things untrue of their own order;
+            // each service now says its own.
             const liveLines = resources
-              .map((r) => r.guide
-                ? `<li><strong>${r.service}</strong> — your setup guide: <a href="${r.guide}">${r.guide}</a></li>`
-                : `<li><strong>${r.service}</strong> — live at <a href="${r.healthUrl}">${r.hostname}</a> (${r.instance}, ${r.zone})</li>`)
+              .map((r) => {
+                const head = r.guide
+                  ? `<li><strong>${r.service}</strong> — your setup guide: <a href="${r.guide}">${r.guide}</a>`
+                  : `<li><strong>${r.service}</strong> — live at <a href="${r.healthUrl}">${r.hostname}</a> (${r.instance}, ${r.zone})`;
+                const steps = Array.isArray(r.handover) && r.handover.length
+                  ? `<ul>${r.handover.map((s) => `<li>${s}</li>`).join('')}</ul></li>`
+                  : `</li>`;
+                return head + steps;
+              })
               .join('');
             sendEmail({
               to: values.email,
               subject: built ? '✅ Vaya Labs — Your services are live' : '✅ Vaya Labs — Your guides are ready',
               html: `<p>Hi ${(values.name || '').trim()},</p>`
                 + `<p>${built ? 'Everything you ordered is up and reachable:' : 'Your order is complete — everything you asked for is below:'}</p><ul>${liveLines}</ul>`
-                + (built ? `<p>First run will ask you to create the owner account — that is yours, and we never see it.</p>` : '')
-                + (built ? `<p>Everything else you gave us has been deleted from our records. Back up your encryption keys: without them, stored credentials cannot be decrypted by anyone.</p>` : '')
+                + (built ? `<p>Everything you gave us to build with has been deleted from our records.</p>` : '')
                 + `<p>Manage these services any time: create an account at ${url.origin}/register with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>`
                 + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
             }, env).catch((e) => console.warn('Handover email failed:', e));

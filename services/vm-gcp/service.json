@@ -118,6 +118,10 @@
     "allowed_regions": ["us-east1", "us-west1", "us-central1"]
   },
   "auto_approvable": false,
+  "handover": [
+    "SSH in with the key you gave us — the address is the IP shown above. A clean Ubuntu machine, and you are root on it.",
+    "It is your machine in your cloud account: you pay Google or Oracle directly, and deleting it removes everything on it for good."
+  ],
   "provision": {
     "provider": "gcp-vm",
     "machine_type": "e2-micro",

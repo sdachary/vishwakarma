@@ -202,6 +202,11 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "Docker and Compose are installed and verified — ssh in and run docker ps to see them.",
+      "From your laptop, run containers over SSH: docker -H ssh://ubuntu@YOUR_IP ps — no Docker port is open to the internet, by design.",
+      "Deploy: copy your docker-compose.yml across and run docker compose up -d."
+    ],
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",
@@ -394,6 +399,11 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "Docker and Compose are installed and verified — ssh in and run docker ps to see them.",
+      "From your laptop, run containers over SSH: docker -H ssh://ubuntu@YOUR_IP ps — no Docker port is open to the internet, by design.",
+      "Deploy: copy your docker-compose.yml across and run docker compose up -d."
+    ],
     "provision": {
       "provider": "oci-vm",
       "machine_type": "VM.Standard.E2.1.Micro",
@@ -682,6 +692,11 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "First run at your hostname asks you to create the owner account — that one is yours, and we never see it.",
+      "Your n8n encryption key was created in your browser before the build: keep it somewhere safe. Without it, nobody — not you, not us — can decrypt the credentials n8n stores.",
+      "Workflow snapshots land in your GitHub backup repo every hour — keep that repository private."
+    ],
     "provision": {
       "provider": "oci-vm",
       "machine_type": "VM.Standard.E2.1.Micro",
@@ -952,6 +967,11 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "First run at your hostname asks you to create the owner account — that one is yours, and we never see it.",
+      "Your n8n encryption key was created in your browser before the build: keep it somewhere safe. Without it, nobody — not you, not us — can decrypt the credentials n8n stores.",
+      "Workflow snapshots land in your GitHub backup repo every hour — keep that repository private."
+    ],
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",
@@ -1200,6 +1220,11 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "Open your monitor address — the first visit asks you to create the admin account; that one is yours, and we never see it.",
+      "Turn on Telegram alerts: Settings → Notifications → Telegram, and paste the bot token @BotFather gives you.",
+      "Add your first monitors with your URLs, and pick Telegram on the ones that should wake you at night."
+    ],
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",
@@ -1425,6 +1450,11 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "Open your monitor address — the first visit asks you to create the admin account; that one is yours, and we never see it.",
+      "Turn on Telegram alerts: Settings → Notifications → Telegram, and paste the bot token @BotFather gives you.",
+      "Add your first monitors with your URLs, and pick Telegram on the ones that should wake you at night."
+    ],
     "provision": {
       "provider": "oci-vm",
       "machine_type": "VM.Standard.E2.1.Micro",
@@ -1634,6 +1664,12 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "Open your vault address and create your account — signups stay open until you close them, and only your tunnel can reach the vault.",
+      "Then close signups: ssh in with your key, run sudo cat /var/lib/vaultwarden/admin_token, open your vault address /admin with that token, and turn signups off.",
+      "Install any official Bitwarden app and point it at your vault address. The vault is encrypted on your device — also export a backup from Tools → Export and keep it somewhere safe.",
+      "Password-reset and verification emails need SMTP: set one up later in /admin if you want them."
+    ],
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",
@@ -1863,6 +1899,12 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "Open your vault address and create your account — signups stay open until you close them, and only your tunnel can reach the vault.",
+      "Then close signups: ssh in with your key, run sudo cat /var/lib/vaultwarden/admin_token, open your vault address /admin with that token, and turn signups off.",
+      "Install any official Bitwarden app and point it at your vault address. The vault is encrypted on your device — also export a backup from Tools → Export and keep it somewhere safe.",
+      "Password-reset and verification emails need SMTP: set one up later in /admin if you want them."
+    ],
     "provision": {
       "provider": "oci-vm",
       "machine_type": "VM.Standard.E2.1.Micro",
@@ -2027,6 +2069,10 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "SSH in with the key you gave us — the address is the IP shown above. A clean Ubuntu machine, and you are root on it.",
+      "It is your machine in your cloud account: you pay Google or Oracle directly, and deleting it removes everything on it for good."
+    ],
     "provision": {
       "provider": "gcp-vm",
       "machine_type": "e2-micro",
@@ -2219,6 +2265,10 @@ export const MANIFESTS = [
       ]
     },
     "auto_approvable": false,
+    "handover": [
+      "SSH in with the key you gave us — the address is the IP shown above. A clean Ubuntu machine, and you are root on it.",
+      "It is your machine in your cloud account: you pay Google or Oracle directly, and deleting it removes everything on it for good."
+    ],
     "provision": {
       "provider": "oci-vm",
       "machine_type": "VM.Standard.E2.1.Micro",

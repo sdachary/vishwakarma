@@ -766,6 +766,51 @@ describe('wishlist close: Vaultwarden + Uptime Monitor (owner, 2026-10-14)', () 
   });
 });
 
+describe('handover steps (customer-friendly handover)', () => {
+  // A URL with no instructions is a support ticket waiting to happen: every
+  // service that builds owes the customer next steps, rendered verbatim in
+  // the handover email and the portal — which is why they must be plain
+  // sentences (an angle bracket would be eaten as an HTML tag in the email).
+  const validate = (handover) => validateManifest({ ...n8n, handover }).errors.join(' ');
+
+  it('refuses a built service that owes the customer nothing', () => {
+    assert.match(validate(undefined), /handover: a built service owes the customer next steps/);
+    assert.match(validate([]), /handover: a built service owes the customer next steps/);
+    assert.match(validate(['']), /handover\[0\]: one sentence/);
+    assert.match(validate(['ssh to <the-ip> and you are in']), /angle brackets render as tags/);
+    assert.match(validate(['x'.repeat(201)]), /handover\[0\]: one sentence \(200 chars\)/);
+  });
+
+  it('ships plain-sentence steps with every service we actually build', () => {
+    const builders = MANIFESTS.filter((m) => m.provision);
+    assert.ok(builders.length >= 10, 'the provisioned half of the catalogue');
+    for (const m of builders) {
+      assert.ok(Array.isArray(m.handover) && m.handover.length, `${m.id} tells the customer what to do next`);
+      for (const step of m.handover) {
+        assert.ok(step.length <= 200 && !/[<>]/.test(step), `${m.id}: short plain sentences`);
+      }
+    }
+
+    // The promises made when the wishlist was closed: the vault's close-signups
+    // command, the monitor's Telegram setup, and n8n keeping its own copy that
+    // a bare VM never receives.
+    const vw = MANIFESTS.find((m) => m.id === 'vaultwarden-gcp').handover.join(' ');
+    assert.match(vw, /sudo cat \/var\/lib\/vaultwarden\/admin_token/, 'the close-signups step names the actual command');
+    const up = MANIFESTS.find((m) => m.id === 'uptime-gcp').handover.join(' ');
+    assert.match(up, /Telegram/, 'the Telegram alert step exists');
+    const n8nSteps = MANIFESTS.find((m) => m.id === 'n8n-selfhosted').handover.join(' ');
+    assert.match(n8nSteps, /encryption key/, 'n8n keeps the encryption-key warning that used to be sent to everyone');
+    const vmSteps = MANIFESTS.find((m) => m.id === 'vm-gcp').handover.join(' ');
+    assert.doesNotMatch(vmSteps, /encryption key/, 'a bare VM never had an encryption key');
+  });
+
+  it('leaves guide services without steps — they deliver a document, not a URL', () => {
+    for (const m of MANIFESTS.filter((x) => !x.provision)) {
+      assert.ok(!m.handover, `${m.id} is a guide: the guide link is the instruction`);
+    }
+  });
+});
+
 describe('guide services', () => {
   // Owner decision 2026-10-14: the retired portal's tier-2/tier-3 wishlist comes
   // back as eight ₹0 guide services — no VM, no provision block, delivery is a

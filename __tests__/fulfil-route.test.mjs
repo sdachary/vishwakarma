@@ -169,6 +169,22 @@ describe('POST /api/order/fulfil', () => {
     assert.ok(String(handoverMail.body).includes('/portal'), 'it points at the customer portal')
     assert.ok(String(handoverMail.body).includes('/register'), 'it says to register with the order email')
     assert.ok(String(handoverMail.body).includes('n8n-selfhosted'), 'it names the live service')
+
+    // The customer learns what to do with the URL, not just that it exists:
+    // the manifest's next steps ride on the resource, into the sanitized view
+    // the portal and admin queue render, and into the email itself.
+    const steps = record().provisioned[0].handover || []
+    assert.ok(steps.some((s) => s.includes('encryption key')), 'the resource carries its service next steps')
+    assert.ok(String(handoverMail.body).includes('encryption key'), 'the email renders them')
+    assert.ok(!String(handoverMail.body).includes('Back up your encryption keys'),
+      'the old one-size paragraph that assumed n8n is gone')
+    const view = await worker.fetch(new Request('https://vishwakarma.test/api/orders?status=handed_over', {
+      headers: { 'X-Admin-Secret': 'test-admin-pw' },
+    }), env)
+    const listed = await view.json()
+    assert.strictEqual(view.status, 200)
+    assert.ok(listed.orders?.[0]?.provisioned?.[0]?.handover?.length,
+      'the sanitizer passes the steps through to portal/admin views')
     assert.ok(!net.some((c) => c.href.includes('magic')), 'no magic link is minted anywhere')
   })
 

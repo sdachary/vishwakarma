@@ -172,6 +172,21 @@ export function validateManifest(m, opts = {}) {
     e.push('provision: a guide-only service builds nothing — remove it; fulfil would try to run this build');
   }
 
+  // What the customer does with the thing they just bought. A URL with no
+  // instructions is a support ticket waiting to happen, so a service that
+  // builds owes next steps — and they are rendered verbatim in the handover
+  // email and the portal, which is why they must be plain sentences: an
+  // angle bracket would be eaten as an HTML tag in the email and hand the
+  // customer a blank step.
+  if (m.provision && (!Array.isArray(m.handover) || !m.handover.length)) {
+    e.push('handover: a built service owes the customer next steps — what to do with the URL you just delivered');
+  }
+  for (const [n, step] of (Array.isArray(m.handover) ? m.handover.entries() : [])) {
+    if (typeof step !== 'string' || !step.trim()) e.push(`handover[${n}]: one sentence, or omit handover entirely`);
+    else if (step.length > 200) e.push(`handover[${n}]: one sentence (200 chars) — the full walkthrough lives in the guide`);
+    else if (/[<>]/.test(step)) e.push(`handover[${n}]: plain text only — angle brackets render as tags in the handover email`);
+  }
+
   if (providers.some((p) => p.endsWith('-vm'))) validateProvision(m, e);
 
   return { ok: e.length === 0, errors: e };

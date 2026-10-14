@@ -124,6 +124,16 @@ for (const o of orders) {
       document.createTextNode(`${r.service ? r.service + ': ' : ''}${r.live === false ? 'decommissioned' : 'live at '}`),
       (r.live !== false && r.hostname) ? el('a', { href: r.healthUrl || `https://${r.hostname}`, text: r.hostname, style: 'text-decoration:underline;text-underline-offset:2px' }) : null,
     ]));
+    // What to do with it: the same per-service next steps the handover email
+    // carries, collapsed so the card stays scannable. A URL with no
+    // instructions is a support ticket waiting to happen.
+    if (Array.isArray(r.handover) && r.handover.length) {
+      cardKids.push(el('details', { style: 'margin-top:6px' }, [
+        el('summary', { text: 'How do I use it?', style: 'cursor:pointer;font-size:13px' }),
+        el('ol', { style: 'margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.6' },
+          r.handover.map((s) => el('li', { text: s }))),
+      ]));
+    }
   }
   // Removal is per service, never "delete everything": each live resource gets
   // its own form, its own fresh credential, and its own confirm. The fields

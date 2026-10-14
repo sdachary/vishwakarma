@@ -225,6 +225,11 @@
     ]
   },
   "auto_approvable": false,
+  "handover": [
+    "First run at your hostname asks you to create the owner account — that one is yours, and we never see it.",
+    "Your n8n encryption key was created in your browser before the build: keep it somewhere safe. Without it, nobody — not you, not us — can decrypt the credentials n8n stores.",
+    "Workflow snapshots land in your GitHub backup repo every hour — keep that repository private."
+  ],
   "provision": {
     "provider": "gcp-vm",
     "machine_type": "e2-micro",

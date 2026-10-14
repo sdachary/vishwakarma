@@ -118,6 +118,11 @@
     "allowed_regions": ["us-east1", "us-west1", "us-central1"]
   },
   "auto_approvable": false,
+  "handover": [
+    "Docker and Compose are installed and verified — ssh in and run docker ps to see them.",
+    "From your laptop, run containers over SSH: docker -H ssh://ubuntu@YOUR_IP ps — no Docker port is open to the internet, by design.",
+    "Deploy: copy your docker-compose.yml across and run docker compose up -d."
+  ],
   "provision": {
     "provider": "gcp-vm",
     "machine_type": "e2-micro",
