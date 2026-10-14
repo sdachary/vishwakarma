@@ -685,7 +685,8 @@ describe('Care tier', () => {
   // ₹499/mo — the catalogue previously sold zero recurring on anything but n8n,
   // while the market charges ₹450–980/mo for panel-level management alone.
   it('offers Care at ₹499/mo on every VM service, opt-in and never auto-billed', () => {
-    for (const id of ['vm-gcp', 'vm-oci', 'docker-gcp', 'docker-oci']) {
+    for (const id of ['vm-gcp', 'vm-oci', 'docker-gcp', 'docker-oci',
+      'vaultwarden-gcp', 'vaultwarden-oci', 'uptime-gcp', 'uptime-oci']) {
       const m = MANIFESTS.find((x) => x.id === id);
       assert.ok(m, `${id} is published`);
       assert.strictEqual(m.pricing.recurring, 49900, `${id} Care is ₹499/mo`);
@@ -706,6 +707,62 @@ describe('Care tier', () => {
     // to lock the number.
     assert.strictEqual(n8n.pricing.recurring, 300000, 'n8n Care is unchanged pending scope');
     assert.strictEqual(n8n.pricing.recurring_optional, true);
+  });
+});
+
+describe('wishlist close: Vaultwarden + Uptime Monitor (owner, 2026-10-14)', () => {
+  // The last three of the 13 wishlist items were decided by the owner in one
+  // pass: Nextcloud dropped (the free Syncthing guide already answers the need),
+  // the other two built as paid provisioned services — provisioned only, no
+  // guide versions. Prices are owner-set, so these pins lock the decision
+  // itself, not a formula.
+  const built = [
+    ['vaultwarden-gcp', 499900],
+    ['vaultwarden-oci', 499900],
+    ['uptime-gcp', 349900],
+    ['uptime-oci', 349900],
+  ];
+
+  it('publishes both services on both clouds at the owner-set price', () => {
+    for (const [id, price] of built) {
+      const m = MANIFESTS.find((x) => x.id === id);
+      assert.ok(m, `${id} is published`);
+      assert.strictEqual(m.pricing.one_time, price, `${id} setup price`);
+      const machine = m.inputs.find((i) => i.key === 'machine');
+      if (machine) {
+        assert.strictEqual(machine.option_prices[machine.default], price,
+          `${id}: the machine option the customer picks carries the same price`);
+      }
+      assert.strictEqual(m.auto_approvable, false, 'a paid setup is approved by a human');
+
+      const cart = quote([m], { now: NOW, values: { machine: 'e2-micro' } });
+      assert.strictEqual(cart.oneTime, price, `${id} quotes its own price`);
+      assert.strictEqual(cart.recurring, 0, `${id}: Care stays opt-in in the default cart`);
+    }
+  });
+
+  it('reaches the world only through the customer tunnel, health checked from outside', () => {
+    for (const [id] of built) {
+      const m = MANIFESTS.find((x) => x.id === id);
+      assert.strictEqual(m.provision.ingress.mode, 'tunnel', `${id}: no port is opened on the machine`);
+      assert.deepStrictEqual(m.provision.ports, [], `${id}: no firewall or security list is touched`);
+      const hc = healthCheck(m);
+      assert.strictEqual(hc.expect, 200);
+      assert.strictEqual(hc.url,
+        `https://{${m.provision.ingress.hostname_key}}${m.provision.health_path}`,
+        `${id} readiness runs through the public hostname`);
+    }
+    // Vaultwarden answers /alive as itself; Kuma serves its dashboard at / —
+    // either way the tunnel path, not a raw IP, is what fulfil probes.
+    assert.strictEqual(healthCheck(MANIFESTS.find((m) => m.id === 'vaultwarden-gcp')).url,
+      'https://{hostname}/alive');
+    assert.strictEqual(healthCheck(MANIFESTS.find((m) => m.id === 'uptime-gcp')).url,
+      'https://{hostname}/');
+  });
+
+  it('drops Nextcloud — the free Syncthing guide covers the need', () => {
+    assert.ok(!MANIFESTS.some((m) => m.id.startsWith('nextcloud')),
+      'owner decided the heaviest build is not worth it (2026-10-14)');
   });
 });
 

@@ -1045,6 +1045,421 @@ export const MANIFESTS = [
     "guide_anchor": "syncthing"
   },
   {
+    "id": "uptime-gcp",
+    "contract": 1,
+    "title": "An uptime monitor on your GCP",
+    "blurb": "An uptime monitor in a Google Cloud project you own — every minute it checks your sites and pings you on Telegram when one fails. Smallest option runs on Google's free tier.",
+    "product": {
+      "id": "uptime-monitor",
+      "title": "Uptime Monitor",
+      "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down — the dashboard runs on a machine you own. Pick a cloud below."
+    },
+    "variant_label": "Google Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 349900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
+    },
+    "inputs": [
+      {
+        "key": "project",
+        "type": "text",
+        "label": "GCP project ID",
+        "group": "Your GCP project",
+        "hint": "6-30 characters, lowercase. Use a dedicated project for your uptime monitor.",
+        "guide": "gcp-project",
+        "steps": [
+          "Create a project at console.cloud.google.com — one per service, so deleting it later removes everything.",
+          "Use lowercase letters, digits and hyphens; the project ID is what goes here, not the display name."
+        ],
+        "required": true,
+        "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+      },
+      {
+        "key": "zone",
+        "type": "text",
+        "label": "Zone",
+        "group": "Your GCP project",
+        "hint": "Google's free tier covers us-east1, us-west1 and us-central1 only — e2-micro in any other region (including Mumbai) is billed to your card. We will still build it; you just need to know the cost is yours.",
+        "required": true,
+        "pattern": "^([a-z]+-[a-z]+\\d+)-[a-z]$"
+      },
+      {
+        "key": "machine",
+        "type": "radio",
+        "label": "Machine",
+        "group": "Your GCP project",
+        "hint": "Only the free-tier 1GB e2-micro option is offered until paid-machine pricing is final.",
+        "required": true,
+        "options": [
+          "e2-micro"
+        ],
+        "default": "e2-micro",
+        "option_prices": {
+          "e2-micro": 349900
+        },
+        "option_notes": {
+          "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1."
+        },
+        "option_details": {
+          "e2-micro": {
+            "benefit": "Lowest ongoing cloud cost; the monitor itself uses almost nothing.",
+            "tradeoff": "Enough for your own sites' checks, not a public status page at scale; regions outside the free tier still bill your card."
+          }
+        }
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      },
+      {
+        "key": "saEmail",
+        "type": "text",
+        "label": "GCP service account email",
+        "group": "Your GCP project",
+        "hint": "The Compute Engine admin on the project above, e.g. up@your-project.iam.gserviceaccount.com",
+        "guide": "gcp-service-account-key",
+        "steps": [
+          "In your project: IAM & Admin → Service Accounts → Create, grant Compute Admin, then Keys → Add key → JSON.",
+          "The email is the client_email inside that JSON file; the key itself goes in the next field."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9-]+@[a-z0-9.-]+\\.iam\\.gserviceaccount\\.com$"
+      },
+      {
+        "key": "saKey",
+        "type": "secret",
+        "label": "GCP service account private key",
+        "group": "Your GCP project",
+        "hint": "Download the JSON key for that account and paste the private_key field. We store it encrypted, use it in memory to sign a short-lived token for Google, and delete it when the build succeeds. Google receives that token, never the key.",
+        "guide": "gcp-service-account-key",
+        "steps": [
+          "Open the JSON key file you downloaded and copy only the private_key value, from -----BEGIN to -----END.",
+          "Paste the whole block including both marker lines; nothing else from the file is needed."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN PRIVATE KEY-----[\\s\\S]+-----END PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "hostname",
+        "type": "text",
+        "label": "Monitor hostname",
+        "group": "Reaching it",
+        "hint": "The public address you will use, e.g. status.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "In your Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel.",
+          "Add a public hostname pointing at http://localhost:3001, then use that hostname here."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      },
+      {
+        "key": "tunnelToken",
+        "type": "secret",
+        "label": "Cloudflare tunnel token",
+        "group": "Reaching it",
+        "hint": "From your tunnel's cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "On the tunnel's overview page Cloudflare shows an install command containing a long token.",
+          "Copy only the token part (it starts with eyJhZG1pbiI6) and paste it here."
+        ],
+        "required": true,
+        "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
+        "wipe_after": "provision_success"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "gcp-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "us-east1",
+        "us-west1",
+        "us-central1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "gcp-vm",
+      "machine_type": "e2-micro",
+      "machine_type_key": "machine",
+      "image": "projects/ubuntu-os-cloud/global/images/family/ubuntu-2404-lts",
+      "disk_gb": 30,
+      "zone_key": "zone",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "secret_env": {
+        "tunnelToken": "TUNNEL_TOKEN"
+      },
+      "ports": [],
+      "network_tags": [
+        "uptime-gcp"
+      ],
+      "http_port": 3001,
+      "health_path": "/",
+      "ingress": {
+        "mode": "tunnel",
+        "token_input": "tunnelToken",
+        "hostname_key": "hostname"
+      },
+      "bootstrap": "#!/bin/bash\n# vishwakarma (Uptime Monitor) bootstrap — shared by services/uptime-gcp and\n# services/uptime-oci, in the same shape as the n8n bootstrap: Uptime Kuma in\n# Docker bound to loopback only, then the customer's Cloudflare tunnel is\n# attached. No port is opened on the machine; Telegram alerts are configured\n# by the customer inside Kuma after handover (no token ever passes through us).\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\nset -euo pipefail\n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.provision}\"\nKUMA_DIR=/var/lib/uptime-kuma\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\nset -a; . \"$ENV_SRC\"; set +a\n: \"${TUNNEL_TOKEN:?missing from env}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\nlog \"installing Docker Engine\"\ninstall -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nchmod a+r /etc/apt/keyrings/docker.asc\n. /etc/os-release\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable\" > /etc/sources.list.d/docker.list\napt-get update -q\nDEBIAN_FRONTEND=noninteractive apt-get install -y -q \\\n  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\nsystemctl enable -q docker\nsystemctl restart docker\ndocker info >/dev/null\ndocker compose version >/dev/null\nok \"docker ready (engine + compose)\"\n\nmkdir -p \"$KUMA_DIR\"\ncd \"$KUMA_DIR\"\n\nif [ ! -f docker-compose.yml ]; then\n  cat > docker-compose.yml <<'EOF'\nservices:\n  uptime-kuma:\n    # Major tag, not latest: v1 is the line every alert integration (Telegram\n    # included) is written against; the container only re-pulls on rewrite.\n    image: louislam/uptime-kuma:1\n    container_name: uptime-kuma\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:3001:3001\"\n    volumes:\n      - ./data:/app/data\nEOF\nfi\n\nlog \"start uptime-kuma + wait for / (local — the tunnel is verified from outside)\"\ndocker compose up -d\nfor i in $(seq 1 30); do\n  curl -fs http://127.0.0.1:3001/ >/dev/null 2>&1 && break\n  sleep 2\ndone\nif curl -fs http://127.0.0.1:3001/ >/dev/null 2>&1; then\n  ok \"uptime-kuma answering on 127.0.0.1:3001/\"\nelse\n  echo -e \"\\e[31m✗ uptime-kuma did not come up — docker logs uptime-kuma\\e[0m\" >&2\n  exit 1\nfi\n\nlog \"cloudflared tunnel attach\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\n\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 1\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"cloudflared attached\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\" >&2\n  exit 1\nfi\n\nok \"uptime monitor live — open your tunnel hostname, finish setup, then add Telegram: Kuma → Settings → Notifications → Telegram\"\n"
+    },
+    "artifacts": {
+      "bootstrap": "bootstrap.sh"
+    }
+  },
+  {
+    "id": "uptime-oci",
+    "contract": 1,
+    "title": "An uptime monitor on your Oracle Cloud",
+    "blurb": "An uptime monitor on an Always Free VM in an Oracle Cloud tenancy you own. Same handover, same wiped credentials — different cloud.",
+    "product": {
+      "id": "uptime-monitor",
+      "title": "Uptime Monitor",
+      "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down — the dashboard runs on a machine you own. Pick a cloud below."
+    },
+    "variant_label": "Oracle Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 349900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
+    },
+    "inputs": [
+      {
+        "key": "compartment",
+        "type": "text",
+        "label": "Compartment OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.compartment.… — use your tenancy root or a dedicated compartment for your uptime monitor.",
+        "guide": "oci-network",
+        "steps": [
+          "In the OCI console, open Identity → Compartments and copy the OCID.",
+          "Your tenancy root OCID works too — it is itself a compartment."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.(compartment|tenancy)\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "region",
+        "type": "select",
+        "label": "Region",
+        "group": "Your Oracle Cloud",
+        "hint": "The Always Free micro is only free in some regions — pick your home region.",
+        "guide": "oci-network",
+        "steps": [
+          "Use the region your tenancy was created in (its home region).",
+          "Always Free shapes outside the home region bill at standard rates."
+        ],
+        "required": true,
+        "options": [
+          "ap-hyderabad-1",
+          "ap-mumbai-1"
+        ],
+        "default": "ap-hyderabad-1"
+      },
+      {
+        "key": "ad",
+        "type": "text",
+        "label": "Availability domain",
+        "group": "Your Oracle Cloud",
+        "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+        "guide": "oci-network",
+        "steps": [
+          "In the console header, open the region menu — availability domains are listed under it.",
+          "Copy the full AD name exactly, including the Uocm: prefix."
+        ],
+        "required": true,
+        "pattern": "^[\\s\\S]{4,80}$"
+      },
+      {
+        "key": "subnet",
+        "type": "text",
+        "label": "Subnet OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.subnet.… — a subnet you own. Its security lists stay yours; we never touch them.",
+        "guide": "oci-network",
+        "steps": [
+          "Networking → Virtual cloud networks → your VCN → Subnets, and copy a subnet OCID.",
+          "Any subnet with internet access works — the tunnel dials out, so no ingress rule is needed beyond SSH (TCP 22), which a new VCN's default security list already allows."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.subnet\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "tenancyOcid",
+        "type": "text",
+        "label": "Tenancy OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.tenancy.… — Profile menu → Tenancy in the console.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Click your profile icon (top right) → Tenancy, and copy the OCID.",
+          "This scopes every call below to your tenancy and nothing else."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.tenancy\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociUserOcid",
+        "type": "text",
+        "label": "User OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.user.… — Identity → Users → your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Identity → Users, open your user, and copy its OCID.",
+          "Use a dedicated user for automation rather than your root login."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.user\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociFingerprint",
+        "type": "text",
+        "label": "API key fingerprint",
+        "group": "Your Oracle Cloud",
+        "hint": "aa:bb:cc:… — shown when you add the API key to your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "On your user page: API keys → Add API key → Generate, then download the private key.",
+          "Copy the fingerprint shown beside it — sixteen hex pairs separated by colons."
+        ],
+        "required": true,
+        "pattern": "^([0-9a-f]{2}:){15}[0-9a-f]{2}$"
+      },
+      {
+        "key": "ociPrivateKey",
+        "type": "secret",
+        "label": "API private key",
+        "group": "Your Oracle Cloud",
+        "hint": "The private key downloaded above. Stored encrypted, used in memory to sign API calls, deleted at handover.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Paste the whole downloaded private-key file, both marker lines included.",
+          "It signs requests from our side only — Oracle never sees anything else of yours."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----[\\s\\S]+-----END (?:RSA )?PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      },
+      {
+        "key": "hostname",
+        "type": "text",
+        "label": "Monitor hostname",
+        "group": "Reaching it",
+        "hint": "The public address you will use, e.g. status.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "In your Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel.",
+          "Add a public hostname pointing at http://localhost:3001, then use that hostname here."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      },
+      {
+        "key": "tunnelToken",
+        "type": "secret",
+        "label": "Cloudflare tunnel token",
+        "group": "Reaching it",
+        "hint": "From your tunnel's cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "On the tunnel's overview page Cloudflare shows an install command containing a long token.",
+          "Copy only the token part (it starts with eyJhZG1pbiI6) and paste it here."
+        ],
+        "required": true,
+        "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
+        "wipe_after": "provision_success"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "oci-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "ap-hyderabad-1",
+        "ap-mumbai-1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "oci-vm",
+      "machine_type": "VM.Standard.E2.1.Micro",
+      "image": {
+        "os": "Canonical Ubuntu",
+        "version": "24.04"
+      },
+      "disk_gb": 50,
+      "zone_key": "ad",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "scope_key": "compartment",
+      "region_key": "region",
+      "subnet_key": "subnet",
+      "secret_env": {
+        "tunnelToken": "TUNNEL_TOKEN"
+      },
+      "ports": [],
+      "network_tags": [
+        "uptime-oci"
+      ],
+      "http_port": 3001,
+      "health_path": "/",
+      "ingress": {
+        "mode": "tunnel",
+        "token_input": "tunnelToken",
+        "hostname_key": "hostname"
+      },
+      "bootstrap": "#!/bin/bash\n# vishwakarma (Uptime Monitor) bootstrap — shared by services/uptime-gcp and\n# services/uptime-oci, in the same shape as the n8n bootstrap: Uptime Kuma in\n# Docker bound to loopback only, then the customer's Cloudflare tunnel is\n# attached. No port is opened on the machine; Telegram alerts are configured\n# by the customer inside Kuma after handover (no token ever passes through us).\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\nset -euo pipefail\n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.provision}\"\nKUMA_DIR=/var/lib/uptime-kuma\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\nset -a; . \"$ENV_SRC\"; set +a\n: \"${TUNNEL_TOKEN:?missing from env}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\nlog \"installing Docker Engine\"\ninstall -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nchmod a+r /etc/apt/keyrings/docker.asc\n. /etc/os-release\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable\" > /etc/sources.list.d/docker.list\napt-get update -q\nDEBIAN_FRONTEND=noninteractive apt-get install -y -q \\\n  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\nsystemctl enable -q docker\nsystemctl restart docker\ndocker info >/dev/null\ndocker compose version >/dev/null\nok \"docker ready (engine + compose)\"\n\nmkdir -p \"$KUMA_DIR\"\ncd \"$KUMA_DIR\"\n\nif [ ! -f docker-compose.yml ]; then\n  cat > docker-compose.yml <<'EOF'\nservices:\n  uptime-kuma:\n    # Major tag, not latest: v1 is the line every alert integration (Telegram\n    # included) is written against; the container only re-pulls on rewrite.\n    image: louislam/uptime-kuma:1\n    container_name: uptime-kuma\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:3001:3001\"\n    volumes:\n      - ./data:/app/data\nEOF\nfi\n\nlog \"start uptime-kuma + wait for / (local — the tunnel is verified from outside)\"\ndocker compose up -d\nfor i in $(seq 1 30); do\n  curl -fs http://127.0.0.1:3001/ >/dev/null 2>&1 && break\n  sleep 2\ndone\nif curl -fs http://127.0.0.1:3001/ >/dev/null 2>&1; then\n  ok \"uptime-kuma answering on 127.0.0.1:3001/\"\nelse\n  echo -e \"\\e[31m✗ uptime-kuma did not come up — docker logs uptime-kuma\\e[0m\" >&2\n  exit 1\nfi\n\nlog \"cloudflared tunnel attach\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\n\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 1\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"cloudflared attached\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\" >&2\n  exit 1\nfi\n\nok \"uptime monitor live — open your tunnel hostname, finish setup, then add Telegram: Kuma → Settings → Notifications → Telegram\"\n"
+    },
+    "artifacts": {
+      "bootstrap": "../uptime-gcp/bootstrap.sh"
+    }
+  },
+  {
     "id": "uptimerobot",
     "contract": 1,
     "title": "UptimeRobot — uptime monitoring",
@@ -1061,6 +1476,429 @@ export const MANIFESTS = [
     },
     "auto_approvable": false,
     "guide_anchor": "uptimerobot"
+  },
+  {
+    "id": "vaultwarden-gcp",
+    "contract": 1,
+    "title": "Vaultwarden on your GCP",
+    "blurb": "A Bitwarden-compatible password vault in a Google Cloud project you own — built, handed over, credentials wiped, reachable only through your own Cloudflare tunnel. Smallest option runs on Google's free tier.",
+    "product": {
+      "id": "vaultwarden",
+      "title": "Vaultwarden",
+      "blurb": "Your own password vault — the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
+    },
+    "variant_label": "Google Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 499900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
+    },
+    "inputs": [
+      {
+        "key": "project",
+        "type": "text",
+        "label": "GCP project ID",
+        "group": "Your GCP project",
+        "hint": "6-30 characters, lowercase. Use a dedicated project for your Vaultwarden.",
+        "guide": "gcp-project",
+        "steps": [
+          "Create a project at console.cloud.google.com — one per service, so deleting it later removes everything.",
+          "Use lowercase letters, digits and hyphens; the project ID is what goes here, not the display name."
+        ],
+        "required": true,
+        "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+      },
+      {
+        "key": "zone",
+        "type": "text",
+        "label": "Zone",
+        "group": "Your GCP project",
+        "hint": "Google's free tier covers us-east1, us-west1 and us-central1 only — e2-micro in any other region (including Mumbai) is billed to your card. We will still build it; you just need to know the cost is yours.",
+        "required": true,
+        "pattern": "^([a-z]+-[a-z]+\\d+)-[a-z]$"
+      },
+      {
+        "key": "machine",
+        "type": "radio",
+        "label": "Machine",
+        "group": "Your GCP project",
+        "hint": "Only the free-tier 1GB e2-micro option is offered until paid-machine pricing is final.",
+        "required": true,
+        "options": [
+          "e2-micro"
+        ],
+        "default": "e2-micro",
+        "option_prices": {
+          "e2-micro": 499900
+        },
+        "option_notes": {
+          "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1."
+        },
+        "option_details": {
+          "e2-micro": {
+            "benefit": "Lowest ongoing cloud cost; a personal vault uses a rounding error of it.",
+            "tradeoff": "1GB is plenty for a family's vault, not a team file server; regions outside the free tier still bill your card."
+          }
+        }
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine.",
+          "After handover you'll use it once more: the vault's admin token lives on the machine (sudo cat /var/lib/vaultwarden/admin_token) and is how you close signups after creating your account."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      },
+      {
+        "key": "saEmail",
+        "type": "text",
+        "label": "GCP service account email",
+        "group": "Your GCP project",
+        "hint": "The Compute Engine admin on the project above, e.g. vw@your-project.iam.gserviceaccount.com",
+        "guide": "gcp-service-account-key",
+        "steps": [
+          "In your project: IAM & Admin → Service Accounts → Create, grant Compute Admin, then Keys → Add key → JSON.",
+          "The email is the client_email inside that JSON file; the key itself goes in the next field."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9-]+@[a-z0-9.-]+\\.iam\\.gserviceaccount\\.com$"
+      },
+      {
+        "key": "saKey",
+        "type": "secret",
+        "label": "GCP service account private key",
+        "group": "Your GCP project",
+        "hint": "Download the JSON key for that account and paste the private_key field. We store it encrypted, use it in memory to sign a short-lived token for Google, and delete it when the build succeeds. Google receives that token, never the key.",
+        "guide": "gcp-service-account-key",
+        "steps": [
+          "Open the JSON key file you downloaded and copy only the private_key value, from -----BEGIN to -----END.",
+          "Paste the whole block including both marker lines; nothing else from the file is needed."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN PRIVATE KEY-----[\\s\\S]+-----END PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "hostname",
+        "type": "text",
+        "label": "Vaultwarden hostname",
+        "group": "Reaching it",
+        "hint": "The public address of your vault, e.g. vault.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "In your Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel.",
+          "Add a public hostname pointing at http://localhost:80, then use that hostname here."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      },
+      {
+        "key": "tunnelToken",
+        "type": "secret",
+        "label": "Cloudflare tunnel token",
+        "group": "Reaching it",
+        "hint": "From your tunnel's cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "On the tunnel's overview page Cloudflare shows an install command containing a long token.",
+          "Copy only the token part (it starts with eyJhZG1pbiI6) and paste it here."
+        ],
+        "required": true,
+        "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
+        "wipe_after": "provision_success"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "gcp-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "us-east1",
+        "us-west1",
+        "us-central1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "gcp-vm",
+      "machine_type": "e2-micro",
+      "machine_type_key": "machine",
+      "image": "projects/ubuntu-os-cloud/global/images/family/ubuntu-2404-lts",
+      "disk_gb": 30,
+      "zone_key": "zone",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "secret_env": {
+        "tunnelToken": "TUNNEL_TOKEN"
+      },
+      "ports": [],
+      "network_tags": [
+        "vaultwarden-gcp"
+      ],
+      "http_port": 80,
+      "health_path": "/alive",
+      "env": {
+        "DOMAIN": "https://{hostname}"
+      },
+      "ingress": {
+        "mode": "tunnel",
+        "token_input": "tunnelToken",
+        "hostname_key": "hostname"
+      },
+      "bootstrap": "#!/bin/bash\n# vishwakarma (Vaultwarden) bootstrap — shared by services/vaultwarden-gcp and\n# services/vaultwarden-oci, in the same shape as the n8n bootstrap: Docker runs\n# the app bound to loopback only, then the customer's Cloudflare tunnel is\n# attached. Nothing listens on the public interface — the tunnel hostname is\n# the only way in, and no firewall or security list is touched.\n#\n# Signups start open so the customer can create the first account. The admin\n# token that closes them again is generated on this machine into a root-only\n# file: it never exists in this script, in the env file, or in our records.\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\nset -euo pipefail\n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.provision}\"\nVAULT_DIR=/var/lib/vaultwarden\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\n# The env file is the single input: DOMAIN (the https tunnel hostname) and the\n# tunnel token arrive from the manifest, none of them hardcoded here.\nset -a; . \"$ENV_SRC\"; set +a\n: \"${DOMAIN:?missing from env — the https tunnel hostname}\"\n: \"${TUNNEL_TOKEN:?missing from env}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\n# Docker's own apt repo rather than Ubuntu's docker.io: docker-ce and\n# docker-compose-plugin are the package names the handover copy refers to.\nlog \"installing Docker Engine\"\ninstall -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nchmod a+r /etc/apt/keyrings/docker.asc\n. /etc/os-release\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable\" > /etc/sources.list.d/docker.list\napt-get update -q\nDEBIAN_FRONTEND=noninteractive apt-get install -y -q \\\n  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\nsystemctl enable -q docker\nsystemctl restart docker\ndocker info >/dev/null\ndocker compose version >/dev/null\nok \"docker ready (engine + compose)\"\n\nmkdir -p \"$VAULT_DIR\"\ncd \"$VAULT_DIR\"\n\n# The admin token is born here, readable only by root on this box: it is how\n# the customer closes signups after creating their account, and we never hold\n# a copy — the handover tells them the one SSH command that fetches it.\nif [ ! -f admin_token ]; then\n  openssl rand -base64 32 | tr -d '\\n' > admin_token\n  chmod 600 admin_token\nfi\nVAULT_ADMIN_TOKEN=$(cat admin_token)\n\nif [ ! -f docker-compose.yml ]; then\n  cat > docker-compose.yml <<EOF\nservices:\n  vaultwarden:\n    # latest, not a pin: a stale vault server is worse than an unpinned one —\n    # the container only re-pulls when this file is rewritten.\n    image: vaultwarden/server:latest\n    container_name: vaultwarden\n    restart: unless-stopped\n    environment:\n      DOMAIN: \"${DOMAIN}\"\n      WEBSOCKET_ENABLED: \"true\"\n      SIGNUPS_ALLOWED: \"true\"\n      ADMIN_TOKEN: \"${VAULT_ADMIN_TOKEN}\"\n    ports:\n      - \"127.0.0.1:80:80\"\n    volumes:\n      - ./data:/data\nEOF\nfi\n\nlog \"start vaultwarden + wait for /alive (local — the tunnel is verified from outside)\"\ndocker compose up -d\nfor i in $(seq 1 30); do\n  curl -fs http://127.0.0.1:80/alive >/dev/null 2>&1 && break\n  sleep 2\ndone\nif curl -fs http://127.0.0.1:80/alive >/dev/null 2>&1; then\n  ok \"vaultwarden answering on 127.0.0.1:80/alive\"\nelse\n  echo -e \"\\e[31m✗ vaultwarden did not come up — docker logs vaultwarden\\e[0m\" >&2\n  exit 1\nfi\n\nlog \"cloudflared tunnel → ${DOMAIN}\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\n\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 1\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"cloudflared attached — reachable at ${DOMAIN}\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\" >&2\n  exit 1\nfi\n\nok \"vaultwarden live: ${DOMAIN} — create your account there, then close signups: sudo cat ${VAULT_DIR}/admin_token → open ${DOMAIN}/admin\"\n"
+    },
+    "artifacts": {
+      "bootstrap": "bootstrap.sh"
+    }
+  },
+  {
+    "id": "vaultwarden-oci",
+    "contract": 1,
+    "title": "Vaultwarden on your Oracle Cloud",
+    "blurb": "A Bitwarden-compatible password vault on an Always Free VM in an Oracle Cloud tenancy you own. Same handover, same wiped credentials — different cloud.",
+    "product": {
+      "id": "vaultwarden",
+      "title": "Vaultwarden",
+      "blurb": "Your own password vault — the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
+    },
+    "variant_label": "Oracle Cloud",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 499900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
+    },
+    "inputs": [
+      {
+        "key": "compartment",
+        "type": "text",
+        "label": "Compartment OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.compartment.… — use your tenancy root or a dedicated compartment for your Vaultwarden.",
+        "guide": "oci-network",
+        "steps": [
+          "In the OCI console, open Identity → Compartments and copy the OCID.",
+          "Your tenancy root OCID works too — it is itself a compartment."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.(compartment|tenancy)\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "region",
+        "type": "select",
+        "label": "Region",
+        "group": "Your Oracle Cloud",
+        "hint": "The Always Free micro is only free in some regions — pick your home region.",
+        "guide": "oci-network",
+        "steps": [
+          "Use the region your tenancy was created in (its home region).",
+          "Always Free shapes outside the home region bill at standard rates."
+        ],
+        "required": true,
+        "options": [
+          "ap-hyderabad-1",
+          "ap-mumbai-1"
+        ],
+        "default": "ap-hyderabad-1"
+      },
+      {
+        "key": "ad",
+        "type": "text",
+        "label": "Availability domain",
+        "group": "Your Oracle Cloud",
+        "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+        "guide": "oci-network",
+        "steps": [
+          "In the console header, open the region menu — availability domains are listed under it.",
+          "Copy the full AD name exactly, including the Uocm: prefix."
+        ],
+        "required": true,
+        "pattern": "^[\\s\\S]{4,80}$"
+      },
+      {
+        "key": "subnet",
+        "type": "text",
+        "label": "Subnet OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.subnet.… — a subnet you own. Its security lists stay yours; we never touch them.",
+        "guide": "oci-network",
+        "steps": [
+          "Networking → Virtual cloud networks → your VCN → Subnets, and copy a subnet OCID.",
+          "Any subnet with internet access works — the tunnel dials out, so no ingress rule is needed beyond SSH (TCP 22), which a new VCN's default security list already allows."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.subnet\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "tenancyOcid",
+        "type": "text",
+        "label": "Tenancy OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.tenancy.… — Profile menu → Tenancy in the console.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Click your profile icon (top right) → Tenancy, and copy the OCID.",
+          "This scopes every call below to your tenancy and nothing else."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.tenancy\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociUserOcid",
+        "type": "text",
+        "label": "User OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.user.… — Identity → Users → your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Identity → Users, open your user, and copy its OCID.",
+          "Use a dedicated user for automation rather than your root login."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.user\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociFingerprint",
+        "type": "text",
+        "label": "API key fingerprint",
+        "group": "Your Oracle Cloud",
+        "hint": "aa:bb:cc:… — shown when you add the API key to your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "On your user page: API keys → Add API key → Generate, then download the private key.",
+          "Copy the fingerprint shown beside it — sixteen hex pairs separated by colons."
+        ],
+        "required": true,
+        "pattern": "^([0-9a-f]{2}:){15}[0-9a-f]{2}$"
+      },
+      {
+        "key": "ociPrivateKey",
+        "type": "secret",
+        "label": "API private key",
+        "group": "Your Oracle Cloud",
+        "hint": "The private key downloaded above. Stored encrypted, used in memory to sign API calls, deleted at handover.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Paste the whole downloaded private-key file, both marker lines included.",
+          "It signs requests from our side only — Oracle never sees anything else of yours."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----[\\s\\S]+-----END (?:RSA )?PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine.",
+          "After handover you'll use it once more: the vault's admin token lives on the machine (sudo cat /var/lib/vaultwarden/admin_token) and is how you close signups after creating your account."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      },
+      {
+        "key": "hostname",
+        "type": "text",
+        "label": "Vaultwarden hostname",
+        "group": "Reaching it",
+        "hint": "The public address of your vault, e.g. vault.yourdomain.com. Must already be a Cloudflare tunnel hostname in your own account.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "In your Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel.",
+          "Add a public hostname pointing at http://localhost:80, then use that hostname here."
+        ],
+        "required": true,
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      },
+      {
+        "key": "tunnelToken",
+        "type": "secret",
+        "label": "Cloudflare tunnel token",
+        "group": "Reaching it",
+        "hint": "From your tunnel's cloudflared install command. The VM dials out through it, so no port is opened on the machine.",
+        "guide": "cloudflare-tunnel",
+        "steps": [
+          "On the tunnel's overview page Cloudflare shows an install command containing a long token.",
+          "Copy only the token part (it starts with eyJhZG1pbiI6) and paste it here."
+        ],
+        "required": true,
+        "pattern": "^eyJhZG1pbiI6[A-Za-z0-9._-]+$",
+        "wipe_after": "provision_success"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "oci-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "ap-hyderabad-1",
+        "ap-mumbai-1"
+      ]
+    },
+    "auto_approvable": false,
+    "provision": {
+      "provider": "oci-vm",
+      "machine_type": "VM.Standard.E2.1.Micro",
+      "image": {
+        "os": "Canonical Ubuntu",
+        "version": "24.04"
+      },
+      "disk_gb": 50,
+      "zone_key": "ad",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "scope_key": "compartment",
+      "region_key": "region",
+      "subnet_key": "subnet",
+      "secret_env": {
+        "tunnelToken": "TUNNEL_TOKEN"
+      },
+      "ports": [],
+      "network_tags": [
+        "vaultwarden-oci"
+      ],
+      "http_port": 80,
+      "health_path": "/alive",
+      "env": {
+        "DOMAIN": "https://{hostname}"
+      },
+      "ingress": {
+        "mode": "tunnel",
+        "token_input": "tunnelToken",
+        "hostname_key": "hostname"
+      },
+      "bootstrap": "#!/bin/bash\n# vishwakarma (Vaultwarden) bootstrap — shared by services/vaultwarden-gcp and\n# services/vaultwarden-oci, in the same shape as the n8n bootstrap: Docker runs\n# the app bound to loopback only, then the customer's Cloudflare tunnel is\n# attached. Nothing listens on the public interface — the tunnel hostname is\n# the only way in, and no firewall or security list is touched.\n#\n# Signups start open so the customer can create the first account. The admin\n# token that closes them again is generated on this machine into a root-only\n# file: it never exists in this script, in the env file, or in our records.\n# Idempotent — safe to re-run. Runs as root via cloud-init startup-script.\nset -euo pipefail\n\nENV_SRC=\"${ENV_SRC:-/tmp/.env.provision}\"\nVAULT_DIR=/var/lib/vaultwarden\n\nlog() { echo -e \"\\e[36m→ $1\\e[0m\"; }\nok()  { echo -e \"\\e[32m✓ $1\\e[0m\"; }\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"run as root\"; exit 1; }\n[ -f \"$ENV_SRC\" ] || { echo \"missing $ENV_SRC — the engine did not write an env file\"; exit 1; }\n\n# The env file is the single input: DOMAIN (the https tunnel hostname) and the\n# tunnel token arrive from the manifest, none of them hardcoded here.\nset -a; . \"$ENV_SRC\"; set +a\n: \"${DOMAIN:?missing from env — the https tunnel hostname}\"\n: \"${TUNNEL_TOKEN:?missing from env}\"\n\nexport DEBIAN_FRONTEND=noninteractive\n\n# Docker's own apt repo rather than Ubuntu's docker.io: docker-ce and\n# docker-compose-plugin are the package names the handover copy refers to.\nlog \"installing Docker Engine\"\ninstall -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nchmod a+r /etc/apt/keyrings/docker.asc\n. /etc/os-release\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable\" > /etc/sources.list.d/docker.list\napt-get update -q\nDEBIAN_FRONTEND=noninteractive apt-get install -y -q \\\n  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\nsystemctl enable -q docker\nsystemctl restart docker\ndocker info >/dev/null\ndocker compose version >/dev/null\nok \"docker ready (engine + compose)\"\n\nmkdir -p \"$VAULT_DIR\"\ncd \"$VAULT_DIR\"\n\n# The admin token is born here, readable only by root on this box: it is how\n# the customer closes signups after creating their account, and we never hold\n# a copy — the handover tells them the one SSH command that fetches it.\nif [ ! -f admin_token ]; then\n  openssl rand -base64 32 | tr -d '\\n' > admin_token\n  chmod 600 admin_token\nfi\nVAULT_ADMIN_TOKEN=$(cat admin_token)\n\nif [ ! -f docker-compose.yml ]; then\n  cat > docker-compose.yml <<EOF\nservices:\n  vaultwarden:\n    # latest, not a pin: a stale vault server is worse than an unpinned one —\n    # the container only re-pulls when this file is rewritten.\n    image: vaultwarden/server:latest\n    container_name: vaultwarden\n    restart: unless-stopped\n    environment:\n      DOMAIN: \"${DOMAIN}\"\n      WEBSOCKET_ENABLED: \"true\"\n      SIGNUPS_ALLOWED: \"true\"\n      ADMIN_TOKEN: \"${VAULT_ADMIN_TOKEN}\"\n    ports:\n      - \"127.0.0.1:80:80\"\n    volumes:\n      - ./data:/data\nEOF\nfi\n\nlog \"start vaultwarden + wait for /alive (local — the tunnel is verified from outside)\"\ndocker compose up -d\nfor i in $(seq 1 30); do\n  curl -fs http://127.0.0.1:80/alive >/dev/null 2>&1 && break\n  sleep 2\ndone\nif curl -fs http://127.0.0.1:80/alive >/dev/null 2>&1; then\n  ok \"vaultwarden answering on 127.0.0.1:80/alive\"\nelse\n  echo -e \"\\e[31m✗ vaultwarden did not come up — docker logs vaultwarden\\e[0m\" >&2\n  exit 1\nfi\n\nlog \"cloudflared tunnel → ${DOMAIN}\"\nif ! command -v cloudflared >/dev/null; then\n  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\\n    -o /usr/local/bin/cloudflared\n  chmod +x /usr/local/bin/cloudflared\nfi\ncloudflared --version\nif systemctl is-active --quiet cloudflared; then\n  cloudflared service uninstall >/dev/null 2>&1 || true\nfi\ncloudflared --no-autoupdate service install \"$TUNNEL_TOKEN\"\nsystemctl enable -q cloudflared\nsystemctl restart cloudflared\n\nfor i in $(seq 1 15); do\n  systemctl is-active --quiet cloudflared && sleep 2 && break\n  sleep 1\ndone\nif systemctl is-active --quiet cloudflared; then\n  ok \"cloudflared attached — reachable at ${DOMAIN}\"\nelse\n  echo -e \"\\e[31m✗ cloudflared did not start — check: journalctl -u cloudflared -e\\e[0m\" >&2\n  exit 1\nfi\n\nok \"vaultwarden live: ${DOMAIN} — create your account there, then close signups: sudo cat ${VAULT_DIR}/admin_token → open ${DOMAIN}/admin\"\n"
+    },
+    "artifacts": {
+      "bootstrap": "../vaultwarden-gcp/bootstrap.sh"
+    }
   },
   {
     "id": "vm-gcp",
