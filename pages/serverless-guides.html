@@ -62,7 +62,7 @@
 
  <!-- Tailscale -->
  <div class="guide-card">
- <h2>🔒 Tailscale — Remote Access VPN</h2>
+ <h2 id="tailscale">🔒 Tailscale — Remote Access VPN</h2>
  <ol>
  <li>Download <strong>Tailscale</strong> app on your devices (phone, laptop)</li>
  <li>Open the app and <strong>Sign in</strong> with your email</li>
@@ -74,7 +74,7 @@
 
  <!-- Bitwarden -->
  <div class="guide-card">
- <h2>🔐 Bitwarden — Password Manager</h2>
+ <h2 id="bitwarden">🔐 Bitwarden — Password Manager</h2>
  <ol>
  <li>Go to <a href="https://bitwarden.com" target="_blank">bitwarden.com</a> → Click <strong>Create Account</strong></li>
  <li>Enter your email and create a master password</li>
@@ -86,7 +86,7 @@
 
  <!-- NextDNS -->
  <div class="guide-card">
- <h2>🛡️ NextDNS — Ad Blocking</h2>
+ <h2 id="nextdns">🛡️ NextDNS — Ad Blocking</h2>
  <ol>
  <li>Log in to your <strong>router admin panel</strong> (usually <code>192.168.1.1</code>)</li>
  <li>Find <strong>DNS settings</strong> (under Internet or Network)</li>
@@ -99,7 +99,7 @@
 
  <!-- Cloudflare DNS -->
  <div class="guide-card">
- <h2>🛡️ Cloudflare DNS — Ad & Malware Blocking</h2>
+ <h2 id="cloudflare-dns">🛡️ Cloudflare DNS — Ad & Malware Blocking</h2>
  <ol>
  <li>Log in to your <strong>router admin panel</strong></li>
  <li>Find <strong>DNS settings</strong></li>
@@ -112,7 +112,7 @@
 
  <!-- UptimeRobot -->
  <div class="guide-card">
- <h2>📡 UptimeRobot — Website Monitoring</h2>
+ <h2 id="uptimerobot">📡 UptimeRobot — Website Monitoring</h2>
  <ol>
  <li>Go to <a href="https://uptimerobot.com" target="_blank">uptimerobot.com</a> → <strong>Sign Up</strong> (free)</li>
  <li>Click <strong>Add New Monitor</strong></li>
@@ -125,7 +125,7 @@
 
  <!-- SyncThing -->
  <div class="guide-card">
- <h2>🔄 SyncThing — File Sync</h2>
+ <h2 id="syncthing">🔄 SyncThing — File Sync</h2>
  <ol>
  <li>Install <strong>SyncThing</strong> on your devices</li>
  <li>Open app on <strong>Device A</strong></li>
@@ -133,6 +133,30 @@
  <li>On Device A: Click <strong>Add Folder</strong> → Select folder → Choose Device B</li>
  </ol>
  <p style="margin-top:12px;font-size:13px;color:var(--ink3)">📁 Files sync directly between your devices!</p>
+ </div>
+
+ <!-- Claude Code -->
+ <div class="guide-card" id="claude-code">
+ <h2>🤖 Claude Code — coding agent in your terminal</h2>
+ <ol>
+ <li>Install it: <code>curl -fsSL https://claude.ai/install.sh | bash</code> (or <code>npm i -g @anthropic-ai/claude-code</code>)</li>
+ <li>Open any repo and start it: <code>cd your-project &amp;&amp; claude</code></li>
+ <li>The first run asks you to sign in — your Anthropic account (Pro/Max) or an API key</li>
+ <li>Describe the task. It reads the repo, edits files and runs commands, asking before anything risky</li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">🔑 Model usage is billed by Anthropic on your own account — nothing routes through us.</p>
+ </div>
+
+ <!-- opencode -->
+ <div class="guide-card" id="opencode">
+ <h2>⌘ opencode — open-source coding agent</h2>
+ <ol>
+ <li>Install it: <code>curl -fsSL https://opencode.ai/install | bash</code> (or <code>npm i -g opencode-ai</code>)</li>
+ <li>Open any repo and start it: <code>cd your-project &amp;&amp; opencode</code></li>
+ <li>Run <code>opencode auth login</code> to connect a model provider — Anthropic, OpenAI, Gemini or a local model</li>
+ <li>Pick your model in the TUI, then describe the task</li>
+ </ol>
+ <p style="margin-top:12px;font-size:13px;color:var(--ink3)">🆓 The tool is free — model usage is billed by whichever provider you connect.</p>
  </div>
 
  <div class="credentials-box" id="creds-section">

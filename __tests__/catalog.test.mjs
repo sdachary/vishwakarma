@@ -9,7 +9,7 @@ import { MANIFESTS } from '../engine/manifests.generated.mjs';
 import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
 import { buildFirewallBody, buildInstanceBody } from '../engine/providers/gcp-vm.mjs';
 import { IDS } from '../engine/providers/index.mjs';
-import { healthCheck, IMPLEMENTED_PROVIDERS, propose, quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
+import { healthCheck, IMPLEMENTED_PROVIDERS, orderForm, propose, quote, reconcile, termsSnapshot, validateInputs, validateManifest } from '../engine/catalog.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const n8n = MANIFESTS.find((m) => m.id === 'n8n-selfhosted');
@@ -706,6 +706,79 @@ describe('Care tier', () => {
     // to lock the number.
     assert.strictEqual(n8n.pricing.recurring, 300000, 'n8n Care is unchanged pending scope');
     assert.strictEqual(n8n.pricing.recurring_optional, true);
+  });
+});
+
+describe('guide services', () => {
+  // Owner decision 2026-10-14: the retired portal's tier-2/tier-3 wishlist comes
+  // back as eight ₹0 guide services — no VM, no provision block, delivery is a
+  // section of pages/serverless-guides.html handed over at fulfil.
+  const guideManifest = (over = {}) => ({
+    contract: 1,
+    id: 'adblock',
+    title: 'NextDNS — ad blocking',
+    pricing: { currency: 'INR', one_time: 0 },
+    inputs: [],
+    requires: { providers: ['guide'] },
+    auto_approvable: false,
+    guide_anchor: 'nextdns',
+    ...over,
+  });
+
+  it('accepts a guide-only service and insists its anchor is a real slug', () => {
+    const ok = validateManifest(guideManifest());
+    assert.strictEqual(ok.ok, true, ok.errors.join('; '));
+
+    const noAnchor = guideManifest();
+    delete noAnchor.guide_anchor;
+    assert.ok(validateManifest(noAnchor).errors.some((e) => /guide_anchor/.test(e)),
+      'a guide with no anchor is a link to nowhere');
+    assert.ok(validateManifest(guideManifest({ guide_anchor: 'Next DNS!' })).errors.some((e) => /guide_anchor/.test(e)),
+      'the anchor must be a slug');
+  });
+
+  it('never builds for a guide, in either direction', () => {
+    assert.ok(validateManifest(guideManifest({ provision: { provider: 'gcp-vm' } }))
+      .errors.some((e) => /guide-only service builds nothing/.test(e)),
+      'a guide-only service cannot declare a build');
+    assert.ok(validateManifest({ ...n8n, provision: { ...n8n.provision, provider: 'guide' } })
+      .errors.some((e) => /guide builds nothing/.test(e)),
+      'a build block cannot name the delivery provider');
+  });
+
+  it('has no readiness URL to probe', () => {
+    assert.strictEqual(healthCheck(MANIFESTS.find((x) => x.id === 'adblock')), null,
+      'a document has nothing to become live');
+  });
+
+  it('points every published guide at a section that exists, for ₹0', () => {
+    const page = readFileSync(join(ROOT, 'pages/serverless-guides.html'), 'utf8');
+    const ids = new Set([...page.matchAll(/id="([^"]+)"/g)].map((x) => x[1]));
+    const guides = MANIFESTS.filter((m) => (m.requires.providers || []).includes('guide'));
+    assert.strictEqual(guides.length, 8, 'the whole wishlist tier ships as guides');
+    for (const m of guides) {
+      assert.strictEqual(m.pricing.one_time, 0, `${m.id}: guides are free (owner, 2026-10-14)`);
+      assert.ok(!m.provision, `${m.id}: nothing to build`);
+      assert.ok(ids.has(m.guide_anchor), `${m.id}: serverless-guides.html has no section #${m.guide_anchor}`);
+    }
+  });
+
+  it('demands a payment reference only when the cart costs money', () => {
+    const values = { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true };
+    const guide = MANIFESTS.find((x) => x.id === 'adblock');
+    const vm = MANIFESTS.find((x) => x.id === 'vm-gcp');
+
+    const free = validateInputs([guide], values);
+    assert.strictEqual(free.ok, true, `a free cart must not ask for a UTR: ${free.errors.join('; ')}`);
+    const paid = validateInputs([vm], values);
+    assert.ok(paid.errors.some((e) => /paymentRef/.test(e)), 'a cart that costs money still demands one');
+
+    // The rendered form and the server check read the same rule.
+    assert.strictEqual(orderForm([guide]).find((i) => i.key === 'paymentRef').required, false);
+    assert.strictEqual(orderForm([vm]).find((i) => i.key === 'paymentRef').required, true);
+
+    // Free is not auto-release: with no offer evidence, a human still approves.
+    assert.strictEqual(quote([guide], { now: NOW }).autoApprovable, false);
   });
 });
 

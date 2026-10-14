@@ -1,0 +1,16 @@
+{
+  "id": "claude-code",
+  "contract": 1,
+  "title": "Claude Code — coding agent in your terminal",
+  "blurb": "Anthropic's CLI agent on your own machine: install, sign in with your account, and let it read, edit and run code in your repos.",
+  "pricing": {
+    "currency": "INR",
+    "one_time": 0
+  },
+  "inputs": [],
+  "requires": {
+    "providers": ["guide"]
+  },
+  "auto_approvable": false,
+  "guide_anchor": "claude-code"
+}

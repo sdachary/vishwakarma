@@ -1,0 +1,16 @@
+{
+  "id": "bitwarden",
+  "contract": 1,
+  "title": "Bitwarden — password manager",
+  "blurb": "One vault for every password, synced across phone and browser on Bitwarden's free tier.",
+  "pricing": {
+    "currency": "INR",
+    "one_time": 0
+  },
+  "inputs": [],
+  "requires": {
+    "providers": ["guide"]
+  },
+  "auto_approvable": false,
+  "guide_anchor": "bitwarden"
+}

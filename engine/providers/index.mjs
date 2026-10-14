@@ -10,8 +10,9 @@
 import * as gcpVm from './gcp-vm.mjs';
 import * as ociVm from './oci-vm.mjs';
 import * as script from './script.mjs';
+import * as guide from './guide.mjs';
 
-export const PROVIDERS = { 'gcp-vm': gcpVm, 'oci-vm': ociVm, script };
+export const PROVIDERS = { 'gcp-vm': gcpVm, 'oci-vm': ociVm, script, guide };
 
 export const IDS = Object.keys(PROVIDERS);
 

@@ -1082,6 +1082,11 @@ export default {
           // manifest data rendered verbatim.
           product: m.product || null,
           variantLabel: m.variant_label || null,
+          // Delivery mode: a guide service hands over a section of
+          // /serverless-guides.html instead of building anything. The order page
+          // branches its payment and consent copy on this — a free guide must not
+          // be told its payment will be matched against a bank statement.
+          guide: m.guide_anchor || null,
           // Regions where the provider charges us nothing. The page turns this into the
           // "this choice is free / this one is billed to you" split.
           freeTierRegions: m.requires.allowed_regions || [],
@@ -1218,14 +1223,18 @@ export default {
         }
 
         if (values.email) {
+          const free = cart.oneTime === 0;
           sendEmail({
             to: values.email,
-            subject: '📋 Vaya Labs — Order received',
+            subject: free ? '📋 Vaya Labs — Order received (free)' : '📋 Vaya Labs — Order received',
             html: `<p>Hi ${(values.name || '').trim()},</p>
-<p>We have your order and are checking your payment against our records.</p>
-<p>Nothing is provisioned until that matches, and we will email you the moment it does.</p>
+${free
+  ? `<p>We have your order — it is free, so there is no payment to match.</p>
+<p>A human still checks it before it goes out, and we will email you the moment it is released.</p>`
+  : `<p>We have your order and are checking your payment against our records.</p>
+<p>Nothing is provisioned until that matches, and we will email you the moment it does.</p>`}
 <p><strong>Order:</strong> <code>${orderId}</code></p>
-<p><strong>Total:</strong> ${fmtMoney(cart.oneTime, chosen[0].pricing.currency)}${cart.recurring ? ` + ${fmtMoney(cart.recurring, chosen[0].pricing.currency)}/${snapshot.lines.find((l) => l.recurring)?.recurringCadence || 'month'}` : ''}</p>
+<p><strong>Total:</strong> ${free ? 'Free' : fmtMoney(cart.oneTime, chosen[0].pricing.currency)}${cart.recurring ? ` + ${fmtMoney(cart.recurring, chosen[0].pricing.currency)}/${snapshot.lines.find((l) => l.recurring)?.recurringCadence || 'month'}` : ''}</p>
 <p><strong>Services:</strong> ${cart.lines.map((l) => l.title).join(', ')}</p>
 <hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
           }, env).catch((e) => console.warn('Order email failed:', e));
@@ -1260,6 +1269,9 @@ export default {
         const sanitizeResource = (r) => ({
           service: r.service || null,
           provider: r.provider || null,
+          // Guide delivery: the link into serverless-guides.html. Null for
+          // anything that was built — the two never share a record.
+          guide: r.guide || null,
           project: r.project || null,
           zone: r.zone || null,
           region: r.region || null,
@@ -1554,16 +1566,19 @@ export default {
         if (order.status !== 'approved' && order.status !== 'provisioning') {
           return errorJson('BAD_REQUEST', `Order is ${order.status}; approve it first`, {}, 409, corsHeaders);
         }
-        if (!order.secretsEnc) {
+        const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
+        const builds = chosen.filter((m) => m.provision);
+        const guides = chosen.filter((m) => (m.requires.providers || []).includes('guide'));
+        if (!builds.length && !guides.length) {
+          return errorJson('BAD_REQUEST', 'Nothing on this order can be delivered — no provision block and no guide', { services: order.services }, 400, corsHeaders);
+        }
+        // A guide-only order was never given secrets, so null is its correct
+        // state here — only a build can have something gone missing.
+        if (!order.secretsEnc && builds.length) {
           // Wiped on a previous success. Correct — there is nothing left to build
           // with, and the machine is already up. Anything else means a wipe that
           // ran before the install finished, which a human must look at.
           return errorJson('BAD_REQUEST', 'Order secrets are gone — either already provisioned, or wiped before install completed', {}, 409, corsHeaders);
-        }
-
-        const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
-        if (!chosen.some((m) => m.provision)) {
-          return errorJson('BAD_REQUEST', 'No service on this order declares a provision block', { services: order.services }, 400, corsHeaders);
         }
 
         const values = { ...order.values, ...(await decryptOrderSecrets(order, env)) };
@@ -1592,6 +1607,15 @@ export default {
           };
           const pending = [];
           const orderSlug = order.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+          // A guide order delivers a document, not a machine: same record shape,
+          // keyed by service, so the portal and the admin queue show it beside
+          // anything that was actually built.
+          for (const manifest of guides) {
+            upsertResource({
+              service: manifest.id, provider: 'guide',
+              guide: `${url.origin}/serverless-guides#${manifest.guide_anchor}`,
+            });
+          }
           for (const manifest of chosen.filter((m) => m.provision)) {
             let provision = manifest.provision;
             // One engine, every cloud: the worker never branches on provider.
@@ -1693,16 +1717,22 @@ export default {
           }));
 
           if (values.email) {
+            // A guide record is a link, not a hostname: it cannot be "live at"
+            // an address, and the paragraphs below only make sense for something
+            // that was actually built and handed over with credentials.
+            const built = resources.some((r) => r.instance);
             const liveLines = resources
-              .map((r) => `<li><strong>${r.service}</strong> — live at <a href="${r.healthUrl}">${r.hostname}</a> (${r.instance}, ${r.zone})</li>`)
+              .map((r) => r.guide
+                ? `<li><strong>${r.service}</strong> — your setup guide: <a href="${r.guide}">${r.guide}</a></li>`
+                : `<li><strong>${r.service}</strong> — live at <a href="${r.healthUrl}">${r.hostname}</a> (${r.instance}, ${r.zone})</li>`)
               .join('');
             sendEmail({
               to: values.email,
-              subject: '✅ Vaya Labs — Your services are live',
+              subject: built ? '✅ Vaya Labs — Your services are live' : '✅ Vaya Labs — Your guides are ready',
               html: `<p>Hi ${(values.name || '').trim()},</p>`
-                + `<p>Everything you ordered is up and reachable:</p><ul>${liveLines}</ul>`
-                + `<p>First run will ask you to create the owner account — that is yours, and we never see it.</p>`
-                + `<p>Everything else you gave us has been deleted from our records. Back up your encryption keys: without them, stored credentials cannot be decrypted by anyone.</p>`
+                + `<p>${built ? 'Everything you ordered is up and reachable:' : 'Your order is complete — everything you asked for is below:'}</p><ul>${liveLines}</ul>`
+                + (built ? `<p>First run will ask you to create the owner account — that is yours, and we never see it.</p>` : '')
+                + (built ? `<p>Everything else you gave us has been deleted from our records. Back up your encryption keys: without them, stored credentials cannot be decrypted by anyone.</p>` : '')
                 + `<p>Manage these services any time: create an account at ${url.origin}/register with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>`
                 + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
             }, env).catch((e) => console.warn('Handover email failed:', e));

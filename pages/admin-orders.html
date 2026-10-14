@@ -74,8 +74,11 @@ let status = 'pending_approval';
 
 function orderCard(order) {
   const card = el('article', { class: 'card' });
+  // A free order has no payment to match: the customer was never asked for a
+  // UTR (validateInputs skips it at ₹0), so approval must not demand one.
+  const free = !order.quote?.oneTime;
   const verifiedRef = el('input', { type: 'text', value: order.paymentRef || '', 'aria-label': `Verified payment reference for ${order.id}` });
-  const approveBtn = el('button', { class: 'action', text: 'Verify payment & approve' });
+  const approveBtn = el('button', { class: 'action', text: free ? 'Approve (free order)' : 'Verify payment & approve' });
   const provisionBtn = el('button', { class: 'action', text: 'Provision now' });
   const refreshBtn = el('button', { class: 'secondary', text: 'Refresh this order' });
 
@@ -87,7 +90,7 @@ function orderCard(order) {
     ]),
     el('div', { class: 'grid' }, [
       el('div', {}, [el('div', { class: 'k', text: 'Amount due' }), el('div', { class: 'amount', text: money(order.quote?.oneTime, order.quote?.currency) })]),
-      el('div', {}, [el('div', { class: 'k', text: 'Customer UTR' }), el('div', { class: 'mono', text: order.paymentRef || 'missing' })]),
+      el('div', {}, [el('div', { class: 'k', text: 'Customer UTR' }), el('div', { class: 'mono', text: order.paymentRef || (free ? 'not needed — free' : 'missing') })]),
       el('div', {}, [el('div', { class: 'k', text: 'Customer' }), el('div', { class: 'v', text: order.contact?.name || '—' }), el('div', { text: order.contact?.email || '' })]),
       el('div', {}, [el('div', { class: 'k', text: 'Target' }), el('div', { class: 'mono', text: [order.selection?.project, order.selection?.zone, order.selection?.machine].filter(Boolean).join(' · ') || '—' }), el('div', { class: 'mono', text: order.selection?.hostname || '' })]),
     ]),
@@ -100,7 +103,9 @@ function orderCard(order) {
     ]));
   }
   if (order.lastError) card.append(el('div', { class: 'error', text: `Last error: ${order.lastError}` }));
-  const liveResources = (Array.isArray(order.provisioned) ? order.provisioned : (order.provisioned ? [order.provisioned] : [])).filter((r) => r.live !== false && r.instance);
+  const allResources = (Array.isArray(order.provisioned) ? order.provisioned : (order.provisioned ? [order.provisioned] : []));
+  const liveResources = allResources.filter((r) => r.live !== false && r.instance);
+  const guideResources = allResources.filter((r) => r.guide);
   if (liveResources.length) {
     card.append(el('div', { class: 'ok' }, [
       el('strong', { text: 'Live resources: ' }),
@@ -109,7 +114,15 @@ function orderCard(order) {
         text: `${r.service || '?'} · ${r.instance || ''} · ${r.hostname || ''}`.trim(),
       })),
     ]));
-  } else if (order.provisioned && (Array.isArray(order.provisioned) ? order.provisioned.length : true)) {
+  }
+  // A delivered guide is a link, not an instance: it shows on the card even when
+  // nothing was built, and it is never "decommissioned".
+  if (guideResources.length) {
+    card.append(el('div', { class: 'ok' }, [
+      el('strong', { text: 'Guides delivered: ' }),
+      ...guideResources.map((r) => el('div', { class: 'mono', text: `${r.service || '?'} · ${r.guide}` })),
+    ]));
+  } else if (!liveResources.length && order.provisioned && (Array.isArray(order.provisioned) ? order.provisioned.length : true)) {
     card.append(el('div', { class: 'ok', text: 'No live resources — all decommissioned.' }));
   }
 
@@ -120,8 +133,8 @@ function orderCard(order) {
   if (order.status === 'pending_approval') {
     approveBtn.addEventListener('click', async () => {
       const ref = verifiedRef.value.trim();
-      if (ref.length < 4) { notice($('#notice'), 'error', 'Enter the verified bank reference before approving.'); return; }
-      if (!confirm(`Approve ${order.id} for ${money(order.quote?.oneTime, order.quote?.currency)} with reference ${ref}?`)) return;
+      if (!free && ref.length < 4) { notice($('#notice'), 'error', 'Enter the verified bank reference before approving.'); return; }
+      if (!confirm(`Approve ${order.id} for ${free ? 'free — no payment to match' : `${money(order.quote?.oneTime, order.quote?.currency)} with reference ${ref}`}?`)) return;
       approveBtn.disabled = true;
       try {
         await api('/api/order/approve', { orderId: order.id, paymentRef: ref });
@@ -133,7 +146,7 @@ function orderCard(order) {
       }
     });
     card.append(
-      el('div', { class: 'row' }, [el('label', { class: 'k', text: 'Verified reference' }), verifiedRef]),
+      ...(free ? [] : [el('div', { class: 'row' }, [el('label', { class: 'k', text: 'Verified reference' }), verifiedRef])]),
       el('div', { class: 'row' }, [approveBtn]),
     );
 

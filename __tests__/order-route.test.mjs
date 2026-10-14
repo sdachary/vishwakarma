@@ -170,6 +170,16 @@ describe('GET /api/catalog', () => {
     assert.ok(form.orderForm.some((i) => i.key === 'consent' && i.required))
   })
 
+  it('publishes a guide service as free, with its anchor and no demanded UTR', async () => {
+    const s = await catalog('adblock')
+    assert.ok(s, 'adblock is published')
+    assert.strictEqual(s.pricing.oneTime, 0, 'guides are free (owner, 2026-10-14)')
+    assert.strictEqual(s.guide, 'nextdns', 'the catalogue carries the delivery anchor')
+    const pay = s.orderForm.find((i) => i.key === 'paymentRef')
+    assert.strictEqual(pay?.required, false, 'nothing to match on a free order — and it stays off the form')
+    assert.ok(s.orderForm.some((i) => i.key === 'consent' && i.required), 'consent is never waived')
+  })
+
   it('carries the pattern and group the page needs to render the field', async () => {
     const form = await catalog()
     const hostname = form.orderForm.find((i) => i.key === 'hostname')
@@ -342,6 +352,25 @@ describe('POST /api/order', () => {
     const { res, record } = await submit(ENV(), ({ paymentRef, ...v }) => v)
     assert.strictEqual(res.status, 400, 'an order with no payment reference is rejected')
     assert.ok(!record, 'nothing is stored without a reference')
+  })
+
+  it('places a free guide order with no payment reference, still held for a human', async () => {
+    // The counterpart to the rule above: paymentRef is demanded only when the
+    // cart costs money (owner: the eight guide services are ₹0, 2026-10-14).
+    // A free order is still never auto-released — no offer evidence exists for
+    // the guides, so approval stays a human step.
+    const env = ENV()
+    const res = await post('/api/order', {
+      ids: ['adblock'],
+      values: { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true },
+    }, env)
+    const body = await res.json()
+    assert.strictEqual(res.status, 200, `free order must not demand a UTR: ${JSON.stringify(body)}`)
+    assert.ok(body.orderId, 'it is accepted')
+    assert.strictEqual(body.status, 'pending_approval', 'free is not auto-release')
+    assert.strictEqual(body.quote.oneTime, 0, 'and it costs nothing')
+    const record = JSON.parse(env.RESOURCES.entries()['order:' + body.orderId])
+    assert.ok(!record.paymentRef, 'no reference was collected')
   })
 })
 

@@ -8,7 +8,10 @@
 
 import { offerEvidence } from './offers.mjs';
 
-export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'oci-vm', 'script'];
+// 'guide' is a delivery provider: it hands over a document (a section of
+// pages/serverless-guides.html) instead of creating a resource, so it has no
+// provisioning verbs — see providers/guide.mjs.
+export const IMPLEMENTED_PROVIDERS = ['gcp-vm', 'oci-vm', 'script', 'guide'];
 export const INPUT_TYPES = [
   'text', 'textarea', 'email', 'number', 'select', 'radio', 'checkbox', 'secret', 'consent',
 ];
@@ -156,7 +159,20 @@ export function validateManifest(m, opts = {}) {
     if (!ev.ok) e.push(`requires.offer: ${r.offer} — ${ev.reason}`);
   }
 
-  if ((r.providers || []).some((p) => p.endsWith('-vm'))) validateProvision(m, e);
+  // A guide service delivers a document, not a machine. It must point at a
+  // section that exists (a link to nowhere is the one thing worse than no help,
+  // and the order page/email trusts this anchor blindly), and a guide-only
+  // service must not declare provision — fulfil runs provision blocks, so one
+  // here would try to build a document.
+  const providers = r.providers || [];
+  if (providers.includes('guide') && !/^[a-z0-9-]+$/.test(m.guide_anchor || '')) {
+    e.push('guide_anchor: required slug for a guide service (lowercase, digits, hyphens) — a section id in pages/serverless-guides.html');
+  }
+  if (providers.length === 1 && providers[0] === 'guide' && m.provision) {
+    e.push('provision: a guide-only service builds nothing — remove it; fulfil would try to run this build');
+  }
+
+  if (providers.some((p) => p.endsWith('-vm'))) validateProvision(m, e);
 
   return { ok: e.length === 0, errors: e };
 }
@@ -170,6 +186,11 @@ function validateProvision(m, e) {
   if (!p) { e.push('provision: a -vm service must declare how to build the resource'); return; }
   if (!IMPLEMENTED_PROVIDERS.includes(p.provider)) {
     e.push(`provision.provider: ${p.provider} is not implemented`);
+  }
+  // `guide` is implemented — as a delivery of documents. A build block pointing
+  // at it would pass the check above and fail at fulfil with a missing verb.
+  if (p.provider === 'guide') {
+    e.push('provision.provider: guide builds nothing — a guide service must not declare provision');
   }
   for (const field of ['machine_type', 'image']) {
     if (!p[field]) e.push(`provision.${field}: required`);
@@ -273,6 +294,9 @@ function validateProvision(m, e) {
  */
 export function healthCheck(manifest) {
   const p = manifest.provision;
+  // Nothing was built, so there is nothing to probe: a guide order hands over a
+  // document, and null is how fulfil knows to skip readiness for it.
+  if (!p) return null;
   const url = p.ingress?.mode === 'tunnel'
     ? `https://{${p.ingress.hostname_key}}${p.health_path}`
     : `http://{host}:${p.http_port}${p.health_path}`;
@@ -504,6 +528,17 @@ function mergeInputs(manifests) {
 }
 
 /**
+ * A payment reference can only match a payment (owner: the guide services are
+ * ₹0, 2026-10-14). A free cart demanding a UTR would be proof of money that
+ * never moved — so paymentRef is required exactly when the cart costs
+ * something, and the rendered form and validateInputs both read this rule.
+ */
+function paymentRefRequired(inputs, oneTime) {
+  if (oneTime > 0) return inputs;
+  return inputs.map((i) => (i.key === 'paymentRef' ? { ...i, required: false } : i));
+}
+
+/**
  * The form a customer actually fills in for these services: ORDER_INPUTS merged
  * with every service's own inputs.
  *
@@ -512,7 +547,7 @@ function mergeInputs(manifests) {
  * required input appears server-side and the customer only finds out at submit.
  */
 export function orderForm(manifests) {
-  return mergeInputs(manifests).inputs;
+  return paymentRefRequired(mergeInputs(manifests).inputs, quote(manifests, {}).oneTime);
 }
 
 /**
@@ -615,15 +650,24 @@ export function validateInputs(manifests, values = {}) {
   const warnings = [];
   const str = (k) => (typeof values[k] === 'string' ? values[k].trim() : '');
 
+  // Required-ness is per-cart, not per-field: paymentRef stops being required
+  // when the cart costs nothing (the ₹0 guide services), on the same rule
+  // orderForm renders from — so the form the customer saw and the check the
+  // server runs can never disagree. Everything else keeps its manifest flag.
+  const needs = new Map(
+    paymentRefRequired(inputs, quote(manifests, { values }).oneTime).map((i) => [i.key, i.required]),
+  );
+
   for (const i of inputs) {
+    const required = needs.get(i.key);
     if (i.type === 'consent') {
-      if (i.required && values[i.key] !== true) errors.push(`${i.key}: please accept ${i.label.toLowerCase()}`);
+      if (required && values[i.key] !== true) errors.push(`${i.key}: please accept ${i.label.toLowerCase()}`);
       continue;
     }
     if (i.type === 'checkbox') {
       const checked = values[i.key];
       if (checked === undefined || checked === null) {
-        if (i.required) errors.push(`${i.key}: ${i.hint || 'required'}`);
+        if (required) errors.push(`${i.key}: ${i.hint || 'required'}`);
         continue;
       }
       if (typeof checked !== 'boolean') errors.push(`${i.key}: must be true or false`);
@@ -631,7 +675,7 @@ export function validateInputs(manifests, values = {}) {
     }
     const v = str(i.key);
     if (!v) {
-      if (i.required) errors.push(`${i.key}: ${i.hint || 'required'}`);
+      if (required) errors.push(`${i.key}: ${i.hint || 'required'}`);
       continue;
     }
     if (i.pattern && !new RegExp(i.pattern).test(v)) errors.push(`${i.key}: ${i.hint || 'invalid format'}`);

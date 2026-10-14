@@ -4,6 +4,78 @@
 
 export const MANIFESTS = [
   {
+    "id": "adblock",
+    "contract": 1,
+    "title": "NextDNS — network-wide ad blocking",
+    "blurb": "Point your router at NextDNS and every device on your network stops seeing ads and trackers — free tier, no app on each device.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "nextdns"
+  },
+  {
+    "id": "bitwarden",
+    "contract": 1,
+    "title": "Bitwarden — password manager",
+    "blurb": "One vault for every password, synced across phone and browser on Bitwarden's free tier.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "bitwarden"
+  },
+  {
+    "id": "claude-code",
+    "contract": 1,
+    "title": "Claude Code — coding agent in your terminal",
+    "blurb": "Anthropic's CLI agent on your own machine: install, sign in with your account, and let it read, edit and run code in your repos.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "claude-code"
+  },
+  {
+    "id": "cloudflare-zt",
+    "contract": 1,
+    "title": "Cloudflare DNS — ad & malware blocking",
+    "blurb": "Swap your router's DNS to Cloudflare's blocking resolvers. No account, no query limits, every device on the network covered at once.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "cloudflare-dns"
+  },
+  {
     "id": "docker-gcp",
     "contract": 1,
     "title": "A Docker host on your GCP",
@@ -917,6 +989,78 @@ export const MANIFESTS = [
     "artifacts": {
       "bootstrap": "bootstrap.sh"
     }
+  },
+  {
+    "id": "opencode",
+    "contract": 1,
+    "title": "opencode — open-source coding agent",
+    "blurb": "A free, open coding agent in the terminal: install once, pick a model, and work in any repo on your own machine.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "opencode"
+  },
+  {
+    "id": "remote-access",
+    "contract": 1,
+    "title": "Tailscale — private access to your devices",
+    "blurb": "A free VPN between your own phone and laptop: sign in on both and every device is reachable as if it were next to you.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "tailscale"
+  },
+  {
+    "id": "syncthing",
+    "contract": 1,
+    "title": "Syncthing — peer-to-peer file sync",
+    "blurb": "Sync folders directly between your own devices — no cloud in the middle, no storage bill, private end to end.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "syncthing"
+  },
+  {
+    "id": "uptimerobot",
+    "contract": 1,
+    "title": "UptimeRobot — uptime monitoring",
+    "blurb": "Watch a site or API every minute and get emailed the moment it goes down. Free for up to 50 monitors.",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 0
+    },
+    "inputs": [],
+    "requires": {
+      "providers": [
+        "guide"
+      ]
+    },
+    "auto_approvable": false,
+    "guide_anchor": "uptimerobot"
   },
   {
     "id": "vm-gcp",

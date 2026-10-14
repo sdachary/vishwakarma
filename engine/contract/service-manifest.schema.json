@@ -252,7 +252,8 @@
             "enum": [
               "gcp-vm",
               "oci-vm",
-              "script"
+              "script",
+              "guide"
             ]
           }
         },
@@ -277,6 +278,11 @@
     "auto_approvable": {
       "type": "boolean",
       "description": "Whether a zero-total order for this service may skip human approval. Requires BOTH requires.free_tier_only and requires.offer, and the engine re-checks the offer's freshness on every quote \u2014 so a free tier that quietly ends costs you a human approval, never a surprise bill. Set false when the only evidence is your own assertion."
+    },
+    "guide_anchor": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Guide services (requires.providers containing \"guide\") deliver a section of pages/serverless-guides.html instead of building a resource. Required whenever \"guide\" is declared, and fulfil hands the customer exactly this link at handover. A guide-only service must NOT declare provision — the engine refuses both a missing anchor and a provision block on one."
     },
     "artifacts": {
       "type": "object",

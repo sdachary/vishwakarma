@@ -1,0 +1,16 @@
+{
+  "id": "adblock",
+  "contract": 1,
+  "title": "NextDNS — network-wide ad blocking",
+  "blurb": "Point your router at NextDNS and every device on your network stops seeing ads and trackers — free tier, no app on each device.",
+  "pricing": {
+    "currency": "INR",
+    "one_time": 0
+  },
+  "inputs": [],
+  "requires": {
+    "providers": ["guide"]
+  },
+  "auto_approvable": false,
+  "guide_anchor": "nextdns"
+}

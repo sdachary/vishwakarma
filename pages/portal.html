@@ -110,6 +110,15 @@ for (const o of orders) {
     o.message ? el('p', { text: `Note: ${o.message}` }) : null,
   ];
   for (const r of resources) {
+    // A guide record is a link, not a machine: no hostname, no instance, and
+    // nothing ever to decommission — it still has to show as delivered.
+    if (r.guide) {
+      cardKids.push(el('p', {}, [
+        document.createTextNode(`${r.service ? r.service + ': ' : ''}`),
+        el('a', { href: r.guide, text: 'setup guide', style: 'text-decoration:underline;text-underline-offset:2px' }),
+      ]));
+      continue;
+    }
     if (!r.hostname && !r.instance) continue;
     cardKids.push(el('p', {}, [
       document.createTextNode(`${r.service ? r.service + ': ' : ''}${r.live === false ? 'decommissioned' : 'live at '}`),
