@@ -156,6 +156,28 @@ describe('GET /api/catalog', () => {
     }
   })
 
+  it('speaks for the whole catalogue, not for n8n alone', async () => {
+    // The static header is what every product's order page shows first — while
+    // loading, with JS off, and above the picker. It used to hardcode n8n on
+    // every other service's page, and the picker repeated its own question
+    // underneath. The form now opens with what happens next, the button
+    // carries the number, and the success screen walks the same beats.
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+    const page = readFileSync(join(root, 'pages/order.html'), 'utf8')
+
+    assert.ok(page.includes('<h1>What do you want to run?</h1>'), 'the umbrella question is the page headline')
+    assert.ok(!page.includes('Your n8n, on your cloud'), 'no hardcoded product above the form')
+    assert.ok(!page.includes('Self-hosted n8n</p>'), 'the eyebrow is generic too')
+
+    assert.ok(page.includes('What happens next'), 'the form opens with the three beats')
+    assert.ok(page.includes('Nothing is built until your payment reference matches'), 'the paid path says what payment is for')
+    assert.ok(page.includes('Free — there is nothing to pay'), 'the free path has no payment beat')
+
+    assert.ok(page.includes('Place order — ${'), 'the submit button carries the total')
+    assert.ok(page.includes('Payment matched'), 'the success screen walks the paid path')
+    assert.ok(page.includes('Your setup guide arrives by email the moment it is released'), 'and the free path')
+  })
+
   it('publishes a form containing every field the order route demands', async () => {
     // The order page renders from this list. If it and validateInputs disagree, a
     // customer fills in what the form shows and gets rejected at submit for a

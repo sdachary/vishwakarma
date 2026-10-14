@@ -10,6 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* Order page uses shared styles.css; page-specific overrides only */
+.how { border: 1px solid var(--border2); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+.how ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.next { text-align: left; margin: 0 0 16px; display: grid; gap: 8px; font-size: 15px; padding-left: 22px; }
 @media (max-width: 900px) {
   .wrap { padding: 0 16px 64px; }
   h1 { font-size: 28px; }
@@ -34,12 +37,13 @@
   </header>
 
   <main id="main">
-    <p class="eyebrow">Self-hosted n8n</p>
-    <h1>Your n8n, on your cloud, with your keys.</h1>
+    <p class="eyebrow">Order</p>
+    <h1>What do you want to run?</h1>
     <p class="lede">
-      We set it up on a machine you own, in a project you own. You keep the data,
-      the backups and the encryption key — we build it, hand it over, and delete
-      every credential from our records.
+      Free guides arrive as documents; built services run on a machine you own,
+      in an account you own. You keep the data, the backups and the keys — we
+      build what you order, hand it over, and delete every credential from our
+      records.
     </p>
     <p class="lede" style="font-size:14px;color:var(--ink3)">
       Don't have a cloud account yet? <a href="/guide#cloud-account" target="_blank" rel="noopener">Both clouds sign you up in about five minutes</a> — nothing here is hosted for you, so the account has to be yours first.
@@ -258,6 +262,27 @@ function render(service, form) {
     : 'No gateway. Pay by UPI or bank transfer, then put the reference in the form.' }));
   body.append(strip);
 
+  // The three beats of this order, before the form asks for anything: the
+  // question at the top of a long form is "how do I get what I came for", and
+  // the free path has no payment step to describe.
+  const how = service.guide
+    ? [
+        ['You order', 'Free — there is nothing to pay.'],
+        ['A human checks it', 'We read every order ourselves, free as it is.'],
+        ['Your email', 'The setup guide arrives by email the moment it is released.'],
+      ]
+    : [
+        ['You order and pay', 'Nothing is built until your payment reference matches our bank records.'],
+        ['We build it', 'A human approves, then your service goes up in the cloud account you own.'],
+        ['Your email', 'You get your link and exactly what to do with it. Your keys never stay with us.'],
+      ];
+  body.append(el('div', { class: 'how' }, [
+    el('strong', { text: 'What happens next' }),
+    el('ol', {}, how.map(([k, v]) => el('li', {}, [
+      el('strong', { text: `${k} — ` }), document.createTextNode(v),
+    ]))),
+  ]));
+
   const formEl = el('form', { id: 'order-form', novalidate: true });
   const grouped = new Map();
   for (const input of form) {
@@ -267,7 +292,7 @@ function render(service, form) {
   }
   const NOTES = {
     'You': 'So we know who to build for and where to send the link.',
-    'Your Oracle Cloud', 'Your GCP project': 'We never hold an account of our own. These are yours, and the service account only ever builds the one machine you asked for.',
+    'Your GCP project': 'We never hold an account of our own. These are yours, and the service account only ever builds the one machine you asked for.',
     'Your Oracle Cloud': 'We never hold an account of our own. These are yours, and the API key only ever builds the one machine you asked for.',
     'Getting in': 'The SSH public key is the only way onto the machine. We never see the private half.',
     'Reaching it': 'A Cloudflare tunnel in your own account. No port is opened on the machine, and n8n never sees your IP.',
@@ -369,7 +394,11 @@ function render(service, form) {
 
   // The summary rail is a sibling of the form, not a child, so the button is
   // bound to it with the form attribute rather than by moving the layout around.
-  const submit = el('button', { class: 'submit', type: 'submit', form: 'order-form', text: 'Place order' });
+  // The price the button promises is the price the rail shows, and both follow
+  // the server's re-quote — a button that says "Place order" alone makes the
+  // customer hunt for the number one screen away from where they click.
+  let shownPrice = price.oneTime;
+  const submit = el('button', { class: 'submit', type: 'submit', form: 'order-form', text: `Place order — ${priceText(shownPrice)}` });
   const summary = el('div', { class: 'card' }, [
     el('h2', { text: 'Order' }),
     el('div', { class: 'row' }, [el('span', { class: 'k', text: 'Service' }), el('span', { class: 'v', text: service.title })]),
@@ -421,6 +450,8 @@ function render(service, form) {
     priceNodes.strip.firstChild.textContent = text;
     priceNodes.setup.textContent = text;
     priceNodes.due.textContent = text;
+    shownPrice = paise;
+    submit.textContent = `Place order — ${text}`;
   };
   const setQuote = (cart) => {
     if (cart && typeof cart.oneTime === 'number') setPrice(cart.oneTime);
@@ -541,7 +572,7 @@ function render(service, form) {
         banner.hidden = false;
         banner.scrollIntoView({ block: 'center', behavior: 'smooth' });
         submit.disabled = false;
-        submit.textContent = 'Place order';
+        submit.textContent = `Place order — ${priceText(shownPrice)}`;
         return;
       }
       success(body);
@@ -550,7 +581,7 @@ function render(service, form) {
       banner.textContent = 'Could not reach us. Check your connection and try again.';
       banner.hidden = false;
       submit.disabled = false;
-      submit.textContent = 'Place order';
+      submit.textContent = `Place order — ${priceText(shownPrice)}`;
     }
   });
 
@@ -564,12 +595,28 @@ function render(service, form) {
 function success({ orderId, quote }) {
   const app = $('#app');
   app.textContent = '';
+  // The screen after "Place order" is where the anxiety actually is: what
+  // happens now, and when do I hear back. The same three beats the form
+  // promised, in the order they will happen — and the free path has no payment
+  // to match, so it says that instead of describing a step that will never come.
+  const paid = Boolean(quote.oneTime);
+  const steps = paid
+    ? [
+        ['Payment matched', 'We check your reference against our bank records — nothing is built until it matches.'],
+        ['We build', 'A human approves, then your service goes up in the cloud account you own.'],
+        ['Your email', 'You get your link and exactly what to do with it.'],
+      ]
+    : [
+        ['Order in', 'Free — there is nothing to pay.'],
+        ['A human checks it', 'A quick review before anything goes out.'],
+        ['Your email', 'Your setup guide arrives by email the moment it is released.'],
+      ];
   app.append(el('div', { class: 'done' }, [
     el('div', { class: 'tick', text: '✓' }),
     el('h2', { text: 'Order received' }),
-    el('p', { text: quote.oneTime
-      ? 'We are matching your payment reference now. Nothing is provisioned until it checks out, and you will get an email the moment it is live.'
-      : 'Your order is in — free, so there is nothing to pay. A human checks it, and your guide arrives by email the moment it is released.' }),
+    el('ol', { class: 'next' }, steps.map(([k, v]) => el('li', {}, [
+      el('strong', { text: `${k}. ` }), document.createTextNode(v),
+    ]))),
     el('div', { class: 'orderid', text: orderId }),
     el('p', { class: 'hint', text: `Total ${quote.oneTime ? money(quote.oneTime) : 'Free'}${quote.recurring ? ` + ${money(quote.recurring)}/${quote.recurringCadence || 'month'}` : ''}. Keep this id — you can check the order with it.` }),
   ]));
@@ -636,7 +683,10 @@ fetch('/api/catalog')
       });
       app.append(
         el('p', { class: 'eyebrow', text: g.meta.title }),
-        el('h1', { text: `Where should your ${g.meta.title.toLowerCase()} live?`, style: 'font-size:clamp(24px,3.4vw,34px)' }),
+        // h2, not h1: the page's one h1 is the umbrella question above the
+        // picker, and a second h1 here would put two top-level headings —
+        // from different products — on the same screen.
+        el('h2', { text: `Where should your ${g.meta.title.toLowerCase()} live?`, style: 'font-size:clamp(24px,3.4vw,34px)' }),
         el('p', { class: 'lede', text: g.meta.blurb || '' }),
         group,
       );
@@ -666,7 +716,8 @@ fetch('/api/catalog')
       showVariants(g, { label: '← All products', fn: () => location.reload() });
     });
     app.append(
-      el('p', { class: 'eyebrow', text: 'What do you want to run?' }),
+      // No eyebrow here: the static header above already asks this exact
+      // question — asking it twice on one screen reads as a glitch.
       group,
     );
     $('#loading').hidden = true;
