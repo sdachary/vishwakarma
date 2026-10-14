@@ -596,12 +596,12 @@ describe('provider boundary', () => {
     }
   });
 
-  it('sells a bare VM below the n8n setup fee, per the provisional ₹6,999 decision', () => {
+  it('sells a bare VM at the ₹4,999 door-opener price (owner, 2026-10-14)', () => {
     for (const id of ['vm-gcp', 'vm-oci']) {
       const m = MANIFESTS.find((x) => x.id === id);
       const cart = quote([m], { now: NOW, values: { machine: 'e2-micro' } });
-      assert.strictEqual(cart.oneTime, 699900, `${id} setup is ₹6,999`);
-      assert.strictEqual(cart.recurring, 0, `${id} has no recurring fee`);
+      assert.strictEqual(cart.oneTime, 499900, `${id} setup is ₹4,999`);
+      assert.strictEqual(cart.recurring, 0, `${id} Care is opt-in, never auto-billed`);
       assert.ok(cart.oneTime < n8n.pricing.one_time, `${id} must undercut the n8n fee`);
       assert.strictEqual(cart.autoApprovable, false, 'a paid setup needs a human to approve it');
     }
@@ -667,15 +667,45 @@ describe('docker host', () => {
     assert.strictEqual(dockers[0].provision.bootstrap, dockers[1].provision.bootstrap);
   });
 
-  it('sits between the bare VM and the n8n setup fee, with no recurring line', () => {
+  it('steps above the ₹4,999 door-opener and below n8n, with Care opt-in', () => {
+    const bare = MANIFESTS.find((m) => m.id === 'vm-gcp').pricing.one_time;
     for (const m of dockers) {
       const cart = quote([m], { now: NOW, values: { machine: 'e2-micro' } });
-      assert.strictEqual(cart.oneTime, 899900, `${m.id} setup is ₹8,999`);
-      assert.strictEqual(cart.recurring, 0, `${m.id} has no recurring fee`);
-      assert.ok(cart.oneTime > 699900, 'costs more than the bare VM it builds on');
+      assert.strictEqual(cart.oneTime, 699900, `${m.id} setup is ₹6,999`);
+      assert.strictEqual(cart.recurring, 0, 'Care is opt-in, never auto-billed');
+      assert.ok(cart.oneTime > bare, 'ladder: Docker Host sits above the ₹4,999 bare VM');
       assert.ok(cart.oneTime < n8n.pricing.one_time, 'undercuts the n8n setup fee');
       assert.strictEqual(cart.autoApprovable, false, 'a paid setup needs a human to approve it');
     }
+  });
+});
+
+describe('Care tier', () => {
+  // Owner decision 2026-10-14: every VM service carries an optional Care line at
+  // ₹499/mo — the catalogue previously sold zero recurring on anything but n8n,
+  // while the market charges ₹450–980/mo for panel-level management alone.
+  it('offers Care at ₹499/mo on every VM service, opt-in and never auto-billed', () => {
+    for (const id of ['vm-gcp', 'vm-oci', 'docker-gcp', 'docker-oci']) {
+      const m = MANIFESTS.find((x) => x.id === id);
+      assert.ok(m, `${id} is published`);
+      assert.strictEqual(m.pricing.recurring, 49900, `${id} Care is ₹499/mo`);
+      assert.strictEqual(m.pricing.recurring_cadence, 'monthly');
+      assert.strictEqual(m.pricing.recurring_optional, true, `${id} Care must be opt-in`);
+
+      const base = quote([m], { now: NOW, values: { machine: 'e2-micro' } });
+      assert.strictEqual(base.recurring, 0, `${id}: the default cart never bills Care`);
+      const opted = quote([m], { now: NOW, values: { machine: 'e2-micro' }, recurring: { [id]: true } });
+      assert.strictEqual(opted.recurring, 49900, `${id}: the opted-in cart bills Care`);
+      assert.strictEqual(opted.oneTime, base.oneTime, 'Care never moves the setup fee');
+    }
+  });
+
+  it('leaves n8n Care alone until its scope is decided', () => {
+    // Priced 300000 today; market comparison says reprice or justify — the owner
+    // chose to scope Care first. This pin exists so the decision is visible, not
+    // to lock the number.
+    assert.strictEqual(n8n.pricing.recurring, 300000, 'n8n Care is unchanged pending scope');
+    assert.strictEqual(n8n.pricing.recurring_optional, true);
   });
 });
 

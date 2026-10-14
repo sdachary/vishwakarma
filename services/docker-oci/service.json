@@ -11,7 +11,10 @@
   "variant_label": "Oracle Cloud",
   "pricing": {
     "currency": "INR",
-    "one_time": 899900
+    "one_time": 699900,
+    "recurring": 49900,
+    "recurring_cadence": "monthly",
+    "recurring_optional": true
   },
   "inputs": [
     {

@@ -16,7 +16,10 @@ export const MANIFESTS = [
     "variant_label": "Google Cloud",
     "pricing": {
       "currency": "INR",
-      "one_time": 899900
+      "one_time": 699900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
     },
     "inputs": [
       {
@@ -54,7 +57,7 @@ export const MANIFESTS = [
         ],
         "default": "e2-micro",
         "option_prices": {
-          "e2-micro": 899900
+          "e2-micro": 699900
         },
         "option_notes": {
           "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1."
@@ -164,7 +167,10 @@ export const MANIFESTS = [
     "variant_label": "Oracle Cloud",
     "pricing": {
       "currency": "INR",
-      "one_time": 899900
+      "one_time": 699900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
     },
     "inputs": [
       {
@@ -925,7 +931,10 @@ export const MANIFESTS = [
     "variant_label": "Google Cloud",
     "pricing": {
       "currency": "INR",
-      "one_time": 699900
+      "one_time": 499900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
     },
     "inputs": [
       {
@@ -963,7 +972,7 @@ export const MANIFESTS = [
         ],
         "default": "e2-micro",
         "option_prices": {
-          "e2-micro": 699900
+          "e2-micro": 499900
         },
         "option_notes": {
           "e2-micro": "1GB memory — on Google's free tier, so no cost to you at all in us-east1, us-west1 or us-central1."
@@ -1073,7 +1082,10 @@ export const MANIFESTS = [
     "variant_label": "Oracle Cloud",
     "pricing": {
       "currency": "INR",
-      "one_time": 699900
+      "one_time": 499900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
     },
     "inputs": [
       {
