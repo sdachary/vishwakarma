@@ -6,7 +6,7 @@
   "product": {
     "id": "docker-host",
     "title": "Docker Host",
-    "blurb": "A machine that runs your containers — Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
+    "blurb": "A machine that runs your containers: Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
   },
   "variant_label": "Oracle Cloud",
   "pricing": {

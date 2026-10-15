@@ -6,7 +6,7 @@
   "product": {
     "id": "uptime-monitor",
     "title": "Uptime Monitor",
-    "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down — the dashboard runs on a machine you own. Pick a cloud below."
+    "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down. The dashboard runs on a machine you own. Pick a cloud below."
   },
   "variant_label": "Oracle Cloud",
   "pricing": {

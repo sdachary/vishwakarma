@@ -6,7 +6,7 @@
   "product": {
     "id": "vaultwarden",
     "title": "Vaultwarden",
-    "blurb": "Your own password vault — the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
+    "blurb": "Your own password vault: the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
   },
   "variant_label": "Google Cloud",
   "pricing": {

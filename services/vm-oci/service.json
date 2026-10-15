@@ -6,7 +6,7 @@
   "product": {
     "id": "bare-vm",
     "title": "Bare VM",
-    "blurb": "A machine you own and only you can reach — no app, no n8n, no tunnel. Pick a cloud below."
+    "blurb": "A machine you own and only you can reach. No app, no n8n, no tunnel. Pick a cloud below."
   },
   "variant_label": "Oracle Cloud",
   "pricing": {

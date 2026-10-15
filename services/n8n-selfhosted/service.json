@@ -6,7 +6,7 @@
   "product": {
     "id": "n8n",
     "title": "Self-hosted n8n",
-    "blurb": "Your workflows on a machine you own — set up, handed over, credentials wiped. Pick a cloud below."
+    "blurb": "Your workflows on a machine you own: set up, handed over, credentials wiped. Pick a cloud below."
   },
   "variant_label": "Google Cloud",
   "pricing": {

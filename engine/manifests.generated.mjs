@@ -83,7 +83,7 @@ export const MANIFESTS = [
     "product": {
       "id": "docker-host",
       "title": "Docker Host",
-      "blurb": "A machine that runs your containers — Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
+      "blurb": "A machine that runs your containers: Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
     },
     "variant_label": "Google Cloud",
     "pricing": {
@@ -239,7 +239,7 @@ export const MANIFESTS = [
     "product": {
       "id": "docker-host",
       "title": "Docker Host",
-      "blurb": "A machine that runs your containers — Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
+      "blurb": "A machine that runs your containers: Docker Engine and Compose installed and verified, reached with SSH rather than an open Docker port. Pick a cloud below."
     },
     "variant_label": "Oracle Cloud",
     "pricing": {
@@ -441,7 +441,7 @@ export const MANIFESTS = [
     "product": {
       "id": "n8n",
       "title": "Self-hosted n8n",
-      "blurb": "Your workflows on a machine you own — set up, handed over, credentials wiped. Pick a cloud below."
+      "blurb": "Your workflows on a machine you own: set up, handed over, credentials wiped. Pick a cloud below."
     },
     "variant_label": "Oracle Cloud",
     "pricing": {
@@ -748,7 +748,7 @@ export const MANIFESTS = [
     "product": {
       "id": "n8n",
       "title": "Self-hosted n8n",
-      "blurb": "Your workflows on a machine you own — set up, handed over, credentials wiped. Pick a cloud below."
+      "blurb": "Your workflows on a machine you own: set up, handed over, credentials wiped. Pick a cloud below."
     },
     "variant_label": "Google Cloud",
     "pricing": {
@@ -1072,7 +1072,7 @@ export const MANIFESTS = [
     "product": {
       "id": "uptime-monitor",
       "title": "Uptime Monitor",
-      "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down — the dashboard runs on a machine you own. Pick a cloud below."
+      "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down. The dashboard runs on a machine you own. Pick a cloud below."
     },
     "variant_label": "Google Cloud",
     "pricing": {
@@ -1262,7 +1262,7 @@ export const MANIFESTS = [
     "product": {
       "id": "uptime-monitor",
       "title": "Uptime Monitor",
-      "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down — the dashboard runs on a machine you own. Pick a cloud below."
+      "blurb": "Watch your sites and APIs every minute and get pinged the moment one goes down. The dashboard runs on a machine you own. Pick a cloud below."
     },
     "variant_label": "Oracle Cloud",
     "pricing": {
@@ -1515,7 +1515,7 @@ export const MANIFESTS = [
     "product": {
       "id": "vaultwarden",
       "title": "Vaultwarden",
-      "blurb": "Your own password vault — the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
+      "blurb": "Your own password vault: the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
     },
     "variant_label": "Google Cloud",
     "pricing": {
@@ -1710,7 +1710,7 @@ export const MANIFESTS = [
     "product": {
       "id": "vaultwarden",
       "title": "Vaultwarden",
-      "blurb": "Your own password vault — the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
+      "blurb": "Your own password vault: the self-hosted server every official Bitwarden app connects to, on a machine you own and can delete at any time. Pick a cloud below."
     },
     "variant_label": "Oracle Cloud",
     "pricing": {
@@ -1950,7 +1950,7 @@ export const MANIFESTS = [
     "product": {
       "id": "bare-vm",
       "title": "Bare VM",
-      "blurb": "A machine you own and only you can reach — no app, no n8n, no tunnel. Pick a cloud below."
+      "blurb": "A machine you own and only you can reach. No app, no n8n, no tunnel. Pick a cloud below."
     },
     "variant_label": "Google Cloud",
     "pricing": {
@@ -2105,7 +2105,7 @@ export const MANIFESTS = [
     "product": {
       "id": "bare-vm",
       "title": "Bare VM",
-      "blurb": "A machine you own and only you can reach — no app, no n8n, no tunnel. Pick a cloud below."
+      "blurb": "A machine you own and only you can reach. No app, no n8n, no tunnel. Pick a cloud below."
     },
     "variant_label": "Oracle Cloud",
     "pricing": {
