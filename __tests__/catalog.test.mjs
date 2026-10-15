@@ -812,9 +812,10 @@ describe('handover steps (customer-friendly handover)', () => {
 });
 
 describe('guide services', () => {
-  // Owner decision 2026-10-14: the retired portal's tier-2/tier-3 wishlist comes
-  // back as eight ₹0 guide services — no VM, no provision block, delivery is a
-  // section of pages/serverless-guides.html handed over at fulfil.
+  // Owner decision 2026-10-14, repriced 2026-10-15: the retired portal's
+  // tier-2/tier-3 wishlist comes back as eight guide services at the ₹499
+  // setup fee — no VM, no provision block, delivery is a section of
+  // pages/serverless-guides.html handed over at fulfil.
   const guideManifest = (over = {}) => ({
     contract: 1,
     id: 'adblock',
@@ -853,13 +854,14 @@ describe('guide services', () => {
       'a document has nothing to become live');
   });
 
-  it('points every published guide at a section that exists, for ₹0', () => {
+  it('points every published guide at a section that exists, at the setup fee', () => {
     const page = readFileSync(join(ROOT, 'pages/serverless-guides.html'), 'utf8');
     const ids = new Set([...page.matchAll(/id="([^"]+)"/g)].map((x) => x[1]));
     const guides = MANIFESTS.filter((m) => (m.requires.providers || []).includes('guide'));
     assert.strictEqual(guides.length, 8, 'the whole wishlist tier ships as guides');
     for (const m of guides) {
-      assert.strictEqual(m.pricing.one_time, 0, `${m.id}: guides are free (owner, 2026-10-14)`);
+      assert.strictEqual(m.pricing.one_time, 49900,
+        `${m.id}: guides cost the ₹499 setup fee (owner, 2026-10-15)`);
       assert.ok(!m.provision, `${m.id}: nothing to build`);
       assert.ok(ids.has(m.guide_anchor), `${m.id}: serverless-guides.html has no section #${m.guide_anchor}`);
     }
@@ -869,17 +871,23 @@ describe('guide services', () => {
     const values = { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true };
     const guide = MANIFESTS.find((x) => x.id === 'adblock');
     const vm = MANIFESTS.find((x) => x.id === 'vm-gcp');
+    // The rule is per-cart, not per-delivery-mode: no real service is free any
+    // more (owner, 2026-10-15), so the free path pins with a ₹0 cart.
+    const freeCart = { ...guide, pricing: { ...guide.pricing, one_time: 0 } };
 
-    const free = validateInputs([guide], values);
+    const free = validateInputs([freeCart], values);
     assert.strictEqual(free.ok, true, `a free cart must not ask for a UTR: ${free.errors.join('; ')}`);
-    const paid = validateInputs([vm], values);
-    assert.ok(paid.errors.some((e) => /paymentRef/.test(e)), 'a cart that costs money still demands one');
+    const paid = validateInputs([guide], values);
+    assert.ok(paid.errors.some((e) => /paymentRef/.test(e)), 'the setup fee makes it a cart that costs money');
+    const paidVm = validateInputs([vm], values);
+    assert.ok(paidVm.errors.some((e) => /paymentRef/.test(e)), 'a cart that costs money still demands one');
 
     // The rendered form and the server check read the same rule.
-    assert.strictEqual(orderForm([guide]).find((i) => i.key === 'paymentRef').required, false);
+    assert.strictEqual(orderForm([freeCart]).find((i) => i.key === 'paymentRef').required, false);
+    assert.strictEqual(orderForm([guide]).find((i) => i.key === 'paymentRef').required, true);
     assert.strictEqual(orderForm([vm]).find((i) => i.key === 'paymentRef').required, true);
 
-    // Free is not auto-release: with no offer evidence, a human still approves.
+    // No offer evidence exists for guides, so nothing is auto-released.
     assert.strictEqual(quote([guide], { now: NOW }).autoApprovable, false);
   });
 });

@@ -188,15 +188,15 @@ describe('POST /api/order/fulfil', () => {
     assert.ok(!net.some((c) => c.href.includes('magic')), 'no magic link is minted anywhere')
   })
 
-  it('hands over a guide-only order with a link, no build and no payment reference', async () => {
+  it('hands over a guide-only order with a link, no build, after its fee is matched', async () => {
     const env = ENV()
     const placed = await (await post('/api/order', {
       ids: ['adblock'],
-      // No paymentRef on purpose: a ₹0 cart has no payment to match, so the
-      // rule that demands one only fires when the cart costs money.
-      values: { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true },
+      // The guide carries the ₹499 setup fee (owner, 2026-10-15), so the rule
+      // that demands a reference only when the cart costs money now fires.
+      values: { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true, paymentRef: 'UTR1234567890' },
     }, env)).json()
-    assert.ok(placed.orderId, 'a free order is accepted without a UTR')
+    assert.ok(placed.orderId, 'a paid guide order is accepted with a UTR')
 
     await post('/api/order/approve', { orderId: placed.orderId }, env)
     const res = await post('/api/order/fulfil', { orderId: placed.orderId }, env)
@@ -205,7 +205,7 @@ describe('POST /api/order/fulfil', () => {
     assert.strictEqual(body.status, 'handed_over', 'a guide handover is a handover')
 
     const record = JSON.parse(env.RESOURCES.entries()['order:' + placed.orderId])
-    assert.ok(!record.paymentRef, 'no reference was ever asked for')
+    assert.strictEqual(record.paymentRef, 'UTR1234567890', 'the fee was matched, the reference is kept')
     assert.strictEqual(record.secretsEnc, null, 'there were never any secrets to keep')
     assert.strictEqual(record.provisioned.length, 1, 'one record, keyed by service')
     assert.strictEqual(record.provisioned[0].provider, 'guide')
@@ -213,8 +213,9 @@ describe('POST /api/order/fulfil', () => {
     assert.ok(!record.provisioned.some((r) => r.instance), 'nothing was built')
     assert.strictEqual(createsInstance().length, 0, 'Google is never called')
 
-    const receipt = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Order received (free)'))
-    assert.ok(receipt, 'the receipt says free, not "checking your payment"')
+    const receipt = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Order received'))
+    assert.ok(receipt, 'the receipt goes out')
+    assert.ok(!String(receipt.body).includes('Order received (free)'), 'the fee was paid — it does not read "free"')
     const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your guides are ready'))
     assert.ok(handoverMail, 'the guide handover email goes out')
     assert.ok(String(handoverMail.body).includes('/serverless-guides#nextdns'), 'it links the guide')

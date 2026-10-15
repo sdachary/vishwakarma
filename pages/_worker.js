@@ -1084,8 +1084,9 @@ export default {
           variantLabel: m.variant_label || null,
           // Delivery mode: a guide service hands over a section of
           // /serverless-guides.html instead of building anything. The order page
-          // branches its payment and consent copy on this — a free guide must not
-          // be told its payment will be matched against a bank statement.
+          // branches its consent and delivery copy on this; the payment copy
+          // follows the price instead — a guide now carries the setup fee, and
+          // only a ₹0 cart may claim its payment will never be matched.
           guide: m.guide_anchor || null,
           // Regions where the provider charges us nothing. The page turns this into the
           // "this choice is free / this one is billed to you" split.

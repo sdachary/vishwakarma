@@ -10,7 +10,7 @@ export const MANIFESTS = [
     "blurb": "Point your router at NextDNS and every device on your network stops seeing ads and trackers — free tier, no app on each device.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -28,7 +28,7 @@ export const MANIFESTS = [
     "blurb": "One vault for every password, synced across phone and browser on Bitwarden's free tier.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -46,7 +46,7 @@ export const MANIFESTS = [
     "blurb": "Anthropic's CLI agent on your own machine: install, sign in with your account, and let it read, edit and run code in your repos.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -64,7 +64,7 @@ export const MANIFESTS = [
     "blurb": "Swap your router's DNS to Cloudflare's blocking resolvers. No account, no query limits, every device on the network covered at once.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -1017,7 +1017,7 @@ export const MANIFESTS = [
     "blurb": "A free, open coding agent in the terminal: install once, pick a model, and work in any repo on your own machine.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -1035,7 +1035,7 @@ export const MANIFESTS = [
     "blurb": "A free VPN between your own phone and laptop: sign in on both and every device is reachable as if it were next to you.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -1053,7 +1053,7 @@ export const MANIFESTS = [
     "blurb": "Sync folders directly between your own devices — no cloud in the middle, no storage bill, private end to end.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {
@@ -1496,7 +1496,7 @@ export const MANIFESTS = [
     "blurb": "Watch a site or API every minute and get emailed the moment it goes down. Free for up to 50 monitors.",
     "pricing": {
       "currency": "INR",
-      "one_time": 0
+      "one_time": 49900
     },
     "inputs": [],
     "requires": {

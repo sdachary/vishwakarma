@@ -543,10 +543,11 @@ function mergeInputs(manifests) {
 }
 
 /**
- * A payment reference can only match a payment (owner: the guide services are
- * ₹0, 2026-10-14). A free cart demanding a UTR would be proof of money that
- * never moved — so paymentRef is required exactly when the cart costs
- * something, and the rendered form and validateInputs both read this rule.
+ * A payment reference can only match a payment. A free cart demanding a UTR
+ * would be proof of money that never moved — so paymentRef is required exactly
+ * when the cart costs something (every service today does: the guides carry
+ * the ₹499 setup fee since 2026-10-15), and the rendered form and
+ * validateInputs both read this rule.
  */
 function paymentRefRequired(inputs, oneTime) {
   if (oneTime > 0) return inputs;
@@ -666,9 +667,9 @@ export function validateInputs(manifests, values = {}) {
   const str = (k) => (typeof values[k] === 'string' ? values[k].trim() : '');
 
   // Required-ness is per-cart, not per-field: paymentRef stops being required
-  // when the cart costs nothing (the ₹0 guide services), on the same rule
-  // orderForm renders from — so the form the customer saw and the check the
-  // server runs can never disagree. Everything else keeps its manifest flag.
+  // when the cart costs nothing, on the same rule orderForm renders from — so
+  // the form the customer saw and the check the server runs can never disagree.
+  // Everything else keeps its manifest flag.
   const needs = new Map(
     paymentRefRequired(inputs, quote(manifests, { values }).oneTime).map((i) => [i.key, i.required]),
   );

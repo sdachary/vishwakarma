@@ -40,7 +40,7 @@
     <p class="eyebrow">Order</p>
     <h1>What do you want to run?</h1>
     <p class="lede">
-      Free guides arrive as documents; built services run on a machine you own,
+      Guides arrive as documents; built services run on a machine you own,
       in an account you own. You keep the data, the backups and the keys — we
       build what you order, hand it over, and delete every credential from our
       records.
@@ -257,20 +257,32 @@ function render(service, form) {
       ]),
     );
   }
+  // The payment note follows the money, not the delivery mode: a guide can now
+  // cost money (the setup fee, owner 2026-10-15), so only a ₹0 cart claims
+  // there is nothing to enter.
   strip.append(el('span', { class: 'note', text: service.guide
-    ? 'Free — there is no payment and no reference to enter. A human still checks the order before the guide goes out.'
+    ? (price.oneTime
+        ? 'No gateway. Pay by UPI or bank transfer, then put the reference in the form — a human checks the order before the guide goes out.'
+        : 'Free — there is no payment and no reference to enter. A human still checks the order before the guide goes out.')
     : 'No gateway. Pay by UPI or bank transfer, then put the reference in the form.' }));
   body.append(strip);
 
   // The three beats of this order, before the form asks for anything: the
   // question at the top of a long form is "how do I get what I came for", and
-  // the free path has no payment step to describe.
+  // each path describes the payment step it actually has — a guide at the
+  // setup fee pays first, exactly like a build.
   const how = service.guide
-    ? [
-        ['You order', 'Free — there is nothing to pay.'],
-        ['A human checks it', 'We read every order ourselves, free as it is.'],
-        ['Your email', 'The setup guide arrives by email the moment it is released.'],
-      ]
+    ? (price.oneTime
+        ? [
+            ['You order and pay', 'A one-time setup fee — nothing is billed again after this.'],
+            ['A human checks it', 'We read every order ourselves before the guide goes out.'],
+            ['Your email', 'The setup guide arrives by email the moment it is released.'],
+          ]
+        : [
+            ['You order', 'Free — there is nothing to pay.'],
+            ['A human checks it', 'We read every order ourselves, free as it is.'],
+            ['Your email', 'The setup guide arrives by email the moment it is released.'],
+          ])
     : [
         ['You order and pay', 'Nothing is built until your payment reference matches our bank records.'],
         ['We build it', 'A human approves, then your service goes up in the cloud account you own.'],
@@ -320,10 +332,10 @@ function render(service, form) {
     if (NOTES[g]) fs.append(el('p', { class: 'legend-note', text: NOTES[g] }));
     const box = el('div', { class: 'fields' });
     for (const input of grouped.get(g)) {
-      // The server marks paymentRef not-required exactly when the cart is free
-      // (the ₹0 guide services): a UTR box on a free order is a question with no
-      // answer, so it does not render at all. Validation tolerates the missing
-      // control — setFieldState treats an unrendered field as satisfied.
+      // The server marks paymentRef not-required exactly when the cart is free:
+      // a UTR box on a free order is a question with no answer, so it does not
+      // render at all. Validation tolerates the missing control — setFieldState
+      // treats an unrendered field as satisfied.
       if (input.key === 'paymentRef' && !input.required) continue;
       if (input.type === 'consent') {
           // Wrapped in .field so the shared validation loop finds its error slot:
@@ -337,10 +349,11 @@ function render(service, form) {
             ? { name: 'Oracle', pricing: 'https://www.oracle.com/in/cloud/pricing/', label: 'Oracle Cloud pricing' }
             : { name: 'Google', pricing: 'https://cloud.google.com/compute/all-pricing', label: 'Google Cloud pricing' };
           // Consent is proof of what was actually disclosed. A guide order names
-          // a delivery of documents — never a payment to match, never a cloud
-          // charge it will never see — so it carries its own words.
+          // a delivery of documents — never a cloud charge it will never see —
+          // so it carries its own words; a guide that costs money additionally
+          // names the fee, because that is what the tick is agreeing to.
           let words;
-          if (service.guide) {
+          if (service.guide && !price.oneTime) {
             words = input.key === 'terms'
               ? [
                   document.createTextNode('I agree to the '),
@@ -351,6 +364,18 @@ function render(service, form) {
                   document.createTextNode('I agree to the '),
                   el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
                   document.createTextNode(' and to Vaya Labs storing what I typed here to send me this guide. Nothing else is built, held or billed.'),
+                ];
+          } else if (service.guide) {
+            words = input.key === 'terms'
+              ? [
+                  document.createTextNode('I agree to the '),
+                  el('a', { href: '/terms.html', target: '_blank', rel: 'noopener' }, 'terms'),
+                  document.createTextNode(`: the amount shown is a one-time setup fee — delivery is the setup guide linked in the handover email, Vaya Labs may still review it before sending, and nothing else will be charged.`),
+                ]
+              : [
+                  document.createTextNode('I agree to the '),
+                  el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, 'privacy notice'),
+                  document.createTextNode(' and to Vaya Labs storing what I typed here to send me this guide. Nothing else is built or held.'),
                 ];
           } else if (input.key === 'terms') {
             words = [
@@ -424,7 +449,9 @@ function render(service, form) {
     el('div', { class: 'hold' }, service.guide
       ? [
           el('strong', { text: 'Nothing is sent yet. ' }),
-          document.createTextNode('A human checks the order — free as it is, we still read every one — then the guide reaches you by email.'),
+          document.createTextNode(price.oneTime
+            ? 'We check the payment reference against our statement, then a human reads the order — the guide reaches you by email.'
+            : 'A human checks the order — free as it is, we still read every one — then the guide reaches you by email.'),
         ]
       : [
           el('strong', { text: 'Nothing is built yet. ' }),

@@ -192,13 +192,13 @@ describe('GET /api/catalog', () => {
     assert.ok(form.orderForm.some((i) => i.key === 'consent' && i.required))
   })
 
-  it('publishes a guide service as free, with its anchor and no demanded UTR', async () => {
+  it('publishes a guide service at the setup fee, with its anchor and a demanded UTR', async () => {
     const s = await catalog('adblock')
     assert.ok(s, 'adblock is published')
-    assert.strictEqual(s.pricing.oneTime, 0, 'guides are free (owner, 2026-10-14)')
+    assert.strictEqual(s.pricing.oneTime, 49900, 'guides cost the ₹499 setup fee (owner, 2026-10-15)')
     assert.strictEqual(s.guide, 'nextdns', 'the catalogue carries the delivery anchor')
     const pay = s.orderForm.find((i) => i.key === 'paymentRef')
-    assert.strictEqual(pay?.required, false, 'nothing to match on a free order — and it stays off the form')
+    assert.strictEqual(pay?.required, true, 'the fee makes it a cart that costs money — the reference is on the form')
     assert.ok(s.orderForm.some((i) => i.key === 'consent' && i.required), 'consent is never waived')
   })
 
@@ -376,23 +376,23 @@ describe('POST /api/order', () => {
     assert.ok(!record, 'nothing is stored without a reference')
   })
 
-  it('places a free guide order with no payment reference, still held for a human', async () => {
+  it('places a guide order at the setup fee — payment first, still held for a human', async () => {
     // The counterpart to the rule above: paymentRef is demanded only when the
-    // cart costs money (owner: the eight guide services are ₹0, 2026-10-14).
-    // A free order is still never auto-released — no offer evidence exists for
-    // the guides, so approval stays a human step.
+    // cart costs money (owner: the eight guide services carry the ₹499 setup
+    // fee, 2026-10-15). No offer evidence exists for the guides, so approval
+    // stays a human step — the fee does not turn them into auto-releases.
     const env = ENV()
     const res = await post('/api/order', {
       ids: ['adblock'],
-      values: { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true },
+      values: { name: 'Asha Rao', email: 'asha@example.com', contactPref: 'auto', consent: true, terms: true, paymentRef: 'UTR1234567890' },
     }, env)
     const body = await res.json()
-    assert.strictEqual(res.status, 200, `free order must not demand a UTR: ${JSON.stringify(body)}`)
+    assert.strictEqual(res.status, 200, `a paid order with a reference must be accepted: ${JSON.stringify(body)}`)
     assert.ok(body.orderId, 'it is accepted')
-    assert.strictEqual(body.status, 'pending_approval', 'free is not auto-release')
-    assert.strictEqual(body.quote.oneTime, 0, 'and it costs nothing')
+    assert.strictEqual(body.status, 'pending_approval', 'the setup fee is not auto-release')
+    assert.strictEqual(body.quote.oneTime, 49900, 'it costs the ₹499 setup fee')
     const record = JSON.parse(env.RESOURCES.entries()['order:' + body.orderId])
-    assert.ok(!record.paymentRef, 'no reference was collected')
+    assert.strictEqual(record.paymentRef, 'UTR1234567890', 'the reference was collected')
   })
 })
 
