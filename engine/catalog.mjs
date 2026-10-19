@@ -342,12 +342,37 @@ function effectiveOneTime(m, now) {
  * An unrecognised value falls back to the base price, which is why validateInputs has
  * to run first and reject anything outside `options`.
  */
+function getSvc(key, m, values = {}) {
+  const v = values || {};
+  if (m?.id && v[m.id] && typeof v[m.id] === 'object' && v[m.id][key] != null) return v[m.id][key];
+  if (v[key] != null && typeof v[key] !== 'object') return v[key];
+  // also check if any namespaced service has it
+  for (const k of Object.keys(v)) {
+    if (k === key) continue;
+    if (m && k !== m.id) continue;
+    const ns = v[k];
+    if (ns && typeof ns === 'object' && ns[key] != null) return ns[key];
+  }
+  if (!m) {
+    for (const k of Object.keys(v)) {
+      const ns = v[k];
+      if (ns && typeof ns === 'object' && ns[key] != null) return ns[key];
+    }
+  }
+  return undefined;
+}
+
+function strSvc(key, m, values = {}) {
+  const vv = getSvc(key, m, values);
+  return typeof vv === 'string' ? vv.trim() : '';
+}
+
 function selectedOneTime(m, values, now) {
   const base = effectiveOneTime(m, now);
-  const pick = (m.inputs || []).find((i) => i.option_prices && values?.[i.key] != null);
+  const pick = (m.inputs || []).find((i) => i.option_prices && getSvc(i.key, m, values) != null);
   if (!pick) return base;
-  const chosen = values[pick.key];
-  const priced = pick.option_prices[chosen];
+  const chosen = getSvc(pick.key, m, values);
+  const priced = pick.option_prices?.[chosen];
   // A value outside the table means validateInputs has not run yet, or the customer
   // is asking for a price we never published. Charge list rather than guess.
   return typeof priced === 'number' ? priced : base;
@@ -677,11 +702,12 @@ export function validateInputs(manifests, values = {}) {
   for (const i of inputs) {
     const required = needs.get(i.key);
     if (i.type === 'consent') {
-      if (required && values[i.key] !== true) errors.push(`${i.key}: please accept ${i.label.toLowerCase()}`);
+      const c = getSvc(i.key, null, values);
+      if (required && c !== true) errors.push(`${i.key}: please accept ${i.label.toLowerCase()}`);
       continue;
     }
     if (i.type === 'checkbox') {
-      const checked = values[i.key];
+      const checked = getSvc(i.key, null, values);
       if (checked === undefined || checked === null) {
         if (required) errors.push(`${i.key}: ${i.hint || 'required'}`);
         continue;
@@ -689,7 +715,8 @@ export function validateInputs(manifests, values = {}) {
       if (typeof checked !== 'boolean') errors.push(`${i.key}: must be true or false`);
       continue;
     }
-    const v = str(i.key);
+    const decl = manifests.find((m) => (m.inputs || []).some((x) => x.key === i.key));
+    const v = decl ? strSvc(i.key, decl, values) : strSvc(i.key, null, values);
     if (!v) {
       if (required) errors.push(`${i.key}: ${i.hint || 'required'}`);
       continue;
@@ -707,7 +734,8 @@ export function validateInputs(manifests, values = {}) {
   for (const m of manifests) {
     const allowed = m.requires.allowed_regions;
     if (!allowed || !allowed.length) continue;
-    for (const [key, raw] of Object.entries(values)) {
+    for (const key of Object.keys(values || {})) {
+      const raw = getSvc(key, m, values);
       if (typeof raw !== 'string') continue;
       const match = raw.trim().match(ZONE);
       if (match && !allowed.includes(match[1])) {
@@ -722,7 +750,7 @@ export function validateInputs(manifests, values = {}) {
   for (const m of manifests) {
     const key = m.provision?.machine_type_key;
     if (!key) continue;
-    const pick = str(key);
+    const pick = strSvc(key, m, values);
     if (pick && pick !== m.provision.machine_type) {
       warnings.push(`${key}: "${pick}" is a paid machine type — Google bills it to your own card, separately from our fee`);
     }

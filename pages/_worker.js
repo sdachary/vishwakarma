@@ -798,10 +798,25 @@ import { PROVIDERS } from '../engine/providers/index.mjs';
 // Values the customer supplied for inputs the manifest marks `secret`. These are
 // credentials (an SSH key, a GitHub PAT) and are held apart from the order record
 // so the order document itself stays safe to read, log or return over the API.
+function getValAny(values, key) {
+  const v = values || {};
+  for (const [k, vv] of Object.entries(v)) {
+    if (vv && typeof vv === 'object' && !Array.isArray(vv) && vv[key] != null) return vv[key];
+  }
+  if (v[key] != null && typeof v[key] !== 'object') return v[key];
+  return undefined;
+}
 function stripSecrets(values) {
   const secretKeys = new Set(MANIFESTS.flatMap((m) => m.inputs.filter((i) => i.type === 'secret').map((i) => i.key)));
   const out = {};
-  for (const [k, v] of Object.entries(values || {})) if (!secretKeys.has(k)) out[k] = v;
+  for (const [k, v] of Object.entries(values || {})) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out[k] = stripSecrets(v);
+      continue;
+    }
+    if (secretKeys.has(k)) continue;
+    out[k] = v;
+  }
   return out;
 }
 
@@ -813,7 +828,10 @@ function stripSecrets(values) {
 async function encryptOrderSecrets(values, env) {
   const secretKeys = MANIFESTS.flatMap((m) => m.inputs.filter((i) => i.type === 'secret').map((i) => i.key));
   const secrets = {};
-  for (const k of secretKeys) if (values && values[k]) secrets[k] = values[k];
+  for (const k of secretKeys) {
+    const vv = getValAny(values, k);
+    if (vv) secrets[k] = vv;
+  }
   return Object.keys(secrets).length ? await encryptValue(JSON.stringify(secrets), env) : null;
 }
 
@@ -845,7 +863,7 @@ async function waitForHealth(manifest, values, budgetMs = HEALTH_BUDGET_MS) {
   const check = healthCheck(manifest);
   // healthCheck returns a {placeholder} template; substitute from the order values
   // so the URL is derived in exactly one place.
-  const url = check.url.replace(/\{([^}]+)\}/g, (_, key) => values[key] || '');
+  const url = check.url.replace(/\{([^}]+)\}/g, (_, key) => getValAny(values, key) || '');
   if (url.includes('{')) return { ok: false, url, pending: false, reason: 'no value for the readiness URL' };
 
   const budget = Math.min(budgetMs, HEALTH_BUDGET_MS);
@@ -1598,7 +1616,7 @@ ${free
         }
 
         try {
-          const sa = { client_email: values.saEmail, private_key: values.saKey };
+          const sa = { client_email: getValAny(values, 'saEmail'), private_key: getValAny(values, 'saKey') };
           // Every provision manifest gets built and health-checked — never just
           // the first. Records accumulate keyed by service, which is what lets a
           // later amendment remove one service and keep the rest.
@@ -1627,8 +1645,9 @@ ${free
             // inside the provider module.
             const prov = PROVIDERS[provision.provider];
             if (!prov) throw new Error(`provision.provider: ${provision.provider} is not implemented`);
-            if (provision.machine_type_key && values[provision.machine_type_key]) {
-              provision = { ...provision, machine_type: values[provision.machine_type_key] };
+            if (provision.machine_type_key) {
+              const mv = getValAny(values, provision.machine_type_key);
+              if (mv) provision = { ...provision, machine_type: mv };
             }
             let creds;
             try {
@@ -1667,7 +1686,7 @@ ${free
               project: spec.scope, zone: spec.area, region: spec.region || null,
               instance: spec.name, providerRef: ref, created,
               externalIp,
-              hostname: values[provision.ingress?.hostname_key] || externalIp || null,
+              hostname: getValAny(values, provision.ingress?.hostname_key) || externalIp || null,
               ingress: provision.ingress?.mode || 'firewall',
               ports: provision.ports,
               healthUrl: ready.url, live: ready.ok,

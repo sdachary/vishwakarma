@@ -546,10 +546,11 @@ function render(service, form) {
 
   const reQuote = async () => {
     try {
+      const vals = collectValues();
       const res = await fetch('/api/quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: [service.id], values: collectValues() }),
+        body: JSON.stringify({ ids: [service.id], values: vals }),
       });
       const cart = await res.json().catch(() => null);
       if (res.ok) setQuote(cart);

@@ -86,6 +86,26 @@
         <span id="status-out" role="status" style="font-size:14px;color:var(--ink2);"></span>
       </form>
     </section>
+    <section class="lp-section reveal" id="pricing" aria-label="Pricing table">
+      <h2>Full price table</h2>
+      <p class="sub">One-time setup fees. Provider charges to your own card only if you pick a paid option or a region outside the free list.</p>
+      <div class="lp-table" style="overflow:auto;border:1px solid var(--border);border-radius:10px;margin-top:16px">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:var(--surface1)"><th style="text-align:left;padding:12px;border-bottom:1px solid var(--border)">Service</th><th style="text-align:left;padding:12px;border-bottom:1px solid var(--border)">Cloud</th><th style="text-align:right;padding:12px;border-bottom:1px solid var(--border)">Setup fee</th><th style="text-align:left;padding:12px;border-bottom:1px solid var(--border)">Recurring</th></tr></thead>
+          <tbody id="price-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="lp-section reveal" id="trust" aria-label="What stays in your account">
+      <h2>What stays in your account</h2>
+      <p class="sub">Everything runs in the cloud account you own. We hand over keys at the end and delete what we held.</p>
+      <div class="lp-steps">
+        <div class="lp-step"><h3>Your keys</h3><p>SSH keys and encryption keys never leave your setup; the one-time secrets are wiped the moment the build succeeds.</p></div>
+        <div class="lp-step"><h3>Your data</h3><p>Backups stay in the private Git repo you own. The service runs on your instance in your project.</p></div>
+        <div class="lp-step"><h3>Your billing</h3><p>Any provider charges go to your own card. We never see or collect them — only our one-time setup fee.</p></div>
+      </div>
+    </section>
   </main>
 
   <footer class="lp-foot">
@@ -132,7 +152,7 @@ try {
     g.price = Math.min(g.price, s.pricing?.oneTime ?? Infinity);
   }
 
-  const row = (title, blurb, meta, priceText) => el('article', { class: 'svc' }, [
+  const row = (title, blurb, meta, priceText, href) => el('article', { class: 'svc' }, [
     el('div', { class: 'svc-main' }, [
       el('h3', { text: title }),
       el('p', { text: blurb }),
@@ -140,13 +160,13 @@ try {
     ]),
     el('div', { class: 'svc-buy' }, [
       el('div', { class: 'svc-price', text: priceText }),
-      el('a', { class: 'btn btn-ghost', href: '/order', text: 'Order' }),
+      el('a', { class: 'btn btn-ghost', href: href || '/order', text: 'Order' }),
     ]),
   ]);
 
   for (const { p, variants, price, currency } of products.values()) {
     const clouds = variants.map((v) => v.variantLabel).filter(Boolean).sort().join(' + ');
-    grid.append(row(p.title, p.blurb, [el('span', { class: 'svc-cloud', text: clouds })], `From ${fmt(price, currency)} once`));
+    grid.append(row(p.title, p.blurb, [el('span', { class: 'svc-cloud', text: clouds })], `From ${fmt(price, currency)} once`, `/order?service=${encodeURIComponent(p.id)}`));
   }
 
   if (guides.length) {
@@ -155,13 +175,27 @@ try {
       'Setup guides',
       'Step-by-step setups for the tools listed here, sent to you by email after a quick human check. You supply the cloud account; the guide covers the rest.',
       [el('div', { class: 'svc-guides' }, guides.map((s, i) =>
-        el('a', { href: '/order', text: names[i] })))],
+        el('a', { href: `/order?service=${encodeURIComponent(s.id)}`, text: names[i] })))],
       `${fmt(guides[0].pricing?.oneTime, guides[0].pricing?.currency)} each`,
+      '/order',
     ));
   }
 
   const min = Math.min(...services.map((s) => s.pricing?.oneTime ?? Infinity));
   if (Number.isFinite(min)) $('#proof-price').textContent = `From ${fmt(min, services[0]?.pricing?.currency)} once`;
+
+  const tableBody = $('#price-table');
+  if (tableBody && services.length) {
+    tableBody.textContent = '';
+    for (const s of services) {
+      const tr = el('tr');
+      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border)' }, s.title));
+      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border)' }, s.variantLabel || (s.guide ? 'Guide' : '')));
+      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border);text-align:right' }, s.pricing?.oneTime ? fmt(s.pricing.oneTime, s.pricing.currency) : 'Free'));
+      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border)' }, s.pricing?.recurring ? `${fmt(s.pricing.recurring, s.pricing.currency)}/${s.pricing.recurringCadence || 'month'}` : '—'));
+      tableBody.append(tr);
+    }
+  }
 } catch {
   $('#services-grid').textContent = '';
   $('#services-grid').append(el('div', { class: 'lp-card' }, [
