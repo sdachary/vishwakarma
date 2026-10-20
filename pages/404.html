@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fafafa">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<title>Page not found — Vishwakarma</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/styles.css">
+<script src="/shared/theme.js"></script>
+<style>
+ body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+ }
+ .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--sh2);
+  max-width: 420px;
+  width: 100%;
+  padding: 40px;
+  text-align: center;
+ }
+ .code { font-family: var(--mono); font-size: 13px; letter-spacing: .14em; color: var(--teal-ink); margin: 0 0 12px; }
+ h1 { font-size: 22px; font-weight: 600; margin: 0 0 10px; }
+ p { color: var(--ink2); font-size: 14px; margin: 0 0 24px; }
+ .links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+</style>
+</head>
+<body>
+<main class="card">
+  <p class="code">404</p>
+  <h1>That page isn&rsquo;t here</h1>
+  <p>The link may be old, or the page may have moved. Nothing is broken on your side.</p>
+  <div class="links">
+    <a class="btn btn-primary" href="/">Back to the site</a>
+    <a class="btn" href="/order">Start an order</a>
+    <a class="btn" href="/guide">Read the guide</a>
+  </div>
+</main>
+</body>
+</html>

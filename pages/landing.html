@@ -19,7 +19,7 @@
 <script src="/shared/theme.js"></script>
 </head>
 <body>
-<a href="#main" class="skip-link" style="position:absolute;top:-100px;left:0;z-index:9999;padding:8px 16px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:0 0 8px 0;" onfocus="this.style.top='0'" onblur="this.style.top='-100px'">Skip to content</a>
+<a href="#main" class="skip-link">Skip to content</a>
 <div class="lp-wrap">
 
   <header class="lp-nav">
@@ -81,7 +81,7 @@
       <h2>Already ordered?</h2>
       <p class="sub">Paste the order ID from your confirmation to see where it stands. Only the status and the agreed amount are shown, never your credentials.</p>
       <form class="lp-status" id="status-form">
-        <input type="text" id="status-id" name="orderId" placeholder="Order ID, e.g. ord_mul8ng00yjy8tx…" autocomplete="off" aria-label="Order ID">
+        <input type="text" id="status-id" name="orderId" class="lp-field" placeholder="Order ID, e.g. ord_mul8ng00yjy8tx…" autocomplete="off" aria-label="Order ID">
         <button class="btn btn-primary" type="submit">Check status</button>
         <span id="status-out" role="status" style="font-size:14px;color:var(--ink2);"></span>
       </form>
@@ -89,9 +89,10 @@
     <section class="lp-section reveal" id="pricing" aria-label="Pricing table">
       <h2>Full price table</h2>
       <p class="sub">One-time setup fees. Provider charges to your own card only if you pick a paid option or a region outside the free list.</p>
-      <div class="lp-table" style="overflow:auto;border:1px solid var(--border);border-radius:10px;margin-top:16px">
-        <table style="width:100%;border-collapse:collapse">
-          <thead><tr style="background:var(--surface1)"><th style="text-align:left;padding:12px;border-bottom:1px solid var(--border)">Service</th><th style="text-align:left;padding:12px;border-bottom:1px solid var(--border)">Cloud</th><th style="text-align:right;padding:12px;border-bottom:1px solid var(--border)">Setup fee</th><th style="text-align:left;padding:12px;border-bottom:1px solid var(--border)">Recurring</th></tr></thead>
+      <div class="lp-table">
+        <table>
+          <caption class="visually-hidden">One-time setup fee and recurring cost for every service</caption>
+          <thead><tr><th>Service</th><th>Cloud</th><th>Setup fee</th><th>Recurring</th></tr></thead>
           <tbody id="price-table"></tbody>
         </table>
       </div>
@@ -189,10 +190,10 @@ try {
     tableBody.textContent = '';
     for (const s of services) {
       const tr = el('tr');
-      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border)' }, s.title));
-      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border)' }, s.variantLabel || (s.guide ? 'Guide' : '')));
-      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border);text-align:right' }, s.pricing?.oneTime ? fmt(s.pricing.oneTime, s.pricing.currency) : 'Free'));
-      tr.append(el('td', { style: 'padding:12px;border-bottom:1px solid var(--border)' }, s.pricing?.recurring ? `${fmt(s.pricing.recurring, s.pricing.currency)}/${s.pricing.recurringCadence || 'month'}` : '—'));
+      tr.append(el('td', {}, s.title));
+      tr.append(el('td', {}, s.variantLabel || (s.guide ? 'Guide' : '')));
+      tr.append(el('td', { class: 'num' }, s.pricing?.oneTime ? fmt(s.pricing.oneTime, s.pricing.currency) : 'Free'));
+      tr.append(el('td', {}, s.pricing?.recurring ? `${fmt(s.pricing.recurring, s.pricing.currency)}/${s.pricing.recurringCadence || 'month'}` : '—'));
       tableBody.append(tr);
     }
   }
@@ -260,7 +261,7 @@ if ('IntersectionObserver' in window) {
 .svc-guides { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .svc-guides a { font-family: var(--mono); font-size: 12px; color: var(--teal-ink); }
 .svc-buy { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
-.svc-price { font-weight: 600; font-size: 15px; white-space: nowrap; }
+.svc-price { font-weight: 600; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lp-skel { height: 88px; border-radius: var(--radius); margin-bottom: 10px; }
 
 /* 68ch in the shared block is ~650px in DM Sans (wide digits), about 93

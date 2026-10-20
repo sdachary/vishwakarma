@@ -16,19 +16,14 @@
 .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:0}
 .ok{background:var(--green-lt);border:1px solid var(--green-b);color:var(--green);border-radius:8px;padding:10px 12px}
 .error{background:var(--red-lo);border:1px solid currentColor;color:var(--red);border-radius:8px;padding:10px 12px}
-
-@media (max-width: 480px) {
-  .container { padding: 24px 16px; }
-  .card, .box { padding: 24px 16px; border-radius: 12px; }
-  .logo h1 { font-size: 24px; }
-  .subtitle { font-size: 13px; }
-  .form-group { margin-bottom: 16px; }
-  input { padding: 10px; font-size: 16px; }
-  .btn { padding: 11px; font-size: 15px; }
-}
+/* Decommission block inside an order card: a rule separates it from the
+   order's own details, and its credential inputs stack under the copy. */
+.remove-block{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+.remove-block input{margin-top:8px}
 </style>
 </head>
 <body>
+<a href="#main" class="skip-link">Skip to content</a>
 <div class="portal-wrap">
   <header class="lp-nav">
     <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="32" height="32"><span translate="no">Vishwakarma</span></a>
@@ -51,16 +46,16 @@
         <p class="sub">Something to modify, add, or ask about on an order that is already yours. A human reads every request — this form asks, it never acts. To switch a machine off for good, say so here and it will be handled with you, not by a button.</p>
         <form class="lp-card" id="change-form">
           <label class="k" for="chg-order">Order</label>
-          <select id="chg-order" name="orderId" required style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)"></select>
-          <label class="k" for="chg-kind" style="margin-top:10px">What kind of change</label>
-          <select id="chg-kind" name="kind" required style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)">
+          <select id="chg-order" name="orderId" required class="lp-field"></select>
+          <label class="k" for="chg-kind">What kind of change</label>
+          <select id="chg-kind" name="kind" required class="lp-field">
             <option value="modify">Modify something on it</option>
             <option value="add">Add something to it</option>
             <option value="question">Ask a question</option>
           </select>
-          <label class="k" for="chg-details" style="margin-top:10px">Details</label>
-          <textarea id="chg-details" name="details" required minlength="4" maxlength="2000" rows="4" style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)" placeholder="What should change, and why…"></textarea>
-          <div style="margin-top:12px"><button class="btn btn-primary" type="submit">Send request</button></div>
+          <label class="k" for="chg-details">Details</label>
+          <textarea id="chg-details" name="details" required minlength="4" maxlength="2000" rows="4" class="lp-field" placeholder="What should change, and why…"></textarea>
+          <button class="btn btn-primary" type="submit">Send request</button>
         </form>
       </section>
     </div>
@@ -142,9 +137,7 @@ for (const o of orders) {
   if (o.status === 'handed_over') {
     for (const r of resources.filter((x) => x.live !== false && x.instance)) {
       const creds = deleteCredentialInputs(r.provider || 'gcp-vm', r.service || 'service');
-      creds.wrap.querySelectorAll('input').forEach((input) => {
-        input.style.cssText = 'width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin-top:8px';
-      });
+      creds.wrap.querySelectorAll('input').forEach((input) => input.classList.add('lp-field'));
       const delBtn = el('button', { class: 'btn btn-primary', type: 'button', text: `Decommission ${r.service || 'service'}` });
       delBtn.addEventListener('click', async () => {
         const filled = creds.read();
@@ -166,10 +159,10 @@ for (const o of orders) {
           delBtn.disabled = false;
         }
       });
-      cardKids.push(el('div', { style: 'margin-top:10px;border-top:1px solid var(--border);padding-top:10px' }, [
+      cardKids.push(el('div', { class: 'remove-block' }, [
         el('p', { class: 'sub', text: `Remove ${r.service || 'this service'} (${r.instance}). Needs a fresh credential — we hold none of yours.` }),
         creds.wrap,
-        el('div', { style: 'margin-top:10px' }, [delBtn]),
+        delBtn,
       ]));
     }
   }

@@ -15,7 +15,7 @@
  <style>
  * { margin: 0; padding: 0; box-sizing: border-box; }
  html.dark body { background: var(--bg); }
- body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.7; min-height: 100vh; }
+ body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.7; min-height: 100vh; min-height: 100dvh; }
  .container { max-width: 800px; margin: 0 auto; padding: 48px 24px; }
  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
  .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
@@ -27,7 +27,7 @@
  .page-header h1 { font-family: var(--sans); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; }
  .page-header p { font-size: 14px; color: var(--ink3); }
  .section { margin-bottom: 32px; }
- .section h2 { font-size: 17px; font-weight: 600; color: var(--teal); margin-bottom: 10px; }
+ .section h2 { font-size: 17px; font-weight: 600; color: var(--teal-ink); margin-bottom: 10px; }
  .section h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; margin-top: 20px; }
  .section p { font-size: 14px; color: var(--ink2); margin-bottom: 12px; }
  .section ol { padding-left: 20px; margin-bottom: 12px; }
@@ -36,23 +36,23 @@
  .section ul li { font-size: 14px; color: var(--ink2); padding: 5px 0 5px 22px; position: relative; }
  .section ul li::before { content: "–"; position: absolute; left: 2px; color: var(--teal); }
  .section strong { color: var(--ink); }
- .section code { font-family: var(--mono); background: var(--surface2); padding: 2px 8px; border-radius: 4px; font-size: 13px; color: var(--cyan); }
+ .section code { font-family: var(--mono); background: var(--surface2); padding: 2px 8px; border-radius: 4px; font-size: 13px; color: var(--teal-ink); }
  .section table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
  .section th { text-align: left; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); font-weight: 600; }
  .section td { padding: 10px 14px; border: 1px solid var(--border); color: var(--ink2); }
  .divider { height: 1px; background: var(--border); margin: 40px 0; }
  .tip { background: var(--cyan-lo); border-left: 3px solid var(--cyan); padding: 14px; border-radius: 6px; margin: 16px 0; font-size: 13px; color: var(--ink2); }
- .tip strong { color: var(--cyan); }
+ .tip strong { color: var(--teal-ink); }
  .guide-index { list-style: none; padding: 0; margin: 0 0 24px; }
  .guide-index li { padding: 5px 0 5px 22px; position: relative; font-size: 14px; }
  .guide-index li::before { content: "–"; position: absolute; left: 2px; color: var(--teal); }
- .guide-index a { color: var(--teal); }
+ .guide-index a { color: var(--teal-ink); }
  .guide-field { scroll-margin-top: 24px; margin-top: 28px; }
  .guide-field h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; margin-top: 0; }
  .guide-field ol { padding-left: 20px; margin-bottom: 12px; }
  .guide-field ol li { font-size: 14px; color: var(--ink2); padding: 4px 0; }
  .cmd { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin: 10px 0 14px; }
- .cmd code { flex: 1; font-family: var(--mono); font-size: 13px; color: var(--cyan); background: none; padding: 0; }
+ .cmd code { flex: 1; font-family: var(--mono); font-size: 13px; color: var(--teal-ink); background: none; padding: 0; }
  .cmd button { flex: none; font-size: 12px; font-weight: 500; color: var(--ink3); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
  .cmd button:hover { color: var(--ink); border-color: var(--teal); }
  footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
