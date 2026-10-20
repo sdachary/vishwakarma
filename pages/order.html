@@ -7,6 +7,7 @@
 <meta name="description" content="Order a self-hosted n8n instance. You keep the cloud account, the data and the keys.">
 <script src="/shared/theme.js"></script>
 <link rel="stylesheet" href="/shared/styles.css">
+<script src="/shared/nav.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* Order page uses shared styles.css; page-specific overrides only */
@@ -29,12 +30,13 @@
 <a href="#main" class="skip-link">Skip to content</a>
 <div class="wrap">
 
-  <header class="top">
+  <header class="lp-nav">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">V</span> Vaya Labs <small>/ order</small></a>
-    <div class="top-actions">
-      <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
-      <a href="/" class="hint">Back to site</a>
-    </div>
+    <nav class="links" aria-label="Primary">
+      <a class="lp-nav-item" href="/portal">Your services</a>
+      <a class="lp-nav-item" href="/guide">Guide</a>
+      <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+    </nav>
   </header>
 
   <main id="main">
