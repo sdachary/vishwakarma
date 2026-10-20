@@ -8,6 +8,7 @@
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/shared/styles.css">
 <script src="/shared/theme.js"></script>
+<script src="/shared/nav.js" defer></script>
 <style>
 .portal-wrap{max-width:960px;margin:0 auto;padding:28px 20px 80px}
 .portal-wrap h1{font-size:28px;margin:0 0 6px}
@@ -28,8 +29,8 @@
   <header class="lp-nav">
     <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="26" height="26"><span translate="no">Vishwakarma</span></a>
     <nav class="links" aria-label="Primary">
-      <a href="/order">Order</a>
-      <a href="/guide">Guide</a>
+      <a class="lp-nav-item" href="/order">Order</a>
+      <a class="lp-nav-item" href="/guide">Guide</a>
       <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
     </nav>
   </header>

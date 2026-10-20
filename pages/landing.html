@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
 <script src="/shared/theme.js"></script>
+<script src="/shared/nav.js" defer></script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -25,11 +26,11 @@
   <header class="lp-nav">
     <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="26" height="26"><span translate="no">Vishwakarma</span></a>
     <nav class="links" aria-label="Primary">
-      <a href="#services">Services</a>
-      <a href="#how">How it works</a>
-      <a href="#status">Status</a>
-      <a href="/portal">Your services</a>
-      <a href="/guide">Guide</a>
+      <a class="lp-nav-item" href="#services">Services</a>
+      <a class="lp-nav-item" href="#how">How it works</a>
+      <a class="lp-nav-item" href="#status">Status</a>
+      <a class="lp-nav-item" href="/portal">Your services</a>
+      <a class="lp-nav-item" href="/guide">Guide</a>
       <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
       <a class="btn btn-primary" href="/order">Start an order</a>
     </nav>
@@ -274,6 +275,9 @@ if ('IntersectionObserver' in window) {
 @media (max-width: 640px) {
   .lp-nav { flex-direction: column; gap: 10px; padding: 12px 0; }
   .lp-nav .links { flex-wrap: wrap; gap: 10px 14px; justify-content: center; font-size: 13px; }
+  /* Compact nav (shared/nav.js): the links are in the menu, so the bar
+     collapses to one row instead of stacking. */
+  .lp-nav.lp-nav-compact { flex-direction: row; align-items: center; gap: 8px; padding: 10px 0; }
   .lp-hero { gap: 24px; margin-bottom: 40px; }
   .lp-hero h1 { font-size: 28px; }
   .lp-lede { font-size: 15px; }
