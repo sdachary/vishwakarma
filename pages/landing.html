@@ -23,7 +23,7 @@
 <div class="lp-wrap">
 
   <header class="lp-nav">
-    <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="32" height="32"><span translate="no">Vishwakarma</span></a>
+    <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="26" height="26"><span translate="no">Vishwakarma</span></a>
     <nav class="links" aria-label="Primary">
       <a href="#services">Services</a>
       <a href="#how">How it works</a>
@@ -248,9 +248,6 @@ if ('IntersectionObserver' in window) {
    variants as meta, price and one Order action on the right. Page-local on
    purpose, the shared lp-* block still backs the portal. */
 .lp-catalog { border-top: 1px solid var(--border); }
-/* 87px was over the 80px single-line nav budget; local override, the portal
-   keeps the shared 22px. */
-.lp-nav { padding: 17px 0; margin-bottom: 40px; }
 .svc { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; padding: 22px 12px; margin: 0 -12px; border-bottom: 1px solid var(--border); border-radius: var(--radius); transition: background .15s; }
 .svc:hover { background: var(--surface2); }
 .svc-main { min-width: 0; }
@@ -275,8 +272,8 @@ if ('IntersectionObserver' in window) {
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
 @media (max-width: 640px) {
-  .lp-nav { flex-direction: column; gap: 12px; padding: 16px 0; }
-  .lp-nav .links { flex-wrap: wrap; gap: 12px 16px; justify-content: center; font-size: 13px; }
+  .lp-nav { flex-direction: column; gap: 10px; padding: 12px 0; }
+  .lp-nav .links { flex-wrap: wrap; gap: 10px 14px; justify-content: center; font-size: 13px; }
   .lp-hero { gap: 24px; margin-bottom: 40px; }
   .lp-hero h1 { font-size: 28px; }
   .lp-lede { font-size: 15px; }
