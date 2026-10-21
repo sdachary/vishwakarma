@@ -17,6 +17,7 @@
     if (!links) return;
 
     var menu = nav.querySelector('.lp-nav-menu');
+    var panel = menu ? menu.querySelector('.lp-nav-panel') : null;
     if (!menu) {
       menu = document.createElement('details');
       menu.className = 'lp-nav-menu';
@@ -26,7 +27,7 @@
       summary.setAttribute('aria-label', 'Menu');
       summary.textContent = '☰';
 
-      var panel = document.createElement('nav');
+      panel = document.createElement('nav');
       panel.className = 'lp-nav-panel';
       panel.setAttribute('aria-label', 'Primary');
 
@@ -34,7 +35,6 @@
       menu.appendChild(panel);
       nav.appendChild(menu);
     }
-    var panel = menu.querySelector('.lp-nav-panel');
 
     // The section links live in one place or the other, so look in both —
     // otherwise a resize (the links are in the panel, not the row) would find

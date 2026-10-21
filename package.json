@@ -4,7 +4,9 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "lint": "eslint pages/ --ext .js",
+    "test": "node --test",
+    "check": "npm run lint && npm test"
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
