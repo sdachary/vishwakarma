@@ -9,7 +9,8 @@
 <link rel="icon" href="/assets/brand/favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
- <title>User Guide — Vishwakarma</title>
+ <title>Order guide — Vishwakarma</title>
+ <meta name="description" content="What every field on the order form means, how to create each value in your own cloud account, and what happens after you send the order.">
  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="/shared/styles.css">
  <style>
@@ -63,42 +64,39 @@
 <body>
  <div class="container">
  <div class="top-bar">
- <a href="/admin" class="brand">
+ <a href="/" class="brand">
  <div class="brand-mark">V</div>
  <span class="brand-text">Vishwakarma</span>
  </a>
- <a href="/admin" class="back-link">
- Dashboard
+ <a href="/order" class="back-link">
+ Order a service
  </a>
  </div>
 
  <div class="page-header">
- <h1>User Guide</h1>
- <p>Managed setup and maintenance for infrastructure in a cloud account you own. One-click provisioning, auto SSL, monitoring, and secure delivery.</p>
+ <h1>Order guide</h1>
+ <p>Everything the order form will ask you for, in the order it asks, with the exact steps to create each value in your own cloud account.</p>
  </div>
 
- <!-- Getting Started -->
+ <!-- How ordering works — mirrors the four steps on the landing page, because
+      this is the page a customer lands on from the form, often mid-order, and
+      they should not have to go back to the marketing page to find out what
+      happens to their money. -->
  <div class="section">
- <h2>Getting Started</h2>
-
- <h3>Login via GitHub</h3>
+ <h2>How ordering works</h2>
  <ol>
- <li>Navigate to the Vishwakarma dashboard URL</li>
- <li>Click <strong>Sign in with GitHub</strong></li>
- <li>Authorize the application — your GitHub identity grants you admin access to the console</li>
- <li>You'll land on the <strong>Dashboard</strong> showing active environments and security status</li>
+ <li><strong>Pick a service</strong> on the order form. Each service page lists the exact fee and whether it runs on Google Cloud or Oracle Cloud.</li>
+ <li><strong>Fill the form.</strong> It asks for your cloud project, keys and addresses, with the expected format inline. Every field links back to this page for the step-by-step.</li>
+ <li><strong>Pay by UPI</strong> and put the transaction reference in the form. <strong>Nothing is created until that payment is matched</strong>, so you are never billed for a server you did not ask for.</li>
+ <li><strong>We verify, then build.</strong> A human checks your reference against the bank statement, approves the order, and only then does anything get provisioned.</li>
+ <li><strong>You get the keys.</strong> The service installs itself, answers health checks and hands over. Every credential we held is deleted on success.</li>
  </ol>
-
- <h3>Register OCI Credentials</h3>
- <p>Before provisioning, register your cloud provider credentials:</p>
- <ol>
- <li>Click <strong>Provision New Client</strong> on the Dashboard</li>
- <li>Under <strong>OCI Configuration</strong>, enter your Tenancy OCID, User OCID, and Fingerprint</li>
- <li>Paste your <strong>OCI Private Key (PEM)</strong> in the security section</li>
- <li>Select the deployment <strong>Region</strong> (e.g., ap-hyderabad-1)</li>
- <li>Click <strong>Finish &amp; Provision Core</strong> to start infrastructure setup</li>
- </ol>
+ <div class="tip"><strong>Then what?</strong> Your service appears in <a href="/portal">Your services</a>, where you can see its status, its addresses, and the next steps for that particular service. Order status is also readable any time from the <a href="/#status">order status box</a> on the landing page — status and amount only, never your credentials.</div>
  </div>
+
+ <!-- Customer page only. The operator-console manual that used to sit here is
+      gone: it documented a client-centric console the order pipeline replaced,
+      so those steps described features that no longer exist. -->
 
  <!-- Order field guides: one anchored section per credential the order form
      asks for. The form links here per field (/guide#anchor, new tab), and the
@@ -229,98 +227,6 @@
 </div>
 </div>
 
-<!-- Key Features -->
- <div class="section">
- <h2>Key Features</h2>
-
- <h3>One-Click Deploy</h3>
- <ul>
- <li>Provision a full cloud stack (VM, DNS, storage) with a single form submission</li>
- <li>Terraform-powered — consistent, repeatable infrastructure</li>
- <li>Pipeline status visible in real-time during provisioning</li>
- </ul>
-
- <h3>Auto SSL &amp; Security</h3>
- <ul>
- <li>Let's Encrypt SSL certificates auto-provisioned for all services</li>
- <li>Security health monitoring with active/expiring/rotation-due indicators</li>
- <li>Pi-hole DNS-level ad blocking included in every deployment</li>
- </ul>
-
- <h3>Monitoring &amp; Management</h3>
- <ul>
- <li><strong>Dashboard</strong>: Real-time view of all client environments with status badges</li>
- <li><strong>SSH Setup</strong>: Generate connection scripts for secure VM access</li>
- <li><strong>Test Connection</strong>: Verify VM connectivity before deployment</li>
- <li><strong>Activity Logs</strong>: Per-environment deployment history with timestamps</li>
- </ul>
- </div>
-
- <!-- Common Tasks -->
- <div class="section">
- <h2>Common Tasks</h2>
-
- <h3>Provision a New Client Environment</h3>
- <ol>
- <li>Click <strong>Provision New Client</strong> button on the Dashboard</li>
- <li>Fill in <strong>Client Identity</strong>: Company name, email, and OCI region</li>
- <li>Fill in <strong>OCI Configuration</strong>: Tenancy OCID, User OCID, Fingerprint</li>
- <li>Paste the <strong>OCI Private Key</strong> PEM content</li>
- <li>Click <strong>Finish &amp; Provision Core</strong></li>
- <li>Monitor the pipeline status — from API Git Terraform OCI Apps</li>
- <li>Once status shows <strong>Active</strong>, generate a secure portal link for the client</li>
- </ol>
-
- <h3>Connect via SSH</h3>
- <ol>
- <li>Navigate to <strong>SSH Setup</strong> in the sidebar</li>
- <li>Enter an alias for the connection (e.g., &quot;oravm&quot;)</li>
- <li>Enter the VM's public IP address</li>
- <li>Set the SSH user (default: ubuntu)</li>
- <li>Upload your SSH private key file</li>
- <li>Click <strong>Generate SSH Script</strong></li>
- <li>Run the downloaded script on your machine</li>
- <li>Connect anytime with: <code>ssh &lt;alias&gt;</code></li>
- </ol>
-
- <h3>Test a VM Connection</h3>
- <ol>
- <li>Go to <strong>Test Connection</strong> in the sidebar</li>
- <li>Enter the VM's IP address and SSH user</li>
- <li>Click <strong>Run Test</strong> — the system verifies reachability and access</li>
- <li>Review the connectivity report</li>
- </ol>
-
- <h3>Generate a Secure Client Portal Link</h3>
- <ol>
- <li>Open a client's detail drawer by clicking their row in the table</li>
- <li>Click <strong>Generate</strong> under the Secure Delivery section</li>
- <li>Copy the generated link — the client uses this to view their credentials</li>
- <li>Share the link securely with the client</li>
- </ol>
-
- <h3>Destroy Infrastructure</h3>
- <ol>
- <li>Open the client detail drawer</li>
- <li>Click <strong>Destroy Infrastructure</strong> at the bottom</li>
- <li>Confirm the action — all cloud resources for that client will be torn down</li>
- <li>Optionally click <strong>Remove Record</strong> to delete the database entry separately</li>
- </ol>
- </div>
-
- <!-- Troubleshooting -->
- <div class="section">
- <h2>Troubleshooting</h2>
- <table>
- <tr><th>Issue</th><th>Solution</th></tr>
- <tr><td>Provisioning stuck on &quot;OCI&quot; step</td><td>Check your OCI credentials (Tenancy OCID, User OCID, Fingerprint, Private Key). Verify the key has not expired.</td></tr>
- <tr><td>SSH connection refused</td><td>Ensure the VM is running and the security list allows ingress on port 22. Use <strong>Test Connection</strong> to verify.</td></tr>
- <tr><td>Portal link shows no data</td><td>Re-generate the link from the client drawer. The previous link expires after use.</td></tr>
- <tr><td>Dashboard shows no clients</td><td>Ensure the worker API is healthy. Check browser console for network errors.</td></tr>
- <tr><td>Deployment logs empty</td><td>Logs populate during provisioning. Active clients may not have logs until the next event.</td></tr>
- </table>
- </div>
-
  <!-- Support -->
  <div class="section">
  <h2>Support</h2>
@@ -332,7 +238,8 @@
  </div>
 
  <footer>
- <p>Vishwakarma &mdash; AI Infrastructure Console</p>
+ <p>Vishwakarma &mdash; set up in the cloud account you own.</p>
+ <p style="margin-top:8px;"><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/security">Security</a></p>
  </footer>
  </div>
  <script src="/shared/theme.js"></script>
