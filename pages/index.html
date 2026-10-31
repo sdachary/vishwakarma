@@ -29,7 +29,7 @@ body { height: 100%; overflow: hidden; }
   <script src="/shared/sentry.js"></script>
 </head>
 <body>
-<a href="#main-content" style="position:absolute;top:-100px;left:0;z-index:9999;padding:8px 16px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:0 0 8px 0;transition:top 0.2s;" onfocus="this.style.top='0'" onblur="this.style.top='-100px'">Skip to content</a>
+<a href="#main-content" class="skip-link">Skip to content</a>
 
 <div class="shell" id="shell">
 
@@ -46,13 +46,13 @@ body { height: 100%; overflow: hidden; }
     <div class="sidebar-nav">
       <div class="nav-section">
         <div class="nav-label">Core</div>
-        <a class="nav-item active" href="javascript:switchView('infra');closeMobileNav()"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Dashboard</a>
+        <a class="nav-item active" href="#main-content" data-view="infra"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Dashboard</a>
         <a class="nav-item" href="/admin-orders"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Order approvals</a>
       </div>
       <div class="nav-section">
         <div class="nav-label">Connect</div>
-        <a class="nav-item" href="javascript:switchView('ssh');closeMobileNav()"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg> SSH Setup</a>
-        <a class="nav-item" href="javascript:switchView('test');closeMobileNav()"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Test Connection</a>
+        <a class="nav-item" href="#main-content" data-view="ssh"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg> SSH Setup</a>
+        <a class="nav-item" href="#main-content" data-view="test"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Test Connection</a>
       </div>
       <div class="nav-section">
         <div class="nav-label">Client</div>
@@ -60,7 +60,7 @@ body { height: 100%; overflow: hidden; }
       </div>
       <div class="nav-section">
         <div class="nav-label">Security</div>
-        <a class="nav-item" href="javascript:switchView('terraform');closeMobileNav()"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg> Terraform Review</a>
+        <a class="nav-item" href="#main-content" data-view="terraform"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg> Terraform Review</a>
       </div>
     </div>
   </nav>
@@ -73,7 +73,7 @@ body { height: 100%; overflow: hidden; }
     <nav class="sidebar-nav">
       <div class="nav-section">
         <div class="nav-label">Core</div>
-        <a class="nav-item active" href="javascript:switchView('infra')" id="nav-infra">
+        <a class="nav-item active" href="#main-content" data-view="infra" id="nav-infra">
           <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Dashboard <span class="nav-badge" id="nav-env-count">0</span>
         </a>
         <a class="nav-item" href="/admin-orders">
@@ -82,10 +82,10 @@ body { height: 100%; overflow: hidden; }
         </div>
       <div class="nav-section">
         <div class="nav-label">Connect</div>
-        <a class="nav-item" href="javascript:switchView('ssh')" id="nav-ssh">
+        <a class="nav-item" href="#main-content" data-view="ssh" id="nav-ssh">
           <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg> SSH Setup
         </a>
-        <a class="nav-item" href="javascript:switchView('test')" id="nav-test">
+        <a class="nav-item" href="#main-content" data-view="test" id="nav-test">
           <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Test Connection
         </a>
       </div>
@@ -94,13 +94,13 @@ body { height: 100%; overflow: hidden; }
         <a class="nav-item" href="/" target="_blank" id="nav-client-form">
           <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Client Form
         </a>
-        <a class="nav-item" href="javascript:void(0)" onclick="copyClientFormLink()" id="nav-copy-link">
+        <a class="nav-item" href="#main-content" data-action="copy-link" id="nav-copy-link">
           <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg> Copy Link
         </a>
       </div>
       <div class="nav-section">
         <div class="nav-label">Security</div>
-        <a class="nav-item" href="javascript:switchView('terraform')" id="nav-terraform">
+        <a class="nav-item" href="#main-content" data-view="terraform" id="nav-terraform">
           <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg> Terraform Review
         </a>
       </div>
@@ -123,7 +123,7 @@ body { height: 100%; overflow: hidden; }
   </aside>
 
   <!-- MAIN AREA -->
-  <div class="main" id="main-content">
+  <div class="main" id="main-content" tabindex="-1">
     <!-- PERSISTENT TOPBAR -->
     <header class="topbar">
       <div class="topbar-left" id="breadcrumb">
@@ -734,7 +734,7 @@ function renderTable() {
     ][healthNum];
 
     return `
-    <tr onclick="openDrawer('${c.id}')" style="cursor:pointer;">
+    <tr class="row-click" data-drawer-id="${c.id}" tabindex="0">
       <td style="font-weight:600;color:var(--ink)">${c.companyName || c.id.slice(0,8)}</td>
       <td>${getStatusBadge(c.status)}</td>
       <td style="font-size:12px;">${health}</td>
@@ -747,6 +747,28 @@ function renderTable() {
 }
 
 function filterClients() { renderTable(); }
+
+// ── DELEGATED CLICKS ──
+// The sidebar/mobile nav items and the client table rows used to carry inline
+// handlers (a `javascript:` href on the nav, an `onclick` on the row). One
+// listener here keeps them out of the markup and makes the rows reachable by
+// keyboard. The href on the nav items stays a real fragment so nothing depends
+// on script-in-a-URL if the script ever fails.
+document.addEventListener('click', (e) => {
+  const nav = e.target.closest('[data-view]');
+  if (nav) { e.preventDefault(); switchView(nav.dataset.view); closeMobileNav(); return; }
+  if (e.target.closest('[data-action="copy-link"]')) { e.preventDefault(); copyClientFormLink(); return; }
+  const row = e.target.closest('tr[data-drawer-id]');
+  if (row) openDrawer(row.dataset.drawerId);
+});
+
+document.getElementById('clientTable')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const row = e.target.closest('tr[data-drawer-id]');
+  if (!row) return;
+  e.preventDefault();
+  openDrawer(row.dataset.drawerId);
+});
 
 function getStatusBadge(s) {
   if (s === 'deployed') return '<span class="badge badge-active">Active</span>';

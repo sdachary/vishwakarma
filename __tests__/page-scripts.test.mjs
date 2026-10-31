@@ -33,3 +33,37 @@ describe('page scripts parse', () => {
     })
   }
 })
+
+describe('page interaction markup', () => {
+  const pages = readdirSync(join(root, 'pages')).filter((f) => f.endsWith('.html'))
+
+  it('has no javascript: URLs in a href', () => {
+    // `href="javascript:switchView('ssh')"` is not navigation, but it reads like
+    // a link to the browser, to middle-click, and to anything that inspects the
+    // page. The console's nav items now carry `data-view` plus a real fragment;
+    // a delegated listener does the switching.
+    for (const file of pages) {
+      const html = readFileSync(join(root, 'pages', file), 'utf8')
+      const hits = [...html.matchAll(/href="javascript:[^"]*"/g)].map((m) => m[0])
+      assert.deepStrictEqual(hits, [], `${file} still has ${hits.join(', ')}`)
+    }
+  })
+
+  it('never makes a client row click-only', () => {
+    // The console's table rows open the detail drawer. A `<tr onclick>` is
+    // mouse-only — a tr cannot become a button without losing its row
+    // semantics, so the row carries tabindex and a delegated Enter/Space
+    // handler instead, and this keeps the next one from forgetting.
+    for (const file of pages) {
+      const html = readFileSync(join(root, 'pages', file), 'utf8')
+      for (const [tag] of html.matchAll(/<tr[^>]*>/g)) {
+        if (!tag.includes('data-drawer-id')) continue
+        assert.ok(
+          tag.includes('tabindex='),
+          `${file}: ${tag.trim()} opens the drawer but is not keyboard reachable (add tabindex="0")`
+        )
+        assert.ok(!tag.includes('onclick='), `${file}: ${tag.trim()} uses an inline onclick instead of the delegated handler`)
+      }
+    }
+  })
+})

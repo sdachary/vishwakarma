@@ -78,4 +78,31 @@ describe('customer pages', () => {
       )
     }
   })
+
+  it('gives every page with a repeated header a working skip link', () => {
+    // The header (brand + links) is the same on every marketing page, so a
+    // keyboard user tabbing in has to cross it on every page load. A skip link
+    // that points at an id nobody defined is worse than none: it moves focus
+    // nowhere and announces a lie, so the target is checked too.
+    const withHeader = pages.filter((f) => {
+      const html = read(f)
+      return html.includes('class="top-bar"') || html.includes('class="lp-nav"')
+    })
+    assert.ok(withHeader.length >= 8, `expected the marketing header on several pages, saw ${withHeader.length}`)
+
+    for (const file of withHeader) {
+      const html = read(file)
+      const link = html.match(/<a href="#([\w-]+)" class="skip-link">Skip to content<\/a>/)
+      assert.ok(link, `${file} shows the repeated header but has no skip link as its first focusable element`)
+      const [, id] = link
+      assert.ok(
+        new RegExp(`id="${id}"`).test(html),
+        `${file} skip link points at #${id}, but no element on the page has that id`
+      )
+      assert.ok(
+        /id="[\w-]+"[^>]*tabindex="-1"|tabindex="-1"[^>]*id="[\w-]+"/.test(html),
+        `${file} skip target is not focusable: add tabindex="-1" to #${id}, or focus never moves and the skip only scrolls`
+      )
+    }
+  })
 })

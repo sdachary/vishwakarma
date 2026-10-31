@@ -218,6 +218,11 @@ table { width: 100%; border-collapse: collapse; }
 thead th { text-align: left; padding: 14px 24px; font-size: 11px; font-weight: 600; color: var(--ink3); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); background: var(--surface2); }
 tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
 tbody tr:hover { background: var(--surface2); }
+/* A row that opens the detail drawer. It carries tabindex so it can be reached
+   and opened with Enter/Space: a <tr> cannot become a button without losing its
+   row semantics, so the focus ring is what tells a keyboard user where they are. */
+tbody tr.row-click { cursor: pointer; }
+tbody tr.row-click:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 tbody td { padding: 14px 24px; font-size: 13.5px; color: var(--ink2); word-break: break-all; max-width: 200px; }
 .table-count { font-size: 11px; font-family: var(--mono); color: var(--ink4); }
 
@@ -802,8 +807,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .stat-value, .price-strip .amt, .total .v, .choice .price, .lp-proof .v { font-variant-numeric: tabular-nums; }
 
 /* ── SKIP LINK ──
-   Hidden until focused. Every page that has real navigation should carry one
-   as the first focusable element; landing.html and order.html do. */
+   Hidden until focused. Every page with a repeated header carries one as the
+   first focusable element, and its target takes `tabindex="-1"` so focus
+   actually lands on the content instead of only scrolling there. */
 .skip-link {
   position: absolute;
   top: -100px;
@@ -817,6 +823,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 0 0 8px 0;
 }
 .skip-link:focus { top: 0; }
+/* The skip target on the marketing pages is the header block itself, so without
+   a scroll margin the h1 lands flush against the viewport edge. */
+#main, #main-content { scroll-margin-top: 24px; }
 
 /* ── PRICE TABLE ──
    The landing's full price table. Replaces per-cell inline styles. Row cells
