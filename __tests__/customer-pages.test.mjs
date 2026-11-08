@@ -113,6 +113,24 @@ describe('customer pages', () => {
     assert.deepStrictEqual(missing, [], `portal.html uses badge classes styles.css does not define: ${missing.join(', ')}`)
   })
 
+  it('keeps the legal entity in the copy that names who is paid, not in page chrome', () => {
+    // Owner decision 2026-11-08: Vishwakarma is the product a customer sees;
+    // Vaya Labs is the company they contract with. The order page is the only
+    // customer page that takes money, so it is the only one that needs to name
+    // the entity — and it names it in the consent copy plus one line above the
+    // form, never in a <title> or the header brand. This already drifted twice
+    // (order.html said "Vaya Labs" in its title since 2026-10-20).
+    const customer = pages.filter((f) => !ADMIN_PAGES.has(f))
+    const titled = customer.filter((f) => /Vaya Labs/.test((read(f).match(/<title>([^<]*)<\/title>/) || [])[1] || ''))
+    assert.deepStrictEqual(titled, [], `these pages name the entity in <title>; use the product name: ${titled.join(', ')}`)
+    const withEntity = customer.filter((f) => /Vaya Labs/.test(read(f)))
+    assert.deepStrictEqual(
+      withEntity,
+      ['order.html'],
+      `the entity name belongs only on the order page (consent copy), found on: ${withEntity.join(', ')}`
+    )
+  })
+
   it('gives every page with a repeated header a working skip link', () => {
     // The header (brand + links) is the same on every marketing page, so a
     // keyboard user tabbing in has to cross it on every page load. A skip link

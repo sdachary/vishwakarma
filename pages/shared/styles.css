@@ -133,6 +133,9 @@ input, select, textarea, button { font-family: var(--sans); }
 }
 .sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
 .logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+/* The breadcrumb after the brand ("/ order") on a page that is one step into
+   the site. Same treatment as .brand small, so the two brand components agree. */
+.logo small { color: var(--ink3); font-weight: 400; letter-spacing: 0; }
 .logo-mark { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; object-fit: cover; }
 .logo .logo-mark.auth-mark { display: block; margin: 0 auto 12px; }
 .sidebar-nav { padding: 10px 8px; flex: 1; overflow-y: auto; }
