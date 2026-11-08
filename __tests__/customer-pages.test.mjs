@@ -138,7 +138,7 @@ describe('customer pages', () => {
     // nowhere and announces a lie, so the target is checked too.
     const withHeader = pages.filter((f) => {
       const html = read(f)
-      return html.includes('class="top-bar"') || html.includes('class="lp-nav"')
+      return html.includes('class="top-bar"') || html.includes('class="nav-bar variant-marketing"')
     })
     assert.ok(withHeader.length >= 8, `expected the marketing header on several pages, saw ${withHeader.length}`)
 

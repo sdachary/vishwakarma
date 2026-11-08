@@ -45,17 +45,17 @@
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
 <div class="portal-wrap">
-  <header class="lp-nav">
+  <header class="nav-bar variant-marketing">
     <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="26" height="26"><span translate="no">Vishwakarma</span></a>
     <nav class="links" aria-label="Primary">
-      <a class="lp-nav-item" href="/order">Order</a>
-      <a class="lp-nav-item" href="/guide">Guide</a>
+      <a class="nav-link" href="/order">Order</a>
+      <a class="nav-link" href="/guide">Guide</a>
       <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
     </nav>
   </header>
 
   <main id="main" tabindex="-1">
-    <div id="gate" class="lp-card">Checking your session…</div>
+    <div id="gate" class="card variant-marketing">Checking your session…</div>
     <div id="app" hidden>
       <h1>Your services</h1>
       <p class="sub" id="who"></p>
@@ -67,20 +67,20 @@
         </div>
         <div class="orders" id="orders"></div>
       </section>
-      <section class="lp-section" id="change" aria-label="Request a change">
+      <section class="section variant-marketing" id="change" aria-label="Request a change">
         <h2>Request a change</h2>
         <p class="sub">Something to modify, add, or ask about on an order that is already yours. A human reads every request — this form asks, it never acts. To switch a machine off for good, say so here and it will be handled with you, not by a button.</p>
-        <form class="lp-card" id="change-form">
+        <form class="card variant-marketing" id="change-form">
           <label class="k" for="chg-order">Order</label>
-          <select id="chg-order" name="orderId" required class="lp-field"></select>
+          <select id="chg-order" name="orderId" required class="form-input"></select>
           <label class="k" for="chg-kind">What kind of change</label>
-          <select id="chg-kind" name="kind" required class="lp-field">
+          <select id="chg-kind" name="kind" required class="form-input">
             <option value="modify">Modify something on it</option>
             <option value="add">Add something to it</option>
             <option value="question">Ask a question</option>
           </select>
           <label class="k" for="chg-details">Details</label>
-          <textarea id="chg-details" name="details" required minlength="4" maxlength="2000" rows="4" class="lp-field" placeholder="What should change, and why…"></textarea>
+          <textarea id="chg-details" name="details" required minlength="4" maxlength="2000" rows="4" class="form-input" placeholder="What should change, and why…"></textarea>
           <button class="btn btn-primary" type="submit">Send request</button>
         </form>
       </section>

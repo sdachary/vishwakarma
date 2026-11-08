@@ -16,19 +16,19 @@
     var links = nav.querySelector('.links');
     if (!links) return;
 
-    var menu = nav.querySelector('.lp-nav-menu');
-    var panel = menu ? menu.querySelector('.lp-nav-panel') : null;
+    var menu = nav.querySelector('.nav-menu');
+    var panel = menu ? menu.querySelector('.nav-panel') : null;
     if (!menu) {
       menu = document.createElement('details');
-      menu.className = 'lp-nav-menu';
+      menu.className = 'nav-menu';
 
       var summary = document.createElement('summary');
-      summary.className = 'lp-nav-burger';
+      summary.className = 'nav-burger';
       summary.setAttribute('aria-label', 'Menu');
       summary.textContent = '☰';
 
       panel = document.createElement('nav');
-      panel.className = 'lp-nav-panel';
+      panel.className = 'nav-panel';
       panel.setAttribute('aria-label', 'Primary');
 
       menu.appendChild(summary);
@@ -39,26 +39,26 @@
     // The section links live in one place or the other, so look in both —
     // otherwise a resize (the links are in the panel, not the row) would find
     // nothing and the desktop nav would come back empty.
-    var items = links.querySelectorAll('.lp-nav-item');
-    if (!items.length) items = panel.querySelectorAll('.lp-nav-item');
+    var items = links.querySelectorAll('.nav-link');
+    if (!items.length) items = panel.querySelectorAll('.nav-link');
     if (!items.length) return;
 
     if (mq.matches) {
       for (var i = 0; i < items.length; i++) panel.appendChild(items[i]);
       menu.open = false;
-      nav.classList.add('lp-nav-compact');
+      nav.classList.add('nav-compact');
     } else {
       // Restore the section links to the front of the row, in order.
       for (var j = items.length - 1; j >= 0; j--) {
         links.insertBefore(items[j], links.firstChild);
       }
       menu.open = false;
-      nav.classList.remove('lp-nav-compact');
+      nav.classList.remove('nav-compact');
     }
   }
 
   function setup() {
-    var navs = document.querySelectorAll('.lp-nav');
+    var navs = document.querySelectorAll('.nav-bar.variant-marketing');
     for (var i = 0; i < navs.length; i++) build(navs[i]);
   }
 
@@ -72,7 +72,7 @@
   // otherwise sit on top of the section it just scrolled to), a click
   // elsewhere, or Escape.
   document.addEventListener('click', function (e) {
-    var menus = document.querySelectorAll('.lp-nav-menu[open]');
+    var menus = document.querySelectorAll('.nav-menu[open]');
     for (var i = 0; i < menus.length; i++) {
       if (menus[i].contains(e.target)) {
         var link = e.target.closest('a');
@@ -85,10 +85,10 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    var menus = document.querySelectorAll('.lp-nav-menu[open]');
+    var menus = document.querySelectorAll('.nav-menu[open]');
     for (var i = 0; i < menus.length; i++) {
       menus[i].open = false;
-      var burger = menus[i].querySelector('.lp-nav-burger');
+      var burger = menus[i].querySelector('.nav-burger');
       if (burger) burger.focus();
     }
   });
