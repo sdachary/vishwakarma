@@ -447,108 +447,121 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .btn { padding: 8px 14px; font-size: 12px; }
 }
 
-/* ── CUSTOMER LANDING (lp-*) ───────────────────────────────────────────────
-   Marketing surface for /. Deliberately separate from the console vocabulary
-   above: a customer must never mistake a sales page for the operator dashboard.
-   Teal is the single brand accent; status colours stay in the console. */
-.lp-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 96px; }
-/* Landing links and eyebrows set in --teal-ink, not --teal: body teal only
-   reaches ~3.6:1 on light surfaces and fails AA. */
-.lp-wrap a:not(.btn) { color: var(--teal-ink); }
-.lp-wrap .lp-eyebrow { color: var(--teal-ink); }
-/* ── MARKETING NAV ──
-   The nav bar is chrome, not content — it should hand the screen straight
-   back to the hero. The buttons are the height driver (10px padding + 13px
-   type = 41px, next to 21px text links), so the bar is slimmed by shrinking
-   the controls rather than the links: 28px buttons, a 26px brand mark, and
-   12px of padding. The hairline rule under the bar is what keeps it reading
-   as deliberate rather than thin. */
-.lp-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
-.lp-nav .links { display: flex; gap: 18px; align-items: center; font-size: 13px; }
-.lp-nav .logo-mark { width: 26px; height: 26px; border-radius: 7px; }
-.lp-nav .btn { padding: 7px 14px; font-size: 12px; line-height: 1.25; }
-/* The theme toggle is one glyph — a round icon button reads lighter than a
-   padded pill next to a real CTA. */
-.lp-nav #themeBtn { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 50%; }
+/* ── MARKETING VARIANTS (for landing page) ──
+   Use with shared component classes: .btn.variant-marketing, .card.variant-marketing, etc. */
 
-/* ── COMPACT MOBILE NAV ──
-   Below 640px the section links wrap onto two lines and the bar eats ~122px
-   of an 844px screen. shared/nav.js moves them into a native <details> menu
-   and this styles it; without JS nothing moves and the bar wraps as before. */
-.lp-nav-menu { display: none; }
-.lp-nav.lp-nav-compact .lp-nav-menu { display: block; position: relative; z-index: 60; }
-.lp-nav.lp-nav-compact .lp-nav-burger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 31px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink2);
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  list-style: none;
-}
-.lp-nav.lp-nav-compact .lp-nav-burger::-webkit-details-marker { display: none; }
-.lp-nav.lp-nav-compact .lp-nav-burger:hover { color: var(--ink); border-color: var(--border2); }
-.lp-nav.lp-nav-compact .lp-nav-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 190px;
-  padding: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--sh2);
-}
-.lp-nav.lp-nav-compact .lp-nav-panel a {
-  padding: 9px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  /* Same teal as the desktop row — the menu is the same nav, not a different
-     one. (The row gets this from .lp-wrap a:not(.btn).) */
-  color: var(--teal-ink);
-}
-.lp-nav.lp-nav-compact .lp-nav-panel a:hover { background: var(--surface2); }
-/* The brand stays left; the toggle, the order CTA and the burger sit right. */
-.lp-nav.lp-nav-compact .links { flex-wrap: nowrap; gap: 8px; justify-content: flex-end; margin-left: auto; }
-.lp-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; margin-bottom: 64px; }
-.lp-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); margin: 0 0 14px; }
-.lp-hero h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.06; letter-spacing: -.03em; margin: 0 0 16px; max-width: 18ch; text-wrap: balance; }
-.lp-lede { color: var(--ink2); font-size: 17px; max-width: 56ch; margin: 0 0 28px; }
-.lp-cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.lp-proof { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--sh2); }
-.lp-proof .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
-.lp-proof .row:last-child { border-bottom: 0; }
-.lp-proof .k { color: var(--ink3); }
-.lp-proof .v { font-family: var(--mono); font-size: 13px; }
-.lp-section { margin-bottom: 64px; }
-.lp-section h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; margin: 0 0 10px; }
-.lp-section > p.sub { color: var(--ink2); max-width: 68ch; margin: 0 0 26px; }
-.lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-.lp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--sh1); display: flex; flex-direction: column; gap: 10px; }
-.lp-card h3 { margin: 0; font-size: 18px; }
-.lp-card p { margin: 0; color: var(--ink2); font-size: 14px; flex: 1; }
-.lp-card .price { font-size: 22px; font-weight: 600; }
-.lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; counter-reset: step; }
-.lp-step { border-left: 2px solid var(--teal-b); padding-left: 16px; }
-.lp-step h3 { margin: 0 0 6px; font-size: 16px; }
-.lp-step h3::before { counter-increment: step; content: counter(step) ". "; color: var(--teal); font-family: var(--mono); }
-.lp-step p { margin: 0; color: var(--ink2); font-size: 14px; }
-.lp-status { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
-.lp-status input { flex: 1; min-width: 220px; }
-.lp-foot { border-top: 1px solid var(--border); padding-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--ink2); }
-.lp-proof .k { color: var(--ink2); }
-@media (max-width: 860px) { .lp-hero { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Marketing wrap - same as .wrap but with landing spacing */
+.wrap.variant-marketing { max-width: 1080px; margin: 0 auto; padding: 0 20px 96px; }
 
+/* Marketing nav - slimmed down version of .nav-bar */
+.nav-bar.variant-marketing {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+}
+.nav-bar.variant-marketing .links { display: flex; gap: 18px; align-items: center; font-size: 13px; }
+.nav-bar.variant-marketing .logo-mark { width: 26px; height: 26px; border-radius: 7px; }
+.nav-bar.variant-marketing .btn { padding: 7px 14px; font-size: 12px; line-height: 1.25; }
+.nav-bar.variant-marketing #themeBtn { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 50%; }
+
+/* Marketing hero */
+.hero.variant-marketing { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; margin-bottom: 64px; }
+.eyebrow.variant-marketing { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); margin: 0 0 14px; }
+.hero.variant-marketing h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.06; letter-spacing: -.03em; margin: 0 0 16px; max-width: 18ch; text-wrap: balance; }
+.lede.variant-marketing { color: var(--ink2); font-size: 17px; max-width: 56ch; margin: 0 0 28px; }
+.cta-row.variant-marketing { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Marketing proof strip */
+.proof.variant-marketing { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--sh2); }
+.proof.variant-marketing .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+.proof.variant-marketing .row:last-child { border-bottom: 0; }
+.proof.variant-marketing .k { color: var(--ink3); }
+.proof.variant-marketing .v { font-family: var(--mono); font-size: 13px; }
+
+/* Marketing section */
+.section.variant-marketing { margin-bottom: 64px; }
+.section.variant-marketing h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; margin: 0 0 10px; }
+.section.variant-marketing > p.sub { color: var(--ink2); max-width: 68ch; margin: 0 0 26px; }
+
+/* Marketing grid */
+.grid.variant-marketing { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.card.variant-marketing { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--sh1); display: flex; flex-direction: column; gap: 10px; }
+.card.variant-marketing h3 { margin: 0; font-size: 18px; }
+.card.variant-marketing p { margin: 0; color: var(--ink2); font-size: 14px; flex: 1; }
+.card.variant-marketing .price { font-size: 22px; font-weight: 600; }
+
+/* Marketing steps */
+.steps.variant-marketing { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; counter-reset: step; }
+.step.variant-marketing { border-left: 2px solid var(--teal-b); padding-left: 16px; }
+.step.variant-marketing h3 { margin: 0 0 6px; font-size: 16px; }
+.step.variant-marketing h3::before { counter-increment: step; content: counter(step) ". "; color: var(--teal); font-family: var(--mono); }
+.step.variant-marketing p { margin: 0; color: var(--ink2); font-size: 14px; }
+
+/* Marketing status form */
+.status.variant-marketing { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+.status.variant-marketing input { flex: 1; min-width: 220px; }
+
+/* Marketing footer */
+.foot.variant-marketing { border-top: 1px solid var(--border); padding-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--ink2); }
+
+/* Marketing links/eyebrows use teal-ink for AA contrast */
+.variant-marketing a:not(.btn) { color: var(--teal-ink); }
+.variant-marketing .eyebrow { color: var(--teal-ink); }
+
+/* Mobile marketing nav */
+@media (max-width: 860px) { .hero.variant-marketing { grid-template-columns: 1fr; } }
+
+@media (max-width: 640px) {
+  .nav-bar.variant-marketing { flex-direction: column; gap: 10px; padding: 12px 0; }
+  .nav-bar.variant-marketing .links { flex-wrap: wrap; gap: 10px 14px; justify-content: center; font-size: 13px; }
+  .nav-bar.variant-marketing .btn { padding: 7px 14px; font-size: 12px; }
+  .hero.variant-marketing { gap: 24px; margin-bottom: 40px; }
+  .hero.variant-marketing h1 { font-size: 28px; }
+  .lede.variant-marketing { font-size: 15px; }
+  .proof.variant-marketing { padding: 16px; }
+  .section.variant-marketing { margin-bottom: 40px; }
+  .section.variant-marketing h2 { font-size: 22px; }
+  .section.variant-marketing > p.sub { font-size: 14px; }
+  .status.variant-marketing { flex-direction: column; align-items: stretch; width: 100%; padding: 14px; }
+  .status.variant-marketing input { width: 100%; min-width: 0; font-size: 14px; }
+  .status.variant-marketing button { width: 100%; }
+  .steps.variant-marketing { gap: 12px; grid-template-columns: 1fr; }
+  .foot.variant-marketing { gap: 8px 16px; font-size: 12px; padding-top: 16px; }
+  .wrap.variant-marketing { padding: 0 16px 48px; }
+}
+
+/* Compact marketing nav */
+.nav-menu { display: none; }
+.nav-bar.variant-marketing.nav-compact .nav-menu { display: block; position: relative; z-index: 60; }
+.nav-bar.variant-marketing.nav-compact .nav-burger {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 31px; border: 1px solid var(--border); border-radius: 8px;
+  background: transparent; color: var(--ink2); font-size: 15px; line-height: 1;
+  cursor: pointer; list-style: none;
+}
+.nav-bar.variant-marketing.nav-compact .nav-burger::-webkit-details-marker { display: none; }
+.nav-bar.variant-marketing.nav-compact .nav-burger:hover { color: var(--ink); border-color: var(--border2); }
+.nav-bar.variant-marketing.nav-compact .nav-panel {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  display: flex; flex-direction: column; gap: 2px; min-width: 190px;
+  padding: 6px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--sh2);
+}
+.nav-bar.variant-marketing.nav-compact .nav-panel a {
+  padding: 9px 10px; border-radius: 6px; font-size: 13px; color: var(--teal-ink);
+}
+.nav-bar.variant-marketing.nav-compact .nav-panel a:hover { background: var(--surface2); }
+.nav-bar.variant-marketing.nav-compact .links { flex-wrap: nowrap; gap: 8px; justify-content: flex-end; margin-left: auto; }
+
+/* Marketing reveal */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s cubic-bezier(.16,1,.3,1), transform .55s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+@media (max-width: 600px) {
+  .nav-bar.variant-marketing { flex-direction: row; align-items: center; gap: 8px; padding: 10px 0; }
+}
+
+/* ── SHARED COMPONENTS (consolidated from pages) ── */
 /* ── SHARED COMPONENTS (consolidated from pages) ── */
 .brand {
   display: flex;

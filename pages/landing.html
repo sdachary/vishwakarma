@@ -21,33 +21,33 @@
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
-<div class="lp-wrap">
+<div class="wrap variant-marketing">
 
-  <header class="lp-nav">
+  <header class="nav-bar variant-marketing">
     <a class="logo" href="/"><img class="logo-mark" src="/assets/brand/brand-mark.png" alt="" width="26" height="26"><span translate="no">Vishwakarma</span></a>
     <nav class="links" aria-label="Primary">
-      <a class="lp-nav-item" href="#services">Services</a>
-      <a class="lp-nav-item" href="#how">How it works</a>
-      <a class="lp-nav-item" href="#status">Status</a>
-      <a class="lp-nav-item" href="/portal">Your services</a>
-      <a class="lp-nav-item" href="/guide">Guide</a>
+      <a class="nav-link" href="#services">Services</a>
+      <a class="nav-link" href="#how">How it works</a>
+      <a class="nav-link" href="#status">Status</a>
+      <a class="nav-link" href="/portal">Your services</a>
+      <a class="nav-link" href="/guide">Guide</a>
       <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
       <a class="btn btn-primary" href="/order">Start an order</a>
     </nav>
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="lp-hero" aria-label="Introduction">
+    <section class="hero variant-marketing" aria-label="Introduction">
       <div>
-        <p class="lp-eyebrow">Self-hosted infrastructure, handed over</p>
+        <p class="eyebrow variant-marketing">Self-hosted infrastructure, handed over</p>
         <h1>Your cloud, set up and handed over.</h1>
-        <p class="lp-lede">We build self-hosted services in your own cloud account, then delete every credential we held. Everything stays yours.</p>
-        <div class="lp-cta-row">
+        <p class="lede variant-marketing">We build self-hosted services in your own cloud account, then delete every credential we held. Everything stays yours.</p>
+        <div class="cta-row variant-marketing">
           <a class="btn btn-primary" href="/order">Start an order</a>
           <a class="btn btn-ghost" href="#services">See what you can order</a>
         </div>
       </div>
-      <aside class="lp-proof" aria-label="The deal, in brief">
+      <aside class="proof variant-marketing" aria-label="The deal, in brief">
         <div class="row"><span class="k">Setup</span><span class="v" id="proof-price">One-time fee</span></div>
         <div class="row"><span class="k">Hosting</span><span class="v">Your account, your bill</span></div>
         <div class="row"><span class="k">Payment</span><span class="v">UPI, reference in the form</span></div>
@@ -56,42 +56,42 @@
       </aside>
     </section>
 
-    <section class="lp-section reveal" id="services" aria-label="Services">
+    <section class="section variant-marketing reveal" id="services" aria-label="Services">
       <h2>What you can order.</h2>
       <p class="sub">Every service below is live and fulfillable. Prices are one-time setup fees; anything your cloud provider bills goes to your own account, never through us.</p>
-      <div class="lp-catalog" id="services-grid">
-        <div class="lp-skel skeleton"></div>
-        <div class="lp-skel skeleton"></div>
-        <div class="lp-skel skeleton"></div>
+      <div class="grid variant-marketing" id="services-grid">
+        <div class="skeleton skeleton"></div>
+        <div class="skeleton skeleton"></div>
+        <div class="skeleton skeleton"></div>
       </div>
     </section>
 
-    <section class="lp-section reveal" id="how" aria-label="How it works">
+    <section class="section variant-marketing reveal" id="how" aria-label="How it works">
       <h2>How it works.</h2>
       <p class="sub">No sales call required. A form, a payment reference, and a status lookup.</p>
-      <div class="lp-steps">
-        <div class="lp-step"><h3>You fill the order form</h3><p>It asks for your cloud project, keys and addresses, with the exact format for each field, inline.</p></div>
-        <div class="lp-step"><h3>You pay by UPI</h3><p>Put the transaction reference in the form. Nothing is created until the payment matches, so you are never billed for a server you did not ask for.</p></div>
-        <div class="lp-step"><h3>We verify, then build</h3><p>A human matches your reference against the bank statement, approves the order, and only then does anything get provisioned.</p></div>
-        <div class="lp-step"><h3>You get the keys</h3><p>The service installs itself, answers health checks, and hands over. Every credential we held is deleted on success.</p></div>
+      <div class="steps variant-marketing">
+        <div class="step variant-marketing"><h3>You fill the order form</h3><p>It asks for your cloud project, keys and addresses, with the exact format for each field, inline.</p></div>
+        <div class="step variant-marketing"><h3>You pay by UPI</h3><p>Put the transaction reference in the form. Nothing is created until the payment matches, so you are never billed for a server you did not ask for.</p></div>
+        <div class="step variant-marketing"><h3>We verify, then build</h3><p>A human matches your reference against the bank statement, approves the order, and only then does anything get provisioned.</p></div>
+        <div class="step variant-marketing"><h3>You get the keys</h3><p>The service installs itself, answers health checks, and hands over. Every credential we held is deleted on success.</p></div>
       </div>
       <p class="sub" style="margin-top:28px">Don't have a cloud account yet? <a href="/guide#cloud-account">Both clouds sign you up in about five minutes</a>, free tier included. You only need the account because everything stays on it.</p>
     </section>
 
-    <section class="lp-section reveal" id="status" aria-label="Order status">
+    <section class="section variant-marketing reveal" id="status" aria-label="Order status">
       <h2>Already ordered?</h2>
       <p class="sub">Paste the order ID from your confirmation to see where it stands. Only the status and the agreed amount are shown, never your credentials.</p>
-      <form class="lp-status" id="status-form">
-        <input type="text" id="status-id" name="orderId" class="lp-field" placeholder="Order ID, e.g. ord_mul8ng00yjy8tx…" autocomplete="off" aria-label="Order ID">
+      <form class="status variant-marketing" id="status-form">
+        <input type="text" id="status-id" name="orderId" class="form-input" placeholder="Order ID, e.g. ord_mul8ng00yjy8tx…" autocomplete="off" aria-label="Order ID">
         <button class="btn btn-primary" type="submit">Check status</button>
         <span id="status-out" role="status" style="font-size:14px;color:var(--ink2);"></span>
       </form>
-      <p class="lp-status-foot">Ordered more than once? <a href="/portal">Your services</a> shows every order under your email on one page, each with its progress and what to do next.</p>
+      <p class="text-muted">Ordered more than once? <a href="/portal">Your services</a> shows every order under your email on one page, each with its progress and what to do next.</p>
     </section>
-    <section class="lp-section reveal" id="pricing" aria-label="Pricing table">
+    <section class="section variant-marketing reveal" id="pricing" aria-label="Pricing table">
       <h2>Full price table</h2>
       <p class="sub">One-time setup fees. Provider charges to your own card only if you pick a paid option or a region outside the free list.</p>
-      <div class="lp-table">
+      <div class="table variant-marketing">
         <table>
           <caption class="visually-hidden">One-time setup fee and recurring cost for every service</caption>
           <thead><tr><th>Service</th><th>Cloud</th><th>Setup fee</th><th>Recurring</th></tr></thead>
@@ -100,18 +100,18 @@
       </div>
     </section>
 
-    <section class="lp-section reveal" id="trust" aria-label="What stays in your account">
+    <section class="section variant-marketing reveal" id="trust" aria-label="What stays in your account">
       <h2>What stays in your account</h2>
       <p class="sub">Everything runs in the cloud account you own. We hand over keys at the end and delete what we held.</p>
-      <div class="lp-steps">
-        <div class="lp-step"><h3>Your keys</h3><p>SSH keys and encryption keys never leave your setup; the one-time secrets are wiped the moment the build succeeds.</p></div>
-        <div class="lp-step"><h3>Your data</h3><p>Backups stay in the private Git repo you own. The service runs on your instance in your project.</p></div>
-        <div class="lp-step"><h3>Your billing</h3><p>Any provider charges go to your own card. We never see or collect them — only our one-time setup fee.</p></div>
+      <div class="steps variant-marketing">
+        <div class="step variant-marketing"><h3>Your keys</h3><p>SSH keys and encryption keys never leave your setup; the one-time secrets are wiped the moment the build succeeds.</p></div>
+        <div class="step variant-marketing"><h3>Your data</h3><p>Backups stay in the private Git repo you own. The service runs on your instance in your project.</p></div>
+        <div class="step variant-marketing"><h3>Your billing</h3><p>Any provider charges go to your own card. We never see or collect them — only our one-time setup fee.</p></div>
       </div>
     </section>
   </main>
 
-  <footer class="lp-foot">
+  <footer class="foot variant-marketing">
     <span>Vishwakarma, the engine behind the order.</span>
     <a href="/guide">Guide</a>
     <a href="/privacy">Privacy</a>
@@ -249,7 +249,7 @@ if ('IntersectionObserver' in window) {
 /* Catalogue rows replace the old card grid: one row per product, its cloud
    variants as meta, price and one Order action on the right. Page-local on
    purpose, the shared lp-* block still backs the portal. */
-.lp-catalog { border-top: 1px solid var(--border); }
+.grid variant-marketing { border-top: 1px solid var(--border); }
 .svc { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; padding: 22px 12px; margin: 0 -12px; border-bottom: 1px solid var(--border); border-radius: var(--radius); transition: background .15s; }
 .svc:hover { background: var(--surface2); }
 .svc-main { min-width: 0; }
@@ -261,15 +261,15 @@ if ('IntersectionObserver' in window) {
 .svc-guides a { font-family: var(--mono); font-size: 12px; color: var(--teal-ink); }
 .svc-buy { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
 .svc-price { font-weight: 600; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lp-skel { height: 88px; border-radius: var(--radius); margin-bottom: 10px; }
+.skeleton { height: 88px; border-radius: var(--radius); margin-bottom: 10px; }
 
 /* 68ch in the shared block is ~650px in DM Sans (wide digits), about 93
    characters a line. 52ch lands near 500px, inside the 75-character guide. */
-.lp-section > p.sub { max-width: 52ch; }
+.section variant-marketing > p.sub { max-width: 52ch; }
 
 /* Under the status form: the way back in for someone who has ordered before.
    Set quieter than the form's own copy so it does not compete with it. */
-.lp-status-foot { font-size: 13px; color: var(--ink3); margin: 14px 0 0; max-width: 60ch; }
+.status variant-marketing-foot { font-size: 13px; color: var(--ink3); margin: 14px 0 0; max-width: 60ch; }
 
 /* Sections reveal once on scroll. Under reduced motion the override below
    makes them visible and still: opacity alone must never hide content. */
@@ -278,24 +278,24 @@ if ('IntersectionObserver' in window) {
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
 @media (max-width: 640px) {
-  .lp-nav { flex-direction: column; gap: 10px; padding: 12px 0; }
-  .lp-nav .links { flex-wrap: wrap; gap: 10px 14px; justify-content: center; font-size: 13px; }
+  .nav-bar variant-marketing { flex-direction: column; gap: 10px; padding: 12px 0; }
+  .nav-bar variant-marketing .links { flex-wrap: wrap; gap: 10px 14px; justify-content: center; font-size: 13px; }
   /* Compact nav (shared/nav.js): the links are in the menu, so the bar
      collapses to one row instead of stacking. */
-  .lp-nav.lp-nav-compact { flex-direction: row; align-items: center; gap: 8px; padding: 10px 0; }
-  .lp-hero { gap: 24px; margin-bottom: 40px; }
-  .lp-hero h1 { font-size: 28px; }
-  .lp-lede { font-size: 15px; }
-  .lp-proof { padding: 16px; }
-  .lp-section { margin-bottom: 40px; }
-  .lp-section h2 { font-size: 22px; }
-  .lp-section > p.sub { font-size: 14px; }
-  .lp-status { flex-direction: column; align-items: stretch; width: 100%; padding: 14px; }
-  .lp-status input { width: 100%; min-width: 0; font-size: 14px; }
-  .lp-status button { width: 100%; }
-  .lp-steps { gap: 12px; grid-template-columns: 1fr; }
-  .lp-foot { gap: 8px 16px; font-size: 12px; padding-top: 16px; }
-  .lp-wrap { padding: 0 16px 48px; }
+  .nav-bar variant-marketing.nav-bar variant-marketing-compact { flex-direction: row; align-items: center; gap: 8px; padding: 10px 0; }
+  .hero variant-marketing { gap: 24px; margin-bottom: 40px; }
+  .hero variant-marketing h1 { font-size: 28px; }
+  .lede variant-marketing { font-size: 15px; }
+  .proof variant-marketing { padding: 16px; }
+  .section variant-marketing { margin-bottom: 40px; }
+  .section variant-marketing h2 { font-size: 22px; }
+  .section variant-marketing > p.sub { font-size: 14px; }
+  .status variant-marketing { flex-direction: column; align-items: stretch; width: 100%; padding: 14px; }
+  .status variant-marketing input { width: 100%; min-width: 0; font-size: 14px; }
+  .status variant-marketing button { width: 100%; }
+  .steps variant-marketing { gap: 12px; grid-template-columns: 1fr; }
+  .foot variant-marketing { gap: 8px 16px; font-size: 12px; padding-top: 16px; }
+  .wrap variant-marketing { padding: 0 16px 48px; }
   .svc { flex-direction: column; gap: 12px; }
   .svc-buy { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
 }
