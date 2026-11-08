@@ -91,6 +91,11 @@ html.dark {
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Author `display` on a class outranks the browser's own `[hidden]` rule, so a
+   card that is hidden in markup keeps rendering: the portal's "Checking your
+   session…" stayed above the order list for every signed-in customer because
+   .lp-card sets `display: flex`. One rule here fixes the whole class of bug. */
+[hidden] { display: none !important; }
 button { touch-action: manipulation; }
 /* Anchor links (the landing nav, guide index) glide instead of jumping; the
    reduced-motion block below turns this back off. */

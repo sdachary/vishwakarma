@@ -21,6 +21,25 @@
    order's own details, and its credential inputs stack under the copy. */
 .remove-block{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
 .remove-block input{margin-top:8px}
+/* One order per row: an order is read top to bottom (what it is, where it got
+   to, what to do next), and a 260px grid column slices the progress rail. */
+.orders{display:grid;gap:14px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.section-head h2{margin:0}
+.order-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.order-head h3{margin:0;font-size:17px;line-height:1.35;flex:1 1 12ch;min-width:0}
+.order-meta{font-size:13px;color:var(--ink3);margin:0}
+/* Progress as four coarse steps: "Confirmed" covers a matched payment or a
+   human check, "In progress" covers a build or a guide being prepared. The
+   specific state is the line below, so the rail never has to guess. */
+.rail{display:flex;gap:6px;list-style:none;margin:4px 0 0;padding:0}
+.rail-step{flex:1 1 0;border-top:2px solid var(--border2);padding-top:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink4)}
+.rail-step.rail-done{border-top-color:var(--teal);color:var(--ink3)}
+.rail-step.rail-now{border-top-color:var(--teal);color:var(--teal-ink);font-weight:500}
+.rail-date{display:block;margin-top:3px;font-size:10px;letter-spacing:0;text-transform:none;color:var(--ink4)}
+.order-next{font-size:14px;color:var(--ink2);margin:0}
+.order-note{font-size:13px;color:var(--ink3);margin:0}
+@media (max-width:560px){.rail{flex-wrap:wrap}.rail-step{flex-basis:45%}}
 </style>
 </head>
 <body>
@@ -41,7 +60,13 @@
       <h1>Your services</h1>
       <p class="sub" id="who"></p>
       <div id="notice" aria-live="polite" style="margin:14px 0"></div>
-      <section aria-label="Your orders"><h2>Orders</h2><div class="lp-grid" id="orders"></div></section>
+      <section aria-label="Your orders">
+        <div class="section-head">
+          <h2>Orders</h2>
+          <a href="/order">Order another service</a>
+        </div>
+        <div class="orders" id="orders"></div>
+      </section>
       <section class="lp-section" id="change" aria-label="Request a change">
         <h2>Request a change</h2>
         <p class="sub">Something to modify, add, or ask about on an order that is already yours. A human reads every request — this form asks, it never acts. To switch a machine off for good, say so here and it will be handled with you, not by a button.</p>
@@ -97,13 +122,92 @@ if (!orders.length) {
   ]));
 }
 const orderSelect = $('#chg-order');
+
+// What each order state means to the person reading it, in their words.
+// `step` is how far along the four-step rail the order got (5 = past the last
+// one, i.e. everything on it happened). Every status the worker can return
+// must appear here: an unlisted one falls back to "In progress", which tells
+// the customer nothing and is the support ticket this page exists to prevent.
+// `customer-pages.test.mjs` fails if the worker grows a status with no row.
+const STATUS = {
+  pending_approval: {
+    badge: 'Awaiting payment', kind: 'badge-provisioning', step: 1,
+    next: 'We are matching the payment reference from your order against our bank records. Nothing to do — an email arrives the moment it matches.',
+  },
+  needs_info: {
+    badge: 'Needs one detail', kind: 'badge-error', step: 1,
+    next: 'We emailed you about something missing. Reply to that email and the order carries on from where it stopped.',
+  },
+  approved: {
+    badge: 'Payment matched', kind: 'badge-provisioning', step: 2,
+    next: 'Your payment is confirmed. The build starts by itself — there is nothing left for you to do.',
+  },
+  provisioning: {
+    badge: 'Building', kind: 'badge-provisioning', step: 3,
+    next: 'Your service is being built inside your own cloud account. You get the handover email when it is live.',
+  },
+  handed_over: {
+    badge: 'Handed over', kind: 'badge-active', step: 4,
+    next: 'Live and yours. The steps below are for this machine; we hold none of your credentials.',
+  },
+  provisioned: {
+    badge: 'Handed over', kind: 'badge-active', step: 4,
+    next: 'Live and yours. The steps below are for this machine; we hold none of your credentials.',
+  },
+  decommissioned: {
+    badge: 'Decommissioned', kind: 'badge-inactive', step: 5,
+    next: 'Deleted on request. Your backup repo and the encryption key are the only way back to what it held.',
+  },
+  rejected: {
+    badge: 'Not started', kind: 'badge-error', step: 1,
+    next: 'We could not start this order — the reason is above. Reply to your order email if you want it looked at again.',
+  },
+};
+const UNKNOWN_STATUS = {
+  badge: 'In progress', kind: 'badge-inactive', step: 3,
+  next: 'We are looking at this order. Reply to your order email if you need an update sooner.',
+};
+const STEP_LABELS = ['Placed', 'Confirmed', 'In progress', 'Delivered'];
+
+const day = (iso) => {
+  const d = new Date(iso);
+  return iso && !Number.isNaN(d.getTime())
+    ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    : '';
+};
+
+// The rail is the answer to "is my order stuck?", so the step the order is on
+// is marked for both the eye and a screen reader — a coloured top border alone
+// is invisible to anyone not looking at it.
+const progressRail = (step, dates) => el('ol', { class: 'rail', 'aria-label': 'Order progress' },
+  STEP_LABELS.map((label, i) => {
+    const n = i + 1;
+    const state = n < step ? 'rail-done' : n === step ? 'rail-now' : 'rail-todo';
+    return el('li', { class: `rail-step ${state}`, ...(n === step ? { 'aria-current': 'step' } : {}) }, [
+      label,
+      dates[i] ? el('span', { class: 'rail-date', text: dates[i] }) : null,
+    ]);
+  }));
+
 for (const o of orders) {
-  const state = o.status.replaceAll('_', ' ');
+  const st = STATUS[o.status] || UNKNOWN_STATUS;
   const resources = Array.isArray(o.provisioned) ? o.provisioned : (o.provisioned ? [o.provisioned] : []);
   const cardKids = [
-    el('h3', { text: `${o.services.join(', ')} — ${state}` }),
-    el('p', { text: `${o.id} · ${money(o.quote?.oneTime, o.quote?.currency)} agreed` }),
-    o.message ? el('p', { text: `Note: ${o.message}` }) : null,
+    el('div', { class: 'order-head' }, [
+      el('h3', { text: o.services.join(', ') }),
+      el('span', { class: `badge ${st.kind}`, text: st.badge }),
+    ]),
+    el('p', {
+      class: 'order-meta',
+      text: [
+        o.id,
+        `${money(o.quote?.oneTime, o.quote?.currency)} agreed`,
+        day(o.createdAt) ? `placed ${day(o.createdAt)}` : '',
+      ].filter(Boolean).join(' · '),
+    }),
+    progressRail(st.step, [day(o.createdAt), day(o.approvedAt), '', day(o.handoverAt)]),
+    el('p', { class: 'order-next', text: st.next }),
+    o.message ? el('p', { class: 'order-note', text: `Note: ${o.message}` }) : null,
   ];
   for (const r of resources) {
     // A guide record is a link, not a machine: no hostname, no instance, and
@@ -168,7 +272,7 @@ for (const o of orders) {
     }
   }
   box.append(el('article', { class: 'lp-card', id: `order-${o.id}` }, cardKids));
-  orderSelect.append(el('option', { value: o.id, text: `${o.id} (${state})` }));
+  orderSelect.append(el('option', { value: o.id, text: `${o.id} (${st.badge})` }));
 }
 
 function noticeBox(kind, text) {

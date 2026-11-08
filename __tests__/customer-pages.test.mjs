@@ -79,6 +79,40 @@ describe('customer pages', () => {
     }
   })
 
+  it('describes every order status the worker can return', () => {
+    // The portal is the customer's answer to "is my order stuck?". A status with
+    // no row in its STATUS table renders as the generic "In progress" fallback —
+    // technically working, informationally useless, and exactly the gap that
+    // turns a paying customer into a support email. The worker's queue filter is
+    // the closest thing to a canonical list of the statuses an order can hold.
+    const worker = readFileSync(join(pagesDir, '_worker.js'), 'utf8')
+    const allowed = worker.match(/new Set\(\[([^\]]*pending_approval[^\]]*)\]\)/)
+    assert.ok(allowed, 'could not find the order-status allowlist in _worker.js')
+    const statuses = [...allowed[1].matchAll(/'([a-z_]+)'/g)]
+      .map((m) => m[1])
+      .filter((s) => s !== 'all')
+    assert.ok(statuses.length >= 6, `expected the order statuses, saw ${statuses.join(', ')}`)
+
+    const portal = read('portal.html')
+    const missing = statuses.filter((s) => !new RegExp(`^\\s*${s}: \\{`, 'm').test(portal))
+    assert.deepStrictEqual(
+      missing,
+      [],
+      `portal.html has no status row for: ${missing.join(', ')} — a customer sees the generic fallback instead`
+    )
+  })
+
+  it('gives every order status a badge that exists in the shared stylesheet', () => {
+    // The badge is the one word a customer reads first. A typo'd class renders
+    // as unstyled text — no colour, no border — and reads as a broken page.
+    const css = readFileSync(join(pagesDir, 'shared', 'styles.css'), 'utf8')
+    const portal = read('portal.html')
+    const used = [...portal.matchAll(/'(badge-[a-z]+)'/g)].map((m) => m[1])
+    assert.ok(used.length >= 2, `expected the portal to use shared badges, saw ${used.length}`)
+    const missing = [...new Set(used)].filter((c) => !new RegExp(`\\.${c} \\{`).test(css))
+    assert.deepStrictEqual(missing, [], `portal.html uses badge classes styles.css does not define: ${missing.join(', ')}`)
+  })
+
   it('gives every page with a repeated header a working skip link', () => {
     // The header (brand + links) is the same on every marketing page, so a
     // keyboard user tabbing in has to cross it on every page load. A skip link

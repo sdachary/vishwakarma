@@ -86,6 +86,7 @@
         <button class="btn btn-primary" type="submit">Check status</button>
         <span id="status-out" role="status" style="font-size:14px;color:var(--ink2);"></span>
       </form>
+      <p class="lp-status-foot">Ordered more than once? <a href="/portal">Your services</a> shows every order under your email on one page, each with its progress and what to do next.</p>
     </section>
     <section class="lp-section reveal" id="pricing" aria-label="Pricing table">
       <h2>Full price table</h2>
@@ -265,6 +266,10 @@ if ('IntersectionObserver' in window) {
 /* 68ch in the shared block is ~650px in DM Sans (wide digits), about 93
    characters a line. 52ch lands near 500px, inside the 75-character guide. */
 .lp-section > p.sub { max-width: 52ch; }
+
+/* Under the status form: the way back in for someone who has ordered before.
+   Set quieter than the form's own copy so it does not compete with it. */
+.lp-status-foot { font-size: 13px; color: var(--ink3); margin: 14px 0 0; max-width: 60ch; }
 
 /* Sections reveal once on scroll. Under reduced motion the override below
    makes them visible and still: opacity alone must never hide content. */
