@@ -1,0 +1,200 @@
+name: Provision A1 Flex (vm-a1-oci)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ssh_pubkey:
+        description: 'SSH public key (ssh-ed25519 AAAA...)'
+        required: true
+        type: string
+      compartment_ocid:
+        description: 'Compartment OCID (or leave empty to use tenancy)'
+        required: false
+        type: string
+      region:
+        description: 'OCI Region (home region for Always Free)'
+        required: true
+        default: 'ap-hyderabad-1'
+        type: choice
+        options:
+          - ap-hyderabad-1
+          - ap-mumbai-1
+      ad:
+        description: 'Availability Domain (e.g., Uocm:AP-HYDERABAD-1-AD-1)'
+        required: true
+        type: string
+      subnet_ocid:
+        description: 'Public Subnet OCID (must allow TCP 22 & 8080 inbound)'
+        required: true
+        type: string
+
+env:
+  VISHAWAKARMA_API: https://vishwakarma.vayalabs.in/api/v1/vishwakarma
+  SERVICE_ID: vm-a1-oci
+
+jobs:
+  provision:
+    name: Provision A1 Flex via vishwakarma
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create order
+        id: create_order
+        run: |
+          # Build values object from secrets + inputs
+          VALUES_JSON=$(cat <<EOF
+          {
+            "tenancyOcid": "${{ secrets.OCI_TENANCY_OCID }}",
+            "ociUserOcid": "${{ secrets.OCI_USER_OCID }}",
+            "ociFingerprint": "${{ secrets.OCI_FINGERPRINT }}",
+            "ociPrivateKey": "${{ secrets.OCI_PRIVATE_KEY }}",
+            "compartment": "${{ github.event.inputs.compartment_ocid || secrets.OCI_TENANCY_OCID }}",
+            "region": "${{ github.event.inputs.region }}",
+            "ad": "${{ github.event.inputs.ad }}",
+            "subnet": "${{ github.event.inputs.subnet_ocid }}",
+            "sshPubkey": "${{ github.event.inputs.ssh_pubkey }}"
+          }
+          EOF
+          )
+          
+          echo "Creating order for ${{ env.SERVICE_ID }}..."
+          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/../order" \
+            -H "Content-Type: application/json" \
+            -d "{\"ids\":[\"${{ env.SERVICE_ID }}\"],\"values\":$VALUES_JSON}")
+          
+          echo "Response: $RESPONSE"
+          
+          ORDER_ID=$(echo "$RESPONSE" | jq -r '.orderId // empty')
+          if [ -z "$ORDER_ID" ] || [ "$ORDER_ID" = "null" ]; then
+            echo "❌ Failed to create order"
+            echo "$RESPONSE" | jq .
+            exit 1
+          fi
+          
+          echo "✅ Order created: $ORDER_ID"
+          echo "order_id=$ORDER_ID" >> $GITHUB_OUTPUT
+
+      - name: Auto-fulfil (free tier)
+        id: auto_fulfil
+        run: |
+          ORDER_ID="${{ steps.create_order.outputs.order_id }}"
+          echo "Auto-fulfilling order $ORDER_ID..."
+          
+          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/../order/auto-fulfil" \
+            -H "Content-Type: application/json" \
+            -d "{\"orderId\":\"$ORDER_ID\"}")
+          
+          echo "Response: $RESPONSE"
+          
+          STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
+          if [ "$STATUS" = "handed_over" ]; then
+            echo "✅ Provisioning completed successfully"
+            echo "$RESPONSE" | jq .
+          elif [ "$STATUS" = "provisioning" ] || [ "$STATUS" = "approved" ]; then
+            echo "⏳ Provisioning in progress, will poll..."
+            echo "status=$STATUS" >> $GITHUB_OUTPUT
+          else
+            echo "❌ Auto-fulfil failed or unexpected status: $STATUS"
+            echo "$RESPONSE" | jq .
+            exit 1
+          fi
+
+      - name: Poll for completion
+        if: steps.auto_fulfil.outputs.status == 'provisioning' || steps.auto_fulfil.outputs.status == 'approved'
+        run: |
+          ORDER_ID="${{ steps.create_order.outputs.order_id }}"
+          MAX_ATTEMPTS=30
+          ATTEMPT=0
+          
+          while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            ATTEMPT=$((ATTEMPT + 1))
+            echo "Polling attempt $ATTEMPT/$MAX_ATTEMPTS..."
+            
+            RESPONSE=$(curl -s "${{ env.VISHAWAKARMA_API }}/../order/$ORDER_ID")
+            STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
+            
+            echo "Status: $STATUS"
+            
+            if [ "$STATUS" = "handed_over" ]; then
+              echo "✅ Provisioning completed!"
+              echo "$RESPONSE" | jq .
+              
+              # Extract public IP
+              PUBLIC_IP=$(echo "$RESPONSE" | jq -r '.resources[0].publicIp // empty')
+              if [ -n "$PUBLIC_IP" ] && [ "$PUBLIC_IP" != "null" ]; then
+                echo "public_ip=$PUBLIC_IP" >> $GITHUB_OUTPUT
+                echo "ssh_cmd=ssh -i ~/.ssh/your-key ubuntu@$PUBLIC_IP" >> $GITHUB_OUTPUT
+              fi
+              exit 0
+            elif [ "$STATUS" = "failed" ]; then
+              echo "❌ Provisioning failed"
+              echo "$RESPONSE" | jq .
+              exit 1
+            fi
+            
+            sleep 30
+          done
+          
+          echo "❌ Timeout waiting for provisioning"
+          exit 1
+
+      - name: Output result
+        run: |
+          ORDER_ID="${{ steps.create_order.outputs.order_id }}"
+          PUBLIC_IP="${{ steps.poll_for_completion.outputs.public_ip }}"
+          SSH_CMD="${{ steps.poll_for_completion.outputs.ssh_cmd }}"
+          
+          echo "## 🎉 A1 Flex Instance Provisioned"
+          echo ""
+          echo "**Order ID:** $ORDER_ID"
+          echo "**Public IP:** $PUBLIC_IP"
+          echo "**SSH Command:** $SSH_CMD"
+          echo ""
+          echo "### Next Steps"
+          echo "1. SSH into the instance: $SSH_CMD"
+          echo "2. Run the bootstrap script to install narad, Ollama, n8n, pihole, coturn"
+          echo "3. Configure narad with your tokens"
+          echo "4. Narad will notify you via Telegram when monitoring starts"
+
+  notify:
+    name: Notify via Narad (Telegram)
+    needs: provision
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Send Telegram notification
+        if: needs.provision.result == 'success'
+        run: |
+          ORDER_ID="${{ needs.provision.outputs.order_id }}"
+          PUBLIC_IP="${{ needs.provision.outputs.public_ip }}"
+          SSH_CMD="${{ needs.provision.outputs.ssh_cmd }}"
+          
+          MESSAGE="✅ *A1 Flex Provisioned Successfully*
+          
+*Order:* \`$ORDER_ID\`
+*Public IP:* \`$PUBLIC_IP\`
+*SSH:* \`$SSH_CMD\`
+
+Next: SSH in and run bootstrap for narad + Ollama + n8n + pihole + coturn"
+          
+          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+            -H "Content-Type: application/json" \
+            -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
+          
+      - name: Send failure notification
+        if: needs.provision.result == 'failure'
+        run: |
+          MESSAGE="❌ *A1 Flex Provisioning Failed*
+          
+Workflow: \`${{ github.workflow }}\`
+Run: \`${{ github.run_id }}\`
+Check GitHub Actions for details."
+          
+          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+            -H "Content-Type: application/json" \
+            -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"

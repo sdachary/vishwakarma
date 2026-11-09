@@ -159,7 +159,13 @@
     "free_tier_only": true,
     "allowed_regions": ["ap-hyderabad-1", "ap-mumbai-1"]
   },
-  "auto_approvable": false,
+  "auto_approvable": true,
+  "requires": {
+    "providers": ["oci-vm", "script"],
+    "free_tier_only": true,
+    "offer": "Oracle Cloud Always Free",
+    "allowed_regions": ["ap-hyderabad-1", "ap-mumbai-1"]
+  },
   "handover": [
     "SSH in with the key you gave us — the address is the IP shown above. A clean Ubuntu machine, and you are root on it.",
     "It is your machine in your cloud account: you pay Oracle directly, and deleting it removes everything on it for good.",
