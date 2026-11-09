@@ -21,25 +21,39 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Build project
-        run: echo "Static site - no build needed"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install axe-core CLI
+        run: npm install -g @axe-core/cli
 
       - name: Start preview server
         run: |
           cd pages
-          python3 -m http.server 3000 &
+          python3 -m http.server 3000 --bind 0.0.0.0 &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
           sleep 5
-        env:
-          NODE_ENV: production
+
+      - name: Wait for server
+        run: |
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:3000 && break
+            sleep 1
+          done
+          curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run axe-core scan
         run: |
+          cd pages
           npx @axe-core/cli http://localhost:3000 \
             --save \
             --exit \
             --tags wcag2aa,wcag21aa \
             --reporter json \
-            --output axe-report-vishwakarma.json
+            --output ../axe-report-vishwakarma.json
 
       - name: Upload axe report
         uses: actions/upload-artifact@v4
@@ -69,31 +83,38 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Install Lighthouse CI dependencies
-        run: npm ci
+      - name: Install dependencies
+        run: |
+          npm ci 2>/dev/null || true
+          npm install -g @lhci/cli
 
       - name: Start preview server
         run: |
           cd pages
-          python3 -m http.server 3000 &
+          python3 -m http.server 3000 --bind 0.0.0.0 &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
           sleep 5
-        env:
-          NODE_ENV: production
+
+      - name: Wait for server
+        run: |
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:3000 && break
+            sleep 1
+          done
+          curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v11
-        with:
-          urls: |
-            http://localhost:3000
-          configPath: ./lighthouserc.json
-          uploadArtifacts: true
+        run: |
+          cd pages
+          lhci autorun --config=../lighthouserc.json
 
       - name: Upload Lighthouse report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lighthouse-report-vishwakarma
-          path: ./.lighthouseci/
+          path: .lighthouseci/
           retention-days: 7
 
   # ============================================================
@@ -125,13 +146,23 @@ jobs:
       - name: Start preview server
         run: |
           cd pages
-          python3 -m http.server 3000 &
+          python3 -m http.server 3000 --bind 0.0.0.0 &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
           sleep 5
-        env:
-          NODE_ENV: production
+
+      - name: Wait for server
+        run: |
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:3000 && break
+            sleep 1
+          done
+          curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run visual regression tests
-        run: npx playwright test --project=chromium --reporter=html
+        run: |
+          cd pages
+          npx playwright test --project=chromium --reporter=html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
 
@@ -140,7 +171,7 @@ jobs:
         if: always()
         with:
           name: visual-report-vishwakarma
-          path: ./playwright-report/
+          path: pages/playwright-report/
           retention-days: 7
 
   # ============================================================
@@ -165,7 +196,7 @@ jobs:
         if: always()
         with:
           name: contrast-report-vishwakarma
-          path: ./contrast-report.json
+          path: contrast-report.json
           retention-days: 7
 
   # ============================================================
