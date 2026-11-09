@@ -4,6 +4,7 @@
   --bg3: #e4e4e7;
   --surface: #ffffff;
   --surface2: #f4f4f5;
+  --surface-card: #ffffff; /* Card surface (was --white overloaded) */
   --border: #e4e4e7;
   --border2: #d4d4d8;
   --teal: #0d9488;
@@ -25,14 +26,11 @@
   --blue: #2563eb;
   --blue-lt: #eff6ff;
   --blue-b: #93c5fd;
-  --cyan: #0d9488;
-  --cyan-lo: #f0fdfa;
   --orange: #f97316;
   --orange-lt: #fff7ed;
   --gold: #f59e0b;
   --gold-lt: #fffbeb;
-  --amber: #f59e0b;
-  --white: #ffffff;
+  --text-on-filled: #ffffff; /* Text on filled buttons (was --white overloaded) */
   --sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --mono: 'DM Mono', 'JetBrains Mono', monospace;
   --border-hi: #d4d4d8;
@@ -959,3 +957,154 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   color: var(--ink);
 }
 .lp-field:focus-visible { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* ============================================================
+   MOTION SYSTEM UPGRADE — high-end-visual-design §5 + design-taste-frontend §4.5
+   Staggered Mask Reveal, Magnetic Button, Spring Physics, Fluid Island Nav
+   ============================================================ */
+
+/* Motion Tokens — state transitions only */
+:root {
+  --motion-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-base: 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-slow: 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-gentle: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Staggered Mask Reveal — clip-path mask wipe (not translateY) */
+.mask-reveal {
+  opacity: 0;
+  clip-path: inset(100% 0 0 0);
+  animation: maskReveal var(--motion-slow) var(--spring-gentle) forwards;
+}
+.mask-reveal:nth-child(1)  { animation-delay: 100ms; }
+.mask-reveal:nth-child(2)  { animation-delay: 200ms; }
+.mask-reveal:nth-child(3)  { animation-delay: 300ms; }
+.mask-reveal:nth-child(4)  { animation-delay: 400ms; }
+.mask-reveal:nth-child(5)  { animation-delay: 500ms; }
+.mask-reveal:nth-child(6)  { animation-delay: 600ms; }
+@keyframes maskReveal { to { opacity: 1; clip-path: inset(0 0 0 0); } }
+
+/* Magnetic Button — pointer tracking + spring physics */
+.magnetic-btn {
+  transition: transform var(--motion-fast);
+  position: relative;
+}
+.magnetic-btn:hover {
+  transform: translate(var(--mx, 0), var(--my, 0));
+}
+.magnetic-btn:active { transform: scale(0.98); }
+
+/* Magnetic button nested icon circle (high-end-visual-design §4.B + §5.B) */
+.btn-icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: color-mix(in oklch, currentColor 12%, transparent);
+  transition: transform var(--motion-fast) var(--spring-gentle);
+  flex-shrink: 0;
+}
+.magnetic-btn:hover .btn-icon-circle {
+  transform: translateX(4px) translateY(-1px) scale(1.05);
+}
+.magnetic-btn:active .btn-icon-circle {
+  transform: translateX(2px) scale(0.95);
+}
+
+/* Fluid Island Nav — floating glass pill */
+.island-nav {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 8px 16px;
+  box-shadow: var(--shadow-premium);
+  z-index: 100;
+  transition: transform var(--motion-base), opacity var(--motion-base);
+  opacity: 0; transform: translateX(-50%) translateY(20px);
+}
+.island-nav.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Hamburger morph — lines → X rotation */
+.hamburger {
+  display: flex; flex-direction: column; gap: 5px;
+  width: 24px; height: 18px; cursor: pointer;
+  position: relative; justify-content: space-between;
+}
+.hamburger span {
+  display: block; width: 100%; height: 2px;
+  background: var(--ink); border-radius: 2px;
+  transition: transform var(--motion-base), opacity var(--motion-base);
+}
+.hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+/* Mobile menu — full-screen glass overlay + staggered link reveal */
+.mobile-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 50; opacity: 0; visibility: hidden;
+  transition: opacity var(--motion-base), visibility 0s var(--motion-base);
+}
+.mobile-overlay.open { opacity: 1; visibility: visible; }
+.mobile-nav {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 260px;
+  background: var(--surface); border-right: 1px solid var(--border);
+  z-index: 60; transform: translateX(-100%);
+  transition: transform var(--motion-base) var(--spring-gentle);
+  overflow-y: auto; padding: 0;
+}
+.mobile-nav.open { transform: translateX(0); }
+.mobile-nav .nav-item {
+  opacity: 0; transform: translateX(-20px);
+  transition: opacity var(--motion-base) var(--spring-gentle),
+              transform var(--motion-base) var(--spring-gentle);
+}
+.mobile-nav.open .nav-item:nth-child(1) { transition-delay: 100ms; }
+.mobile-nav.open .nav-item:nth-child(2) { transition-delay: 150ms; }
+.mobile-nav.open .nav-item:nth-child(3) { transition-delay: 200ms; }
+.mobile-nav.open .nav-item:nth-child(4) { transition-delay: 250ms; }
+.mobile-nav.open .nav-item:nth-child(5) { transition-delay: 300ms; }
+.mobile-nav.open .nav-item:nth-child(6) { transition-delay: 350ms; }
+.mobile-nav.open .nav-item { opacity: 1; transform: translateX(0); }
+
+/* Scroll progress indicator — thin top bar */
+.scroll-progress {
+  position: fixed; top: 0; left: 0; height: 3px;
+  background: var(--teal); transform-origin: left;
+  transform: scaleX(0); z-index: 1000;
+  transition: transform var(--motion-fast) linear;
+}
+
+/* Staggered section reveals */
+.mask-reveal {
+  opacity: 0;
+  clip-path: inset(100% 0 0 0);
+  animation: maskReveal var(--motion-slow) var(--spring-gentle) forwards;
+}
+.mask-reveal:nth-child(1)  { animation-delay: 100ms; }
+.mask-reveal:nth-child(2)  { animation-delay: 200ms; }
+.mask-reveal:nth-child(3)  { animation-delay: 300ms; }
+.mask-reveal:nth-child(4)  { animation-delay: 400ms; }
+.mask-revel:nth-child(5)  { animation-delay: 500ms; }
+.mask-reveal:nth-child(6)  { animation-delay: 600ms; }
+@keyframes maskReveal { to { opacity: 1; clip-path: inset(0 0 0 0); } }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .mobile-overlay { opacity: 1; visibility: visible; }
+  .mobile-nav { transform: translateX(0); }
+}
+
