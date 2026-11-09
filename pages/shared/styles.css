@@ -1108,3 +1108,59 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .mobile-nav { transform: translateX(0); }
 }
 
+
+/* ============================================================
+   BUTTON-IN-BUTTON CTA PATTERN — high-end-visual-design §4.B + §5.B
+   Primary CTAs with trailing arrow get nested icon circle
+   ============================================================ */
+
+.btn-icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in oklch, currentColor 12%, transparent);
+  transition: transform var(--motion-fast) var(--spring-gentle);
+  flex-shrink: 0;
+}
+
+.btn-primary.magnetic-btn .btn-icon-circle,
+.btn-primary-navy.magnetic-btn .btn-icon-circle {
+  transform: translateX(0) translateY(0) scale(1);
+}
+
+.btn-primary.magnetic-btn:hover .btn-icon-circle,
+.btn-primary-navy.magnetic-btn:hover .btn-icon-circle {
+  transform: translateX(4px) translateY(-1px) scale(1.05);
+}
+
+.btn-primary.magnetic-btn:active .btn-icon-circle,
+.btn-primary-navy.magnetic-btn:active .btn-icon-circle {
+  transform: translateX(2px) scale(0.95);
+}
+
+.btn-primary.magnetic-btn:active,
+.btn-primary-navy.magnetic-btn:active {
+  transform: scale(0.98);
+}
+
+/* Primary on navy (electric blue) */
+.btn-primary-navy {
+  background: var(--electric);
+  color: var(--white);
+}
+.btn-primary-navy:hover {
+  background: oklch(0.5 0.18 260);
+  color: var(--white);
+}
+.btn-primary-navy:active {
+  transform: scale(0.98);
+}
+
+/* Ghost buttons: no nested circle (text only) */
+.btn-ghost .btn-icon-circle {
+  display: none;
+}
+
