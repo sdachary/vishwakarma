@@ -173,7 +173,8 @@ describe('oci instance lifecycle', () => {
 
   it('knows the free shapes and their ceilings', () => {
     assert.ok(FREE_SHAPES['VM.Standard.E2.1.Micro'])
-    assert.strictEqual(FREE_SHAPES['VM.Standard.A1.Flex'].maxOcpus, 4)
+    assert.strictEqual(FREE_SHAPES['VM.Standard.A1.Flex'].maxOcpus, 2)
+    assert.strictEqual(FREE_SHAPES['VM.Standard.A1.Flex'].maxMemoryGbs, 12)
   })
 })
 

@@ -1943,6 +1943,208 @@ export const MANIFESTS = [
     }
   },
   {
+    "id": "vm-a1-oci",
+    "contract": 1,
+    "title": "A bare Ampere A1 VM on your Oracle Cloud",
+    "blurb": "An Ubuntu VM in an Oracle Cloud tenancy you own, on the Always Free Ampere A1 Flex shape (2 OCPU / 12GB) — your SSH key installed, nothing else.",
+    "product": {
+      "id": "bare-vm",
+      "title": "Bare VM",
+      "blurb": "A machine you own and only you can reach. No app, no n8n, no tunnel. Pick a cloud below."
+    },
+    "variant_label": "Oracle Cloud Ampere A1",
+    "pricing": {
+      "currency": "INR",
+      "one_time": 499900,
+      "recurring": 49900,
+      "recurring_cadence": "monthly",
+      "recurring_optional": true
+    },
+    "inputs": [
+      {
+        "key": "compartment",
+        "type": "text",
+        "label": "Compartment OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.compartment.… — use your tenancy root or a dedicated compartment for your VM.",
+        "guide": "oci-network",
+        "steps": [
+          "In the OCI console, open Identity → Compartments and copy the OCID.",
+          "Your tenancy root OCID works too — it is itself a compartment."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.(compartment|tenancy)\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "region",
+        "type": "select",
+        "label": "Region",
+        "group": "Your Oracle Cloud",
+        "hint": "The Always Free A1 allowance only applies in your tenancy's home region.",
+        "guide": "oci-network",
+        "steps": [
+          "Use the region your tenancy was created in (its home region).",
+          "Always Free shapes outside the home region bill at standard rates."
+        ],
+        "required": true,
+        "options": [
+          "ap-hyderabad-1",
+          "ap-mumbai-1"
+        ],
+        "default": "ap-hyderabad-1"
+      },
+      {
+        "key": "ad",
+        "type": "text",
+        "label": "Availability domain",
+        "group": "Your Oracle Cloud",
+        "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+        "guide": "oci-network",
+        "steps": [
+          "In the console header, open the region menu — availability domains are listed there.",
+          "Copy the full name exactly, prefix included, for the region you picked above."
+        ],
+        "required": true,
+        "pattern": "^[\\s\\S]{4,80}$"
+      },
+      {
+        "key": "subnet",
+        "type": "text",
+        "label": "Subnet OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.subnet.… — a public subnet you own. Its security list is yours to manage; we never touch it, so it must already allow TCP 22 (SSH) and TCP 8080 (readiness) inbound.",
+        "guide": "oci-network",
+        "steps": [
+          "Networking → Virtual cloud networks → your VCN → Subnets, and copy a subnet OCID.",
+          "Its security list must already allow TCP 22 and 8080 inbound — the engine never writes security lists.",
+          "TCP 22 carries your SSH login; TCP 8080 carries the readiness check we probe at handover."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.subnet\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "tenancyOcid",
+        "type": "text",
+        "label": "Tenancy OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.tenancy.… — Profile menu → Tenancy in the console.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Click your profile icon (top right) → Tenancy, and copy the OCID.",
+          "This scopes every call below to your tenancy and nothing else."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.tenancy\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociUserOcid",
+        "type": "text",
+        "label": "User OCID",
+        "group": "Your Oracle Cloud",
+        "hint": "ocid1.user.… — Identity → Users → your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Identity → Users, open your user, and copy its OCID.",
+          "Use a dedicated user for automation rather than your root login."
+        ],
+        "required": true,
+        "pattern": "^ocid1\\.user\\.[a-z0-9.-]+$"
+      },
+      {
+        "key": "ociFingerprint",
+        "type": "text",
+        "label": "API key fingerprint",
+        "group": "Your Oracle Cloud",
+        "hint": "aa:bb:cc:… — shown when you add the API key to your user.",
+        "guide": "oci-credentials",
+        "steps": [
+          "On your user page: API keys → Add API key → Generate, then download the private key.",
+          "Copy the fingerprint shown beside it — sixteen hex pairs separated by colons."
+        ],
+        "required": true,
+        "pattern": "^([0-9a-f]{2}:){15}[0-9a-f]{2}$"
+      },
+      {
+        "key": "ociPrivateKey",
+        "type": "secret",
+        "label": "API private key",
+        "group": "Your Oracle Cloud",
+        "hint": "The private key downloaded above. Stored encrypted, used in memory to sign API calls, deleted at handover.",
+        "guide": "oci-credentials",
+        "steps": [
+          "Paste the whole downloaded private-key file, both marker lines included.",
+          "It signs requests from our side only — Oracle never sees anything else of yours."
+        ],
+        "required": true,
+        "pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----[\\s\\S]+-----END (?:RSA )?PRIVATE KEY-----\\s*$",
+        "wipe_after": "provision_success"
+      },
+      {
+        "key": "sshPubkey",
+        "type": "textarea",
+        "label": "SSH public key",
+        "group": "Getting in",
+        "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+        "guide": "ssh-public-key",
+        "steps": [
+          "If you have no key yet, generate one with the command below, accepting all defaults.",
+          "Then print the .pub file and paste the whole single line here — this is the only way onto the machine."
+        ],
+        "command": {
+          "run": "ssh-keygen -t ed25519",
+          "label": "Run in PowerShell, Terminal or any shell, then paste the contents of ~/.ssh/id_ed25519.pub here."
+        },
+        "required": true,
+        "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\\d+)[ \\t]+[A-Za-z0-9+/]{40,}={0,3}(?: .*)?$"
+      }
+    ],
+    "requires": {
+      "providers": [
+        "oci-vm",
+        "script"
+      ],
+      "free_tier_only": true,
+      "allowed_regions": [
+        "ap-hyderabad-1",
+        "ap-mumbai-1"
+      ]
+    },
+    "auto_approvable": false,
+    "handover": [
+      "SSH in with the key you gave us — the address is the IP shown above. A clean Ubuntu machine, and you are root on it.",
+      "It is your machine in your cloud account: you pay Oracle directly, and deleting it removes everything on it for good.",
+      "Out-of-capacity here is Oracle's free-tier inventory, not a defect — retry the order after a while, or pick another AD."
+    ],
+    "provision": {
+      "provider": "oci-vm",
+      "machine_type": "VM.Standard.A1.Flex",
+      "shape_config": {
+        "ocpus": 2,
+        "memory_gbs": 12
+      },
+      "image": {
+        "os": "Canonical Ubuntu",
+        "version": "24.04"
+      },
+      "disk_gb": 50,
+      "zone_key": "ad",
+      "ssh_key": "sshPubkey",
+      "ssh_user": "ubuntu",
+      "scope_key": "compartment",
+      "region_key": "region",
+      "subnet_key": "subnet",
+      "ports": [
+        22,
+        8080
+      ],
+      "network_tags": [
+        "vm-a1-oci"
+      ],
+      "http_port": 8080,
+      "health_path": "/healthz"
+    }
+  },
+  {
     "id": "vm-gcp",
     "contract": 1,
     "title": "A bare Ubuntu VM on your GCP",

@@ -25,7 +25,7 @@ const host = (region) => `iaas.${region}.oraclecloud.com`;
  */
 export const FREE_SHAPES = {
   'VM.Standard.E2.1.Micro': { describe: 'x86, 1 OCPU, 1GB — Always Free, up to 2 instances per tenancy' },
-  'VM.Standard.A1.Flex': { maxOcpus: 4, maxMemoryGbs: 24, describe: 'ARM, Always Free within 4 OCPU + 24GB per tenancy' },
+  'VM.Standard.A1.Flex': { maxOcpus: 2, maxMemoryGbs: 12, describe: 'ARM, Always Free within 2 OCPU + 12GB per tenancy (one 2/12 or two 1/6 instances)' },
 };
 
 const sha256 = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
