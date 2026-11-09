@@ -1164,3 +1164,126 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   display: none;
 }
 
+
+/* ============================================================
+   MACRO WHITESPACE + ASYMMETRIC LAYOUTS — high-end-visual-design §4.C
+   Generous breathing room, asymmetric bento grids
+   ============================================================ */
+
+/* Section spacing scale */
+.section { padding: var(--space-4xl) 0; }           /* 96px */
+.section-lg { padding: var(--space-5xl) 0; }        /* 128px */
+.section-sm { padding: var(--space-3xl) 0; }        /* 64px */
+
+@media (max-width: 700px) {
+  .section { padding: var(--space-3xl) 0; }
+  .section-lg { padding: var(--space-4xl) 0; }
+  .section-sm { padding: var(--space-2xl) 0; }
+}
+
+/* Page container padding */
+.page { padding: var(--space-3xl) var(--space-2xl); }     /* 64px vertical, 32px horizontal */
+.page-lg { padding: var(--space-4xl) var(--space-3xl); }  /* 96px / 48px */
+.page-sm { padding: var(--space-2xl) var(--space-2xl); }  /* 32px */
+
+@media (max-width: 700px) {
+  .page { padding: var(--space-2xl) var(--space-2xl); }
+  .page-lg { padding: var(--space-3xl) var(--space-2xl); }
+}
+
+/* Asymmetric bento grid utilities */
+.bento {
+  display: grid;
+  gap: var(--space-2xl);  /* 32px */
+}
+
+.bento-asymmetric {
+  grid-template-columns: repeat(12, 1fr);
+}
+
+.bento-asymmetric .hero-card {
+  grid-column: span 8;
+}
+
+.bento-asymmetric .side-card {
+  grid-column: span 4;
+}
+
+.bento-asymmetric .equal-card {
+  grid-column: span 6;
+}
+
+/* Asymmetric stat grid - first card spans 2 */
+.stats-grid.asymmetric {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.stats-grid.asymmetric .stat-card:first-child {
+  grid-column: span 2;
+}
+
+@media (max-width: 1024px) {
+  .stats-grid.asymmetric .stat-card:first-child {
+    grid-column: span 2;
+  }
+  .stats-grid.asymmetric {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .stats-grid.asymmetric {
+    grid-template-columns: 1fr;
+  }
+  .stats-grid.asymmetric .stat-card:first-child {
+    grid-column: span 1;
+  }
+}
+
+/* Asymmetric card grid - varying heights */
+.card-grid.asymmetric {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-xl);
+}
+
+.card-grid.asymmetric .card-tall {
+  grid-row: span 2;
+}
+
+.card-grid.asymmetric .card-wide {
+  grid-column: span 2;
+}
+
+/* Pipeline node spacing */
+.pipeline { gap: var(--space-xl); }
+.p-node { margin: 0 var(--space-md); }
+
+/* AGI Widget breathing room */
+.agi-widget { padding: var(--space-xl); }
+.messages-agi { gap: var(--space-lg); }
+.msg-content-agi { padding: var(--space-md) var(--space-lg); }
+
+/* Card internal padding */
+.card { padding: var(--space-xl); }
+.card-sm { padding: var(--space-lg); }
+.card-lg { padding: var(--space-2xl); }
+
+/* Form spacing */
+.form-group { margin-bottom: var(--space-lg); }
+.form-row { gap: var(--space-lg); }
+
+/* Mobile aggressive collapse */
+@media (max-width: 600px) {
+  .bento-asymmetric .hero-card,
+  .bento-asymmetric .side-card,
+  .bento-asymmetric .equal-card {
+    grid-column: span 12;
+  }
+  .stats-grid.asymmetric .stat-card:first-child {
+    grid-column: span 1;
+  }
+  .page { padding: var(--space-xl) var(--space-lg); }
+  .section { padding: var(--space-3xl) 0; }
+}
+
