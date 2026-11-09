@@ -16,11 +16,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -31,8 +26,7 @@ jobs:
 
       - name: Start preview server
         run: |
-          cd pages
-          python3 -m http.server 3000 --bind 0.0.0.0 &
+          npx serve pages --listen 3000 --single &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
           sleep 5
@@ -47,13 +41,12 @@ jobs:
 
       - name: Run axe-core scan
         run: |
-          cd pages
           npx @axe-core/cli http://localhost:3000 \
             --save \
             --exit \
             --tags wcag2aa,wcag21aa \
             --reporter json \
-            --output ../axe-report-vishwakarma.json
+            --output axe-report-vishwakarma.json
 
       - name: Upload axe report
         uses: actions/upload-artifact@v4
@@ -72,11 +65,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -90,8 +78,7 @@ jobs:
 
       - name: Start preview server
         run: |
-          cd pages
-          python3 -m http.server 3000 --bind 0.0.0.0 &
+          npx serve pages --listen 3000 --single &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
           sleep 5
@@ -105,9 +92,7 @@ jobs:
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run Lighthouse CI
-        run: |
-          cd pages
-          lhci autorun --config=../lighthouserc.json
+        run: lhci autorun --config=lighthouserc.json
 
       - name: Upload Lighthouse report
         uses: actions/upload-artifact@v4
@@ -126,11 +111,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -145,8 +125,7 @@ jobs:
 
       - name: Start preview server
         run: |
-          cd pages
-          python3 -m http.server 3000 --bind 0.0.0.0 &
+          npx serve pages --listen 3000 --single &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
           sleep 5
@@ -160,9 +139,7 @@ jobs:
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run visual regression tests
-        run: |
-          cd pages
-          npx playwright test --project=chromium --reporter=html
+        run: npx playwright test --project=chromium --reporter=html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
 
@@ -171,7 +148,7 @@ jobs:
         if: always()
         with:
           name: visual-report-vishwakarma
-          path: pages/playwright-report/
+          path: playwright-report/
           retention-days: 7
 
   # ============================================================
@@ -208,10 +185,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
+          node-version: '20'
 
       - name: Check bundle size
         run: |
