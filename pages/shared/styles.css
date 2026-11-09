@@ -186,6 +186,21 @@ p { color: var(--ink); }
 .section-lg { padding-block: 7rem; }
 
 /* ============================================================
+   COMPONENTS — Navigation (Compact Mobile Nav)
+   The nav script adds .nav-compact to .nav-bar.variant-marketing below 640px.
+   ============================================================ */
+.nav-bar.variant-marketing.nav-compact .links {
+  display: none;
+}
+.nav-bar.variant-marketing.nav-compact .links[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ============================================================
    COMPONENTS — Buttons
    ============================================================ */
 .btn {
@@ -316,6 +331,9 @@ p { color: var(--ink); }
 .badge-error { background: var(--red-lo); color: var(--red); }
 .badge-info { background: var(--blue-lt); color: var(--blue); }
 .badge-neutral { background: var(--bg2); color: var(--ink3); }
+.badge-provisioning { background: var(--blue-lt); color: var(--blue); }
+.badge-active { background: var(--green-lt); color: var(--green); }
+.badge-inactive { background: var(--bg2); color: var(--ink3); }
 
 /* ============================================================
    COMPONENTS — Table
