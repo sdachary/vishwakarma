@@ -247,7 +247,7 @@ body { height: 100%; overflow: hidden; }
 
           <div style="margin-top:24px; padding:16px; background:var(--green-lo); border:1px solid var(--green); border-radius:8px;">
             <div style="font-size:13px; color:var(--green);"><strong>ℹ️ Usage</strong></div>
-            <div style="font-size:12px; color:var(--ink2); margin-top:8px;">1. Upload your SSH private key file<br>2. Click Generate<br>3. Download the script and run it on your machine<br>4. Connect with: <code style="color:var(--cyan)">ssh alias</code></div>
+            <div style="font-size:12px; color:var(--ink2); margin-top:8px;">1. Upload your SSH private key file<br>2. Click Generate<br>3. Download the script and run it on your machine<br>4. Connect with: <code style="color:var(--teal)">ssh alias</code></div>
           </div>
         </div>
       </div>
@@ -340,7 +340,7 @@ resource "aws_db_instance" "default" {
                   </div>
                 </div>
                 <div style="font-size:11px; color:var(--ink4); padding-top:18px;">
-                  Key stored locally. Get one at <a href="https://console.anthropic.com" target="_blank" style="color:var(--cyan);">console.anthropic.com</a>
+                  Key stored locally. Get one at <a href="https://console.anthropic.com" target="_blank" style="color:var(--teal);">console.anthropic.com</a>
                 </div>
               </div>
               <div style="display:flex; gap:12px; align-items:center;">
@@ -464,7 +464,7 @@ resource "aws_db_instance" "default" {
         <div class="step-num">2</div>
         <div class="step-content">
           <div class="step-title">Select Applications (Batch)</div>
-          <div class="step-desc">An interactive TUI menu will appear. Use <code style="color:var(--cyan)">SPACE</code> to select the tools you want (Editors, Browsers, AI models). You can select multiple items to batch install them at once.</div>
+          <div class="step-desc">An interactive TUI menu will appear. Use <code style="color:var(--teal)">SPACE</code> to select the tools you want (Editors, Browsers, AI models). You can select multiple items to batch install them at once.</div>
         </div>
       </div>
 
@@ -729,7 +729,7 @@ function renderTable() {
     const healthNum = (parseInt(c.id.slice(-2), 16) || 0) % 3;
     const health = [
       '<span style="color:var(--green)"> Active</span>',
-      '<span style="color:var(--amber)"> Expiring</span>',
+      '<span style="color:var(--gold)"> Expiring</span>',
       '<span style="color:var(--red)"> Rotation Due</span>'
     ][healthNum];
 
@@ -1007,7 +1007,7 @@ async function previewSSHKey(input) {
   preview.innerHTML = `
     <div style="padding:10px 12px; background:var(--surface2); border-radius:6px; font-size:11px; font-family:var(--mono);">
       <div><strong style="color:var(--ink);">${file.name}</strong> <span style="color:var(--ink4);">(${(file.size / 1024).toFixed(1)} KB)</span></div>
-      <div style="color:var(--ink3); margin-top:4px;">Type: <strong style="color:var(--cyan);">${type}</strong></div>
+      <div style="color:var(--ink3); margin-top:4px;">Type: <strong style="color:var(--teal);">${type}</strong></div>
       <div style="color:var(--ink4); margin-top:2px; word-break:break-all;">SHA256: ${fingerprint.slice(0, 59)}…</div>
     </div>`;
   preview.style.display = 'block';
@@ -1314,7 +1314,7 @@ function displayTfResults(data) {
   if (data.recommendations && data.recommendations.length) {
     recSection.style.display = 'block';
     recList.innerHTML = data.recommendations.map(r =>
-      `<div style="padding:10px 14px; background:var(--surface2); border-radius:8px; font-size:12px; color:var(--ink2); border-left:3px solid var(--cyan);">${r}</div>`
+      `<div style="padding:10px 14px; background:var(--surface2); border-radius:8px; font-size:12px; color:var(--ink2); border-left:3px solid var(--teal);">${r}</div>`
     ).join('');
   } else {
     recSection.style.display = 'none';

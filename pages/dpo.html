@@ -38,15 +38,15 @@
  .step-list { list-style: none; padding: 0; }
  .step-list li { font-size: 14px; color: var(--ink2); padding: 12px 0 12px 36px; position: relative; border-bottom: 1px solid var(--border); }
  .step-list li:last-child { border-bottom: none; }
- .step-list li::before { content: attr(data-step); position: absolute; left: 0; top: 12px; width: 24px; height: 24px; background: var(--teal); color: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+ .step-list li::before { content: attr(data-step); position: absolute; left: 0; top: 12px; width: 24px; height: 24px; background: var(--teal); color: var(--text-on-filled); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
  .step-list li strong { color: var(--ink); }
  .form-group { margin-bottom: 20px; }
  label { display: block; font-size: 13px; font-weight: 600; color: var(--ink2); margin-bottom: 6px; }
- input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--border2); border-radius: var(--inner-radius); font-size: 14px; font-family: var(--sans); transition: border-color 0.2s; background: var(--white); color: var(--ink); }
+ input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--border2); border-radius: var(--inner-radius); font-size: 14px; font-family: var(--sans); transition: border-color 0.2s; background: var(--surface-card); color: var(--ink); }
  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal); }
  textarea { resize: vertical; min-height: 120px; }
  .btn { padding: 12px 24px; border: none; border-radius: var(--inner-radius); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
- .btn-primary { background: var(--ink); color: var(--white); width: 100%; }
+ .btn-primary { background: var(--ink); color: var(--text-on-filled); width: 100%; }
  .btn-primary:hover { background: var(--ink2); }
  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
  .success { background: var(--green-lt); border: 1px solid var(--green-b); color: var(--green); padding: 16px; border-radius: var(--inner-radius); font-size: 14px; margin-bottom: 16px; display: none; }
