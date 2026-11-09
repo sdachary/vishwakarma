@@ -2,7 +2,7 @@ name: CI - Accessibility & Visual Regression
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/double-bezel]
   pull_request:
     branches: [main]
 
@@ -13,51 +13,40 @@ jobs:
   accessibility:
     name: A11y Scan (axe-core)
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        project: [vayalabs, bepara, chitragupta, vishwakarma]
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Setup Node
-        uses: actions/setup-node@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
-      
-      - name: Install dependencies
-        working-directory: ./${{ matrix.project }}
-        run: npm ci
-      
+          python-version: '3.11'
+
       - name: Build project
-        working-directory: ./${{ matrix.project }}
-        run: npm run build
-      
+        run: echo "Static site - no build needed"
+
       - name: Start preview server
-        working-directory: ./${{ matrix.project }}
         run: |
-          npm run preview -- --port 3000 &
-          sleep 10
+          cd pages
+          python3 -m http.server 3000 &
+          sleep 5
         env:
           NODE_ENV: production
-      
+
       - name: Run axe-core scan
-        working-directory: ./${{ matrix.project }}
         run: |
           npx @axe-core/cli http://localhost:3000 \
             --save \
             --exit \
             --tags wcag2aa,wcag21aa \
             --reporter json \
-            --output axe-report-${{ matrix.project }}.json
-      
+            --output axe-report-vishwakarma.json
+
       - name: Upload axe report
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: axe-report-${{ matrix.project }}
-          path: ./${{ matrix.project }}/axe-report-${{ matrix.project }}.json
+          name: axe-report-vishwakarma
+          path: axe-report-vishwakarma.json
           retention-days: 7
 
   # ============================================================
@@ -66,49 +55,45 @@ jobs:
   lighthouse:
     name: Lighthouse CI
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        project: [vayalabs, bepara, chitragupta, vishwakarma]
     steps:
       - uses: actions/checkout@v4
-      
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
-      
-      - name: Install dependencies
-        working-directory: ./${{ matrix.project }}
+
+      - name: Install Lighthouse CI dependencies
         run: npm ci
-      
-      - name: Build project
-        working-directory: ./${{ matrix.project }}
-        run: npm run build
-      
+
       - name: Start preview server
-        working-directory: ./${{ matrix.project }}
         run: |
-          npm run preview -- --port 3000 &
-          sleep 10
+          cd pages
+          python3 -m http.server 3000 &
+          sleep 5
         env:
           NODE_ENV: production
-      
+
       - name: Run Lighthouse CI
         uses: treosh/lighthouse-ci-action@v11
         with:
           urls: |
             http://localhost:3000
-          configPath: ./${{ matrix.project }}/lighthouserc.json
+          configPath: ./lighthouserc.json
           uploadArtifacts: true
-      
+
       - name: Upload Lighthouse report
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lighthouse-report-${{ matrix.project }}
-          path: ./${{ matrix.project }}/.lighthouseci/
+          name: lighthouse-report-vishwakarma
+          path: ./.lighthouseci/
           retention-days: 7
 
   # ============================================================
@@ -117,52 +102,45 @@ jobs:
   visual-regression:
     name: Visual Regression (Playwright)
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        project: [vayalabs, bepara, chitragupta, vishwakarma]
     steps:
       - uses: actions/checkout@v4
-      
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
-      
+
       - name: Install dependencies
-        working-directory: ./${{ matrix.project }}
         run: npm ci
-      
+
       - name: Install Playwright
-        working-directory: ./${{ matrix.project }}
         run: npx playwright install --with-deps chromium
-      
-      - name: Build project
-        working-directory: ./${{ matrix.project }}
-        run: npm run build
-      
+
       - name: Start preview server
-        working-directory: ./${{ matrix.project }}
         run: |
-          npm run preview -- --port 3000 &
-          sleep 10
+          cd pages
+          python3 -m http.server 3000 &
+          sleep 5
         env:
           NODE_ENV: production
-      
+
       - name: Run visual regression tests
-        working-directory: ./${{ matrix.project }}
-        run: |
-          npx playwright test --project=chromium --reporter=html
+        run: npx playwright test --project=chromium --reporter=html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
-      
+
       - name: Upload visual regression report
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: visual-report-${{ matrix.project }}
-          path: ./${{ matrix.project }}/playwright-report/
+          name: visual-report-vishwakarma
+          path: ./playwright-report/
           retention-days: 7
 
   # ============================================================
@@ -173,27 +151,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm ci
-        working-directory: ./scripts
-      
+
       - name: Run contrast audit
-        run: node contrast-audit.js --fail-on-aa
-        working-directory: ./scripts
-      
+        run: node scripts/contrast-audit.cjs --fail-on-aa --project=vishwakarma
+
       - name: Upload contrast report
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: contrast-report
-          path: ./scripts/contrast-report.json
+          name: contrast-report-vishwakarma
+          path: ./contrast-report.json
           retention-days: 7
 
   # ============================================================
@@ -202,36 +174,15 @@ jobs:
   bundle-size:
     name: Bundle Size Check
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        project: [vayalabs, bepara, chitragupta, vishwakarma]
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Setup Node
-        uses: actions/setup-node@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
-      
-      - name: Install dependencies
-        working-directory: ./${{ matrix.project }}
-        run: npm ci
-      
-      - name: Build project
-        working-directory: ./${{ matrix.project }}
-        run: npm run build
-      
+          python-version: '3.11'
+
       - name: Check bundle size
-        working-directory: ./${{ matrix.project }}
         run: |
-          SIZE=$(du -sh dist | cut -f1)
-          echo "Bundle size: $SIZE"
-          # Warn if > 500KB gzipped
-          GZIP_SIZE=$(gzip -c dist/assets/*.js | wc -c)
-          echo "Gzipped JS size: $GZIP_SIZE bytes"
-          if [ $GZIP_SIZE -gt 512000 ]; then
-            echo "::warning::Bundle size exceeds 500KB gzipped ($GZIP_SIZE bytes)"
-          fi
-        shell: bash
+          SIZE=$(du -sh pages | cut -f1)
+          echo "Site size: $SIZE"
