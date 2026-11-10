@@ -1998,7 +1998,7 @@ export const MANIFESTS = [
         "type": "text",
         "label": "Availability domain",
         "group": "Your Oracle Cloud",
-        "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+        "hint": "e.g. GGWV:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
         "guide": "oci-network",
         "steps": [
           "In the console header, open the region menu — availability domains are listed there.",
@@ -2133,13 +2133,65 @@ export const MANIFESTS = [
       "subnet_key": "subnet",
       "ports": [
         22,
-        8080
+        8080,
+        5678,
+        11434
       ],
       "network_tags": [
         "vm-a1-oci"
       ],
       "http_port": 8080,
-      "health_path": "/healthz"
+      "health_path": "/healthz",
+      "bootstrap": "terraform/modules/vm_a1_flex/cloud-init.yaml",
+      "post_provision_services": {
+        "description": "Optional services to install after instance provisioning",
+        "type": "multiselect",
+        "options": {
+          "narad": {
+            "name": "Narad Monitor",
+            "description": "GitHub/health/cert monitoring + Telegram bot",
+            "ports": [
+              8082
+            ]
+          },
+          "ollama": {
+            "name": "Ollama LLM",
+            "description": "Local LLM server (qwen2.5-coder:7b)",
+            "ports": [
+              11434
+            ]
+          },
+          "n8n": {
+            "name": "n8n Workflows",
+            "description": "Self-hosted workflow automation",
+            "ports": [
+              5678
+            ]
+          },
+          "pihole": {
+            "name": "Pi-hole DNS",
+            "description": "Network-wide ad blocking + DHCP",
+            "ports": [
+              53,
+              8081
+            ]
+          },
+          "coturn": {
+            "name": "Coturn TURN",
+            "description": "WebRTC TURN/STUN server",
+            "ports": [
+              3478,
+              49152,
+              65535
+            ]
+          }
+        },
+        "default": [
+          "narad",
+          "ollama",
+          "n8n"
+        ]
+      }
     }
   },
   {
