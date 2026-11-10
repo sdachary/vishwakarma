@@ -2125,7 +2125,7 @@ export const MANIFESTS = [
       },
       "image": {
         "os": "Canonical Ubuntu",
-        "version": "24.04"
+        "version": "22.04"
       },
       "disk_gb": 50,
       "zone_key": "ad",
