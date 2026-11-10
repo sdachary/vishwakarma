@@ -40,129 +40,47 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      order_id: ${{ steps.create_order.outputs.order_id }}
+      public_ip: ${{ steps.poll_for_completion.outputs.public_ip }}
+      ssh_cmd: ${{ steps.poll_for_completion.outputs.ssh_cmd }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Create order
         id: create_order
+        env:
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          COMPARTMENT_OCID: ${{ github.event.inputs.compartment_ocid || secrets.OCI_TENANCY_OCID }}
+          REGION: ${{ github.event.inputs.region }}
+          AD: ${{ github.event.inputs.ad }}
+          SUBNET_OCID: ${{ github.event.inputs.subnet_ocid }}
+          SSH_PUBKEY: ${{ github.event.inputs.ssh_pubkey }}
+          VISHAWAKARMA_API: ${{ env.VISHAWAKARMA_API }}
+          SERVICE_ID: ${{ env.SERVICE_ID }}
         run: |
-          # Build values object from secrets + inputs
-          VALUES_JSON=$(cat <<EOF
-          {
-            "tenancyOcid": "${{ secrets.OCI_TENANCY_OCID }}",
-            "ociUserOcid": "${{ secrets.OCI_USER_OCID }}",
-            "ociFingerprint": "${{ secrets.OCI_FINGERPRINT }}",
-            "ociPrivateKey": "${{ secrets.OCI_PRIVATE_KEY }}",
-            "compartment": "${{ github.event.inputs.compartment_ocid || secrets.OCI_TENANCY_OCID }}",
-            "region": "${{ github.event.inputs.region }}",
-            "ad": "${{ github.event.inputs.ad }}",
-            "subnet": "${{ github.event.inputs.subnet_ocid }}",
-            "sshPubkey": "${{ github.event.inputs.ssh_pubkey }}"
-          }
-          EOF
-          )
-          
-          echo "Creating order for ${{ env.SERVICE_ID }}..."
-          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/order" \
-            -H "Content-Type: application/json" \
-            -d "{\"ids\":[\"${{ env.SERVICE_ID }}\"],\"values\":$VALUES_JSON}")
-          
-          echo "Response: $RESPONSE"
-          
-          ORDER_ID=$(echo "$RESPONSE" | jq -r '.orderId // empty')
-          if [ -z "$ORDER_ID" ] || [ "$ORDER_ID" = "null" ]; then
-            echo "❌ Failed to create order"
-            echo "$RESPONSE" | jq .
-            exit 1
-          fi
-          
-          echo "✅ Order created: $ORDER_ID"
-          echo "order_id=$ORDER_ID" >> $GITHUB_OUTPUT
+          python3 scripts/create_order.py
 
       - name: Auto-fulfil (free tier) with retry
         id: auto_fulfil
+        env:
+          VISHAWAKARMA_API: ${{ env.VISHAWAKARMA_API }}
+          ORDER_ID: ${{ steps.create_order.outputs.order_id }}
         run: |
-          ORDER_ID="${{ steps.create_order.outputs.order_id }}"
-          MAX_RETRIES=5
-          RETRY=0
-          
-          while [ $RETRY -lt $MAX_RETRIES ]; do
-            RETRY=$((RETRY + 1))
-            echo "Auto-fulfil attempt $RETRY/$MAX_RETRIES for order $ORDER_ID..."
-            
-            RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/order/auto-fulfil" \
-              -H "Content-Type: application/json" \
-              -d "{\"orderId\":\"$ORDER_ID\"}")
-            
-            echo "Response: $RESPONSE"
-            
-            STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
-            ERROR_MSG=$(echo "$RESPONSE" | jq -r '.error.message // empty')
-            
-            if [ "$STATUS" = "handed_over" ]; then
-              echo "✅ Provisioning completed successfully"
-              echo "$RESPONSE" | jq .
-              break
-            elif [ "$STATUS" = "provisioning" ] || [ "$STATUS" = "approved" ]; then
-              echo "⏳ Provisioning in progress, will poll..."
-              echo "status=$STATUS" >> $GITHUB_OUTPUT
-              break
-            elif echo "$ERROR_MSG" | grep -q "Out of host capacity"; then
-              echo "⚠️ Out of host capacity (attempt $RETRY/$MAX_RETRIES). Retrying in 60s..."
-              sleep 60
-              continue
-            else
-              echo "❌ Auto-fulfil failed or unexpected status: $STATUS"
-              echo "$RESPONSE" | jq .
-              exit 1
-            fi
-          done
-          
-          if [ $RETRY -eq $MAX_RETRIES ]; then
-            echo "❌ Max retries reached for capacity error"
-            exit 1
-          fi
+          python3 scripts/auto_fulfil.py
 
       - name: Poll for completion
         if: steps.auto_fulfil.outputs.status == 'provisioning' || steps.auto_fulfil.outputs.status == 'approved'
         id: poll_for_completion
+        env:
+          VISHAWAKARMA_API: ${{ env.VISHAWAKARMA_API }}
+          ORDER_ID: ${{ steps.create_order.outputs.order_id }}
         run: |
-          ORDER_ID="${{ steps.create_order.outputs.order_id }}"
-          MAX_ATTEMPTS=30
-          ATTEMPT=0
-          
-          while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
-            ATTEMPT=$((ATTEMPT + 1))
-            echo "Polling attempt $ATTEMPT/$MAX_ATTEMPTS..."
-            
-            RESPONSE=$(curl -s "${{ env.VISHAWAKARMA_API }}/order/$ORDER_ID")
-            STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
-            
-            echo "Status: $STATUS"
-            
-            if [ "$STATUS" = "handed_over" ]; then
-              echo "✅ Provisioning completed!"
-              echo "$RESPONSE" | jq .
-              
-              # Extract public IP
-              PUBLIC_IP=$(echo "$RESPONSE" | jq -r '.resources[0].publicIp // empty')
-              if [ -n "$PUBLIC_IP" ] && [ "$PUBLIC_IP" != "null" ]; then
-                echo "public_ip=$PUBLIC_IP" >> $GITHUB_OUTPUT
-                echo "ssh_cmd=ssh -i ~/.ssh/your-key ubuntu@$PUBLIC_IP" >> $GITHUB_OUTPUT
-              fi
-              exit 0
-            elif [ "$STATUS" = "failed" ]; then
-              echo "❌ Provisioning failed"
-              echo "$RESPONSE" | jq .
-              exit 1
-            fi
-            
-            sleep 30
-          done
-          
-          echo "❌ Timeout waiting for provisioning"
-          exit 1
+          python3 scripts/poll_order.py
 
       - name: Output result
         run: |
@@ -194,18 +112,23 @@ jobs:
           ORDER_ID: ${{ needs.provision.outputs.order_id }}
           PUBLIC_IP: ${{ needs.provision.outputs.public_ip }}
           SSH_CMD: ${{ needs.provision.outputs.ssh_cmd }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           MESSAGE="✅ *A1 Flex Provisioned Successfully*%0A%0A*Order:* \`$ORDER_ID\`%0A*Public IP:* \`$PUBLIC_IP\`%0A*SSH:* \`$SSH_CMD\`%0A%0ANext: SSH in and run bootstrap for narad + Ollama + n8n + pihole + coturn"
           
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+          curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
             -H "Content-Type: application/json" \
-            -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
+            -d "{\"chat_id\":\"$TELEGRAM_CHAT_ID\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
 
       - name: Send Telegram notification (failure)
         if: needs.provision.result == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           MESSAGE="❌ *A1 Flex Provisioning Failed*%0A%0AWorkflow: \`${{ github.workflow }}\`%0ARun: \`${{ github.run_id }}\`%0ACheck GitHub Actions for details."
           
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+          curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
             -H "Content-Type: application/json" \
-            -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
+            -d "{\"chat_id\":\"$TELEGRAM_CHAT_ID\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
