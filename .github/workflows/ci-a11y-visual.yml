@@ -29,14 +29,21 @@ jobs:
           npx serve pages --listen 3000 --single &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
-          sleep 5
+          sleep 8
 
-      - name: Wait for server
+      - name: Wait for server (with verbose logging)
         run: |
+          echo "Waiting for server to be ready..."
           for i in $(seq 1 30); do
-            curl -s -o /dev/null http://localhost:3000 && break
-            sleep 1
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            echo "Attempt $i: Server not ready yet..."
+            sleep 2
           done
+          # Final verification
+          curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run axe-core scan
@@ -81,18 +88,25 @@ jobs:
           npx serve pages --listen 3000 --single &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
-          sleep 5
+          sleep 8
 
-      - name: Wait for server
+      - name: Wait for server (with verbose logging)
         run: |
+          echo "Waiting for server to be ready..."
           for i in $(seq 1 30); do
-            curl -s -o /dev/null http://localhost:3000 && break
-            sleep 1
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            echo "Attempt $i: Server not ready yet..."
+            sleep 2
           done
+          curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run Lighthouse CI
-        run: lhci autorun --config=lighthouserc.json
+        run: |
+          lhci autorun --config=lighthouserc.json --collect.url=http://localhost:3000
 
       - name: Upload Lighthouse report
         uses: actions/upload-artifact@v4
@@ -128,14 +142,20 @@ jobs:
           npx serve pages --listen 3000 --single &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
-          sleep 5
+          sleep 8
 
-      - name: Wait for server
+      - name: Wait for server (with verbose logging)
         run: |
+          echo "Waiting for server to be ready..."
           for i in $(seq 1 30); do
-            curl -s -o /dev/null http://localhost:3000 && break
-            sleep 1
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            echo "Attempt $i: Server not ready yet..."
+            sleep 2
           done
+          curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run visual regression tests
