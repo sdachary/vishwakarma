@@ -29,7 +29,7 @@ on:
         type: string
 
 env:
-  VISHAWAKARMA_API: https://vishwakarma.vayalabs.in/api/v1/vishwakarma
+  VISHAWAKARMA_API: https://vishwakarma.vayalabs.in/api
   SERVICE_ID: vm-a1-oci
 
 jobs:
@@ -63,7 +63,7 @@ jobs:
           )
           
           echo "Creating order for ${{ env.SERVICE_ID }}..."
-          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/../order" \
+          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/order" \
             -H "Content-Type: application/json" \
             -d "{\"ids\":[\"${{ env.SERVICE_ID }}\"],\"values\":$VALUES_JSON}")
           
@@ -85,7 +85,7 @@ jobs:
           ORDER_ID="${{ steps.create_order.outputs.order_id }}"
           echo "Auto-fulfilling order $ORDER_ID..."
           
-          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/../order/auto-fulfil" \
+          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/order/auto-fulfil" \
             -H "Content-Type: application/json" \
             -d "{\"orderId\":\"$ORDER_ID\"}")
           
@@ -116,7 +116,7 @@ jobs:
             ATTEMPT=$((ATTEMPT + 1))
             echo "Polling attempt $ATTEMPT/$MAX_ATTEMPTS..."
             
-            RESPONSE=$(curl -s "${{ env.VISHAWAKARMA_API }}/../order/$ORDER_ID")
+            RESPONSE=$(curl -s "${{ env.VISHAWAKARMA_API }}/order/$ORDER_ID")
             STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
             
             echo "Status: $STATUS"
