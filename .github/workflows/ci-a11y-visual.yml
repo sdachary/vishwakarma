@@ -1,8 +1,6 @@
-name: CI - Accessibility & Visual Regression
+name: CI - Full (PR to main only)
 
 on:
-  push:
-    branches: [main, feat/double-bezel]
   pull_request:
     branches: [main]
 
@@ -42,7 +40,6 @@ jobs:
             echo "Attempt $i: Server not ready yet..."
             sleep 2
           done
-          # Final verification
           curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
@@ -105,8 +102,7 @@ jobs:
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
       - name: Run Lighthouse CI
-        run: |
-          lhci autorun --config=lighthouserc.json --collect.url=http://localhost:3000
+        run: lhci autorun --config=lighthouserc.json --collect.url=http://localhost:3000
 
       - name: Upload Lighthouse report
         uses: actions/upload-artifact@v4
@@ -172,7 +168,7 @@ jobs:
           retention-days: 7
 
   # ============================================================
-  # CONTRAST CHECK
+  # CONTRAST CHECK (also run here for PR)
   # ============================================================
   contrast-check:
     name: Contrast Audit
@@ -197,7 +193,7 @@ jobs:
           retention-days: 7
 
   # ============================================================
-  # BUNDLE SIZE CHECK
+  # BUNDLE SIZE CHECK (also run here for PR)
   # ============================================================
   bundle-size:
     name: Bundle Size Check
