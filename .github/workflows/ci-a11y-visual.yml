@@ -1,0 +1,216 @@
+name: CI - Accessibility & Visual Regression
+
+on:
+  push:
+    branches: [main, feat/double-bezel]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ============================================================
+  # AXE-CORE ACCESSIBILITY SCAN
+  # ============================================================
+  accessibility:
+    name: A11y Scan (axe-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install axe-core CLI
+        run: npm install -g @axe-core/cli
+
+      - name: Start preview server
+        run: |
+          npx serve pages --listen 3000 --single &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
+          sleep 8
+
+      - name: Wait for server (with verbose logging)
+        run: |
+          echo "Waiting for server to be ready..."
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            echo "Attempt $i: Server not ready yet..."
+            sleep 2
+          done
+          # Final verification
+          curl -v http://localhost:3000 2>&1 | head -20
+          curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
+
+      - name: Run axe-core scan
+        run: |
+          npx @axe-core/cli http://localhost:3000 \
+            --save \
+            --exit \
+            --tags wcag2aa,wcag21aa \
+            --reporter json \
+            --output axe-report-vishwakarma.json
+
+      - name: Upload axe report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: axe-report-vishwakarma
+          path: axe-report-vishwakarma.json
+          retention-days: 7
+
+  # ============================================================
+  # LIGHTHOUSE CI
+  # ============================================================
+  lighthouse:
+    name: Lighthouse CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          npm ci 2>/dev/null || true
+          npm install -g @lhci/cli
+
+      - name: Start preview server
+        run: |
+          npx serve pages --listen 3000 --single &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
+          sleep 8
+
+      - name: Wait for server (with verbose logging)
+        run: |
+          echo "Waiting for server to be ready..."
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            echo "Attempt $i: Server not ready yet..."
+            sleep 2
+          done
+          curl -v http://localhost:3000 2>&1 | head -20
+          curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
+
+      - name: Run Lighthouse CI
+        run: |
+          lhci autorun --config=lighthouserc.json --collect.url=http://localhost:3000
+
+      - name: Upload Lighthouse report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report-vishwakarma
+          path: .lighthouseci/
+          retention-days: 7
+
+  # ============================================================
+  # VISUAL REGRESSION (PLAYWRIGHT + PIXELMATCH)
+  # ============================================================
+  visual-regression:
+    name: Visual Regression (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Start preview server
+        run: |
+          npx serve pages --listen 3000 --single &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
+          sleep 8
+
+      - name: Wait for server (with verbose logging)
+        run: |
+          echo "Waiting for server to be ready..."
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            echo "Attempt $i: Server not ready yet..."
+            sleep 2
+          done
+          curl -v http://localhost:3000 2>&1 | head -20
+          curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
+
+      - name: Run visual regression tests
+        run: npx playwright test --project=chromium --reporter=html
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+
+      - name: Upload visual regression report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-report-vishwakarma
+          path: playwright-report/
+          retention-days: 7
+
+  # ============================================================
+  # CONTRAST CHECK
+  # ============================================================
+  contrast-check:
+    name: Contrast Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run contrast audit
+        run: node scripts/contrast-audit.cjs --fail-on-aa --project=vishwakarma
+
+      - name: Upload contrast report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contrast-report-vishwakarma
+          path: contrast-report.json
+          retention-days: 7
+
+  # ============================================================
+  # BUNDLE SIZE CHECK
+  # ============================================================
+  bundle-size:
+    name: Bundle Size Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check bundle size
+        run: |
+          SIZE=$(du -sh pages | cut -f1)
+          echo "Site size: $SIZE"

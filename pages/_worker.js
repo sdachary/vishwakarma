@@ -1496,6 +1496,149 @@ ${free
         return j({ success: true, orderId: order.id, status: 'needs_info' });
       }
 
+      // POST /api/order/auto-fulfil — zero-cost auto-provision for free-tier
+      // auto-approvable services. No admin auth, no payment, no queue.
+      // Only works when ALL services on the order are auto_approvable + free_tier_only.
+      if (method === 'POST' && path === '/api/order/auto-fulfil') {
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        if (order.status !== 'pending_approval') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}; only a fresh order can be auto-fulfilled`, {}, 409, corsHeaders);
+        }
+
+        // Verify every service is auto-approvable and free-tier-only.
+        const chosen = order.services.map((id) => MANIFESTS.find((m) => m.id === id)).filter(Boolean);
+        const allAuto = chosen.every((m) => m.auto_approvable && m.requires?.free_tier_only === true);
+        if (!allAuto || !chosen.length) {
+          return errorJson('BAD_REQUEST', 'Auto-fulfil only works for free-tier auto-approvable services', {}, 403, corsHeaders);
+        }
+
+        // Reconcile (price drift check) — should be zero for free tier, but do it anyway.
+        const { action, drift } = reconcile(order.terms, chosen, {
+          offers: OFFERS, now: Date.now(), values: order.values || {},
+        });
+        if (action === 'requote') {
+          return errorJson('PRICE_CHANGED', 'Price changed since this order was placed — requote with the customer', { drift }, 409, corsHeaders);
+        }
+
+        // Auto-approve + auto-fulfil in one atomic flow.
+        const now = new Date().toISOString();
+        await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+          ...order,
+          status: 'approved',
+          approvedAt: now,
+          matchedPaymentRef: 'auto-free-tier',
+          updatedAt: now,
+        }));
+
+        // Delegate to the existing fulfil logic (copied inline to avoid recursion).
+        const builds = chosen.filter((m) => m.provision);
+        const guides = chosen.filter((m) => (m.requires.providers || []).includes('guide'));
+        if (!builds.length && !guides.length) {
+          return errorJson('BAD_REQUEST', 'Nothing on this order can be delivered', { services: order.services }, 400, corsHeaders);
+        }
+
+        await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+          ...order, status: 'provisioning', provisioningStartedAt: now, updatedAt: now,
+        }));
+
+        try {
+          const values = { ...order.values, ...(await decryptOrderSecrets(order, env)) };
+          const resources = Array.isArray(order.resources)
+            ? [...order.resources]
+            : (order.provisioned ? [{ ...order.provisioned, service: order.provisioned.service || order.services[0] || null }] : []);
+          const upsertResource = (rec) => {
+            const i = resources.findIndex((r) => r.service === rec.service);
+            if (i === -1) resources.push(rec); else resources[i] = rec;
+          };
+          const orderSlug = order.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+          for (const manifest of guides) {
+            upsertResource({
+              service: manifest.id, provider: 'guide',
+              guide: `${url.origin}/serverless-guides#${manifest.guide_anchor}`,
+            });
+          }
+          for (const manifest of builds) {
+            let provision = manifest.provision;
+            const prov = PROVIDERS[provision.provider];
+            if (!prov) throw new Error(`provision.provider: ${provision.provider} is not implemented`);
+            if (provision.machine_type_key) {
+              const mv = getValAny(values, provision.machine_type_key);
+              if (mv) provision = { ...provision, machine_type: mv };
+            }
+            let creds;
+            try {
+              creds = prov.credentialsFromValues(values);
+            } catch (e) {
+              return errorJson('VALIDATION_ERROR', String(e.message || e), {}, 400, corsHeaders);
+            }
+            const spec = {
+              ...prov.buildSpec(values, provision, { orderSlug, serviceId: manifest.id }),
+              startup: buildStartup(manifest.id, provision.bootstrap, buildEnv(manifest, values)),
+            };
+            const { instance, created } = await prov.ensureResource(creds, provision, spec);
+            const ref = prov.instanceRef(instance);
+            const ipTarget = {
+              project: spec.scope, zone: spec.area, region: spec.region || null,
+              providerRef: ref, instance,
+            };
+            const tunnel = provision.ingress?.mode === 'tunnel';
+            const probeHost = tunnel ? undefined : await prov.externalIp(creds, ipTarget);
+            const ready = await waitForHealth(
+              manifest,
+              tunnel ? values : { ...values, host: probeHost },
+              provision.http_port || 8080,
+              provision.health_path || '/healthz',
+            );
+            upsertResource({
+              service: manifest.id,
+              provider: provision.provider,
+              providerRef: ref,
+              region: spec.region,
+              zone: spec.area,
+              project: spec.scope,
+              publicIp: probeHost || null,
+              status: ready ? 'healthy' : 'unhealthy',
+              instance: instance || null,
+              healthUrl: tunnel ? undefined : (probeHost ? `http://${probeHost}:${provision.http_port || 8080}${provision.health_path || '/healthz'}` : undefined),
+              createdAt: new Date().toISOString(),
+            });
+          }
+
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order,
+            status: 'handed_over',
+            resources,
+            provisioned: resources[0] || null,
+            updatedAt: new Date().toISOString(),
+          }));
+
+          if (order.contact?.email) {
+            const first = resources[0];
+            sendEmail({
+              to: order.contact.email,
+              subject: '✅ Vaya Labs — Free tier provisioned',
+              html: `<p>Hi ${(order.contact.name || '').trim()},</p>`
+                + `<p>Your order <code>${order.id}</code> is ready.</p>`
+                + (first?.publicIp ? `<p><strong>Public IP:</strong> ${first.publicIp}</p>` : '')
+                + (first?.healthUrl ? `<p><strong>Health:</strong> <a href="${first.healthUrl}">${first.healthUrl}</a></p>` : '')
+                + `<p><strong>SSH:</strong> <code>ssh -i your-key ubuntu@${first?.publicIp || 'IP_PENDING'}</code></p>`
+                + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
+            }, env).catch((e) => console.warn('Handover email failed:', e));
+          }
+
+          return j({ success: true, orderId: order.id, status: 'handed_over', resources });
+        } catch (e) {
+          await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+            ...order, status: 'failed', message: String(e.message || e), updatedAt: new Date().toISOString(),
+          }));
+          return errorJson('INTERNAL_ERROR', 'Provisioning failed: ' + String(e.message || e), {}, 500, corsHeaders);
+        }
+      }
+
       // POST /api/change-requests — a signed-in customer asking for something
       // about an order that is already theirs: a modification, an addition, or a
       // question. This is a request, not an action: it is stored, mailed to the

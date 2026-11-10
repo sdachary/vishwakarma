@@ -1,19 +1,41 @@
 name: CI
+
 on:
   push:
-    branches: [main]
+    branches: [main, feat/double-bezel]
     paths-ignore: ['*.md', 'docs/**', '.github/**']
-  # PR checks were Pages previews only; lint and the node tests never gated a
-  # merge.
   pull_request:
     branches: [main]
     paths-ignore: ['*.md', 'docs/**', '.github/**']
   workflow_dispatch:
 
 jobs:
-  ci:
-    uses: sdachary/sdachary.github.io/.github/workflows/ci-reusable.yml@main
-    with:
-      lint-cmd: npx eslint pages/ --ext .js
-      typecheck-cmd: ''
-      test-cmd: node --test
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run lint
+        run: npm run lint
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test

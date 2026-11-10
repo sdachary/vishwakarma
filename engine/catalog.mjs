@@ -239,11 +239,11 @@ function validateProvision(m, e) {
     // too-big box fails the build, not the customer's install.
     if (p.provider === 'oci-vm' && p.shape_config !== undefined) {
       const sc = p.shape_config;
-      if (!Number.isInteger(sc?.ocpus) || sc.ocpus < 1 || sc.ocpus > 4) {
-        e.push('provision.shape_config.ocpus: integer 1–4 (the Always Free ceiling)');
+      if (!Number.isInteger(sc?.ocpus) || sc.ocpus < 1 || sc.ocpus > 2) {
+        e.push('provision.shape_config.ocpus: integer 1–2 (the Always Free ceiling)');
       }
-      if (!Number.isInteger(sc?.memory_gbs) || sc.memory_gbs < 1 || sc.memory_gbs > 24) {
-        e.push('provision.shape_config.memory_gbs: integer 1–24 (the Always Free ceiling)');
+      if (!Number.isInteger(sc?.memory_gbs) || sc.memory_gbs < 1 || sc.memory_gbs > 12) {
+        e.push('provision.shape_config.memory_gbs: integer 1–12 (the Always Free ceiling)');
       }
     }
   }

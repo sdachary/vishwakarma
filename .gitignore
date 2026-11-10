@@ -39,3 +39,6 @@ __pycache__/
 # Worktrees
 .worktrees/
 worktrees/
+test-results/
+playwright-report/
+.lighthouseci/
