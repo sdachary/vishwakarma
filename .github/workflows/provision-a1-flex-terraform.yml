@@ -1,0 +1,359 @@
+name: Provision A1 Flex with Terraform + Service Selection
+
+on:
+  workflow_dispatch:
+    inputs:
+      ssh_pubkey:
+        description: 'SSH public key (ssh-ed25519 AAAA...)'
+        required: true
+        type: string
+      compartment_ocid:
+        description: 'Compartment OCID (or leave empty for tenancy)'
+        required: false
+        type: string
+      region:
+        description: 'OCI Region (home region for Always Free)'
+        required: true
+        default: 'ap-hyderabad-1'
+        type: choice
+        options:
+          - ap-hyderabad-1
+          - ap-mumbai-1
+      ad:
+        description: 'Availability Domain (must match subnet AD)'
+        required: true
+        default: 'GGWV:AP-HYDERABAD-1-AD-1'
+        type: string
+      subnet_ocid:
+        description: 'Public Subnet OCID (must allow TCP 22 & 8080)'
+        required: true
+        type: string
+      services_to_install:
+        description: 'Comma-separated services to install after provisioning'
+        required: false
+        default: 'narad,ollama,n8n'
+        type: string
+      vcn_ocid:
+        description: 'VCN OCID for security list (optional)'
+        required: false
+        type: string
+      nsg_ocid:
+        description: 'NSG OCID (optional)'
+        required: false
+        type: string
+
+env:
+  VISHAWAKARMA_API: https://vishwakarma.vayalabs.in/api
+  TF_VAR_tenancy_ocid: ${{ secrets.OCI_TENANCY_OCID }}
+  TF_VAR_user_ocid: ${{ secrets.OCI_USER_OCID }}
+  TF_VAR_fingerprint: ${{ secrets.OCI_FINGERPRINT }}
+  TF_VAR_private_key_path: /home/runner/.oci/oci_api_key.pem
+  TF_VAR_region: ${{ github.event.inputs.region }}
+  TF_VAR_compartment_ocid: ${{ github.event.inputs.compartment_ocid || secrets.OCI_TENANCY_OCID }}
+  TF_VAR_instance_name: oradev-a1
+  TF_VAR_availability_domain: ${{ github.event.inputs.ad }}
+  TF_VAR_ocpus: 2
+  TF_VAR_memory_in_gbs: 12
+  TF_VAR_boot_volume_size_in_gbs: 50
+  TF_VAR_subnet_ocid: ${{ github.event.inputs.subnet_ocid }}
+  TF_VAR_vcn_ocid: ${{ github.event.inputs.vcn_ocid }}
+  TF_VAR_nsg_ocid: ${{ github.event.inputs.nsg_ocid }}
+  TF_VAR_ssh_public_key: ${{ github.event.inputs.ssh_pubkey }}
+  TF_VAR_assign_public_ip: true
+  TF_VAR_service_port: 8080
+  TF_VAR_service_name: vm-a1-oci
+  TF_VAR_environment: prod
+
+jobs:
+  terraform-provision:
+    name: Provision A1 Flex with Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      public_ip: ${{ steps.terraform.outputs.public_ip }}
+      ssh_command: ${{ steps.terraform.outputs.ssh_command }}
+      instance_id: ${{ steps.terraform.outputs.instance_id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.x
+          terraform_wrapper: true
+
+      - name: Setup OCI CLI (for image lookup)
+        run: |
+          bash -c "$(curl -L https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh)" -- --accept-all-defaults
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Configure OCI credentials
+        run: |
+          mkdir -p ~/.oci
+          echo "${{ secrets.OCI_PRIVATE_KEY }}" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+
+      - name: Initialize Terraform
+        id: init
+        run: |
+          cd terraform/examples/vm_a1_flex
+          terraform init -input=false
+
+      - name: Terraform Plan
+        id: plan
+        run: |
+          cd terraform/examples/vm_a1_flex
+          terraform plan -input=false -out=tfplan
+
+      - name: Terraform Apply (with retry on capacity)
+        id: terraform
+        run: |
+          cd terraform/examples/vm_a1_flex
+          MAX_RETRIES=5
+          RETRY=0
+          
+          while [ $RETRY -lt $MAX_RETRIES ]; do
+            RETRY=$((RETRY + 1))
+            echo "Terraform apply attempt $RETRY/$MAX_RETRIES..."
+            
+            if terraform apply -input=false -auto-approve tfplan 2>&1 | tee apply.log; then
+              echo "✅ Terraform apply succeeded"
+              break
+            else
+              if grep -q "Out of host capacity" apply.log; then
+                echo "⚠️ Out of host capacity (attempt $RETRY/$MAX_RETRIES). Waiting 60s..."
+                sleep 60
+                # Refresh plan for retry
+                terraform plan -input=false -out=tfplan
+                continue
+              else
+                echo "❌ Terraform apply failed with non-capacity error"
+                cat apply.log
+                exit 1
+              fi
+            fi
+          done
+          
+          if [ $RETRY -eq $MAX_RETRIES ]; then
+            echo "❌ Max retries reached for capacity error"
+            exit 1
+          fi
+          
+          # Extract outputs
+          PUBLIC_IP=$(terraform output -raw public_ip)
+          SSH_CMD=$(terraform output -raw ssh_command)
+          INSTANCE_ID=$(terraform output -raw instance_id)
+          
+          echo "public_ip=$PUBLIC_IP" >> $GITHUB_OUTPUT
+          echo "ssh_command=$SSH_CMD" >> $GITHUB_OUTPUT
+          echo "instance_id=$INSTANCE_ID" >> $GITHUB_OUTPUT
+
+      - name: Wait for cloud-init completion
+        if: steps.terraform.outputs.public_ip != ''
+        run: |
+          PUBLIC_IP="${{ steps.terraform.outputs.public_ip }}"
+          echo "Waiting for cloud-init to complete on $PUBLIC_IP..."
+          
+          MAX_ATTEMPTS=30
+          ATTEMPT=0
+          
+          while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            ATTEMPT=$((ATTEMPT + 1))
+            echo "Check $ATTEMPT/$MAX_ATTEMPTS..."
+            
+            if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 -i ~/.ssh/your-key ubuntu@$PUBLIC_IP "test -f /var/log/cloud-init-complete.log" 2>/dev/null; then
+              echo "✅ Cloud-init completed"
+              break
+            fi
+            
+            if [ $ATTEMPT -eq $MAX_ATTEMPTS ]; then
+              echo "⚠️ Cloud-init not confirmed complete, continuing anyway..."
+            fi
+            
+            sleep 30
+          done
+
+  install-services:
+    name: Install Selected Services
+    needs: terraform-provision
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: needs.terraform-provision.outputs.public_ip != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install services on provisioned instance
+        env:
+          PUBLIC_IP: ${{ needs.terraform-provision.outputs.public_ip }}
+          SSH_CMD: ${{ needs.terraform-provision.outputs.ssh_command }}
+          SERVICES: ${{ github.event.inputs.services_to_install }}
+        run: |
+          python3 << 'PYEOF'
+import os, sys, time, subprocess, json
+
+public_ip = os.environ["PUBLIC_IP"]
+ssh_cmd = os.environ["SSH_CMD"]
+services_str = os.environ["SERVICES"]
+services = [s.strip() for s in services_str.split(",") if s.strip()]
+
+print(f"Installing services on {public_ip}: {services}")
+
+# Build the bootstrap command
+bootstrap_script = f"""#!/bin/bash
+set -euo pipefail
+
+echo "=== Service Installation Started at $(date) ==="
+
+# Ensure Docker is running
+sudo systemctl start docker
+sudo usermod -aG docker ubuntu
+
+# Tailscale
+if ! command -v tailscale &> /dev/null; then
+    curl -fsSL https://tailscale.com/install.sh | sh
+fi
+sudo tailscale up --ssh --advertise-exit-node
+
+SERVICES="{' '.join(services)}
+
+for svc in $SERVICES; do
+    case $svc in
+        narad)
+            echo "Installing Narad..."
+            cd /opt
+            if [ ! -d "narad" ]; then
+                git clone https://github.com/sdachary/narad.git
+            fi
+            cd narad
+            # Fix Dockerfile for arm64 if needed
+            if grep -q "sops.*amd64" Dockerfile 2>/dev/null; then
+                sed -i 's|sops.*amd64|sops.*arm64|g' Dockerfile
+            fi
+            docker compose up -d --build narad
+            # Wait for health
+            for i in {{1..30}}; do
+                if curl -sf http://localhost/health >/dev/null; then
+                    echo "Narad healthy"
+                    break
+                fi
+                sleep 5
+            done
+            ;;
+        ollama)
+            echo "Installing Ollama..."
+            curl -fsSL https://ollama.com/install.sh | sh
+            sudo systemctl enable --now ollama
+            sleep 5
+            ollama pull qwen2.5-coder:7b
+            ;;
+        n8n)
+            echo "Starting n8n..."
+            docker run -d --name n8n --restart unless-stopped \\
+              -p 5678:5678 -v ~/.n8n:/home/node/.n8n \\
+              -e N8N_ENCRYPTION_KEY="$(openssl rand -hex 32)" \\
+              -e N8N_HOST=0.0.0.0 -e N8N_PORT=5678 \\
+              n8nio/n8n:latest
+            ;;
+        pihole)
+            echo "Pi-hole requires manual config copy from old instance"
+            ;;
+        coturn)
+            echo "Coturn requires manual config copy from old instance"
+            ;;
+        *)
+            echo "Unknown service: $svc"
+            ;;
+    esac
+done
+
+echo "=== Service Installation Complete at $(date) ==="
+echo "Services: $SERVICES"
+"""
+
+# Write script to temp file and execute via SSH
+with open("/tmp/bootstrap.sh", "w") as f:
+    f.write(bootstrap_script)
+
+# Execute via SSH
+ssh_key = os.path.expanduser("~/.ssh/your-key")
+if not os.path.exists(ssh_key):
+    # Try common locations
+    for key_path in [
+        os.path.expanduser("~/.ssh/id_ed25519"),
+        os.path.expanduser("~/.ssh/id_rsa"),
+        "/home/runner/.ssh/id_ed25519",
+    ]:
+        if os.path.exists(key_path):
+            ssh_key = key_path
+            break
+
+cmd = [
+    "ssh", "-o", "StrictHostKeyChecking=no",
+    "-o", "ConnectTimeout=30",
+    "-i", ssh_key,
+    f"ubuntu@{public_ip}",
+    "bash -s"
+]
+
+with open("/tmp/bootstrap.sh", "rb") as f:
+    result = subprocess.run(cmd, input=f.read(), capture_output=True, text=True, timeout=600)
+    print(result.stdout)
+    if result.stderr:
+        print("STDERR:", result.stderr, file=sys.stderr)
+    
+    if result.returncode != 0:
+        print(f"❌ Bootstrap failed with exit code {result.returncode}")
+        sys.exit(1)
+
+print("✅ All services installed successfully")
+PYEOF
+
+  notify:
+    name: Notify via Telegram
+    needs: [terraform-provision, install-services]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Send Telegram notification (success)
+        if: needs.terraform-provision.result == 'success' && needs.install-services.result == 'success'
+        env:
+          PUBLIC_IP: ${{ needs.terraform-provision.outputs.public_ip }}
+          SSH_CMD: ${{ needs.terraform-provision.outputs.ssh_command }}
+          INSTANCE_ID: ${{ needs.terraform-provision.outputs.instance_id }}
+          SERVICES: ${{ github.event.inputs.services_to_install }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          MESSAGE="✅ *A1 Flex Provisioned + Services Installed*
+          
+*Instance:* \`${{ needs.terraform-provision.outputs.instance_id }}\`
+*Public IP:* \`${{ needs.terraform-provision.outputs.public_ip }}\`
+*SSH:* \`${{ needs.terraform-provision.outputs.ssh_command }}\`
+*Services:* \`${{ github.event.inputs.services_to_install }}\`
+
+Next: SSH in and configure services. Narad will notify via Telegram when monitoring starts."
+          
+          curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            -H "Content-Type: application/json" \
+            -d "{\"chat_id\":\"$TELEGRAM_CHAT_ID\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
+
+      - name: Send Telegram notification (failure)
+        if: needs.terraform-provision.result == 'failure' || needs.install-services.result == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          MESSAGE="❌ *A1 Flex Provisioning Failed*
+          
+Workflow: \`${{ github.workflow }}\`
+Run: \`${{ github.run_id }}\`
+Check GitHub Actions for details."
+          
+          curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            -H "Content-Type: application/json" \
+            -d "{\"chat_id\":\"$TELEGRAM_CHAT_ID\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
