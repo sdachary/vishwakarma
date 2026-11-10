@@ -146,6 +146,11 @@ const STATUS = {
     badge: 'Building', kind: 'badge-provisioning', step: 3,
     next: 'Your service is being built inside your own cloud account. You get the handover email when it is live.',
   },
+  capacity_wait: {
+    badge: 'Waiting for capacity', kind: 'badge-provisioning', step: 2,
+    next: 'Oracle free-tier capacity is full. We will retry automatically, or you can retry now.',
+    retryable: true,
+  },
   handed_over: {
     badge: 'Handed over', kind: 'badge-active', step: 4,
     next: 'Live and yours. The steps below are for this machine; we hold none of your credentials.',
@@ -235,6 +240,28 @@ for (const o of orders) {
       ]));
     }
   }
+  // Retry for capacity_wait orders — free-tier capacity can be intermittent
+  if (o.status === 'capacity_wait') {
+    const retryBtn = el('button', { class: 'btn btn-primary', type: 'button', text: 'Retry provisioning now' });
+    retryBtn.addEventListener('click', async () => {
+      if (!confirm('Retry provisioning now? This will re-attempt the build in your cloud account.')) return;
+      retryBtn.disabled = true;
+      retryBtn.textContent = 'Retrying…';
+      try {
+        await api('/api/order/retry', { orderId: o.id });
+        location.reload();
+      } catch (err) {
+        noticeBox('error', err.message);
+        retryBtn.disabled = false;
+        retryBtn.textContent = 'Retry provisioning now';
+      }
+    });
+    cardKids.push(el('div', { class: 'remove-block' }, [
+      el('p', { class: 'sub', text: 'Oracle free-tier capacity is temporarily full. You can wait for auto-retry or retry now.' }),
+      retryBtn,
+    ]));
+  }
+
   // Removal is per service, never "delete everything": each live resource gets
   // its own form, its own fresh credential, and its own confirm. The fields
   // come from the shared provider table, so adding a cloud never means
