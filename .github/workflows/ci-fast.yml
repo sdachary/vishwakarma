@@ -1,0 +1,39 @@
+name: CI - Fast (every push)
+
+on:
+  push:
+    branches: [main, feat/double-bezel]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ============================================================
+  # CONTRAST CHECK (fast, <10s)
+  # ============================================================
+  contrast-check:
+    name: Contrast Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run contrast audit
+        run: node scripts/contrast-audit.cjs --fail-on-aa --project=vishwakarma
+
+  # ============================================================
+  # BUNDLE SIZE CHECK (fast, <10s)
+  # ============================================================
+  bundle-size:
+    name: Bundle Size Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check bundle size
+        run: |
+          SIZE=$(du -sh pages | cut -f1)
+          echo "Site size: $SIZE"
