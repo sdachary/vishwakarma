@@ -31,7 +31,7 @@ export default defineConfig({
   ],
 
   webServer: process.env.CI ? undefined : {
-    command: 'python3 -m http.server 3000 --bind 0.0.0.0',
+    command: 'npx serve pages --listen 3000 --single',
     url: 'http://localhost:3000',
     reuseExistingServer: true,
     timeout: 120000,
