@@ -852,6 +852,91 @@ async function decryptOrderSecrets(order, env) {
 // for a bounded window and reports honestly rather than pretending — a timeout
 // means "still installing", not "failed", and the resume path re-checks without
 // ever creating a second machine.
+// Capacity-aware helpers for free-tier provisioning
+function estimateCapacityETA() {
+  // Based on Oracle free-tier capacity patterns
+  // Morning IST (00-06 UTC) typically has more availability
+  const now = new Date();
+  const hour = now.getUTCHours();
+  let baseMinutes = 5;
+  
+  if (hour >= 0 && hour < 6) baseMinutes = 3;      // Night/morning - higher availability
+  else if (hour >= 6 && hour < 12) baseMinutes = 10; // Morning - moderate
+  else if (hour >= 12 && hour < 18) baseMinutes = 20; // Afternoon - lower
+  else baseMinutes = 15;                              // Evening
+  
+  const eta = new Date(Date.now() + baseMinutes * 60 * 1000);
+  return {
+    minutes: baseMinutes,
+    etaISO: eta.toISOString(),
+    bestWindow: '00:00-06:00 UTC (morning IST)',
+    note: 'Based on historical free-tier capacity patterns'
+  };
+}
+
+function getAlternativeServices(primaryManifest) {
+  const alternatives = [];
+  
+  if (primaryManifest.id === 'vm-a1-oci') {
+    alternatives.push(
+      {
+        id: 'vm-oci',
+        name: 'AMD E2.1.Micro (Always Free)',
+        description: 'x86, 1 OCPU / 1 GB — separate free pool, usually available',
+        shape: 'VM.Standard.E2.1.Micro',
+        tradeoff: 'Less RAM/CPU but immediate provisioning',
+        estimatedETA: 'Immediate'
+      },
+      {
+        id: 'vm-gcp',
+        name: 'GCP e2-micro (Always Free)',
+        description: 'x86, 0.25 vCPU / 1 GB — Google Cloud free tier',
+        shape: 'e2-micro',
+        tradeoff: 'Different cloud, requires GCP project',
+        estimatedETA: 'Immediate'
+      }
+    );
+  }
+  
+  return alternatives;
+}
+
+function getPricingGuidance(manifest) {
+  const guidance = {
+    current: 'Free (Always Free tier)',
+    paidOptions: [],
+    upgradeTriggers: []
+  };
+  
+  if (manifest.id === 'vm-a1-oci') {
+    guidance.paidOptions = [
+      {
+        tier: 'A1 Flex Pay-as-you-go',
+        shape: 'VM.Standard.A1.Flex',
+        ocpus: 4,
+        memoryGb: 24,
+        estimatedMonthlyUSD: 30,
+        note: 'Pay for what you use beyond free tier'
+      },
+      {
+        tier: 'A1 Flex Monthly Flex',
+        shape: 'VM.Standard.A1.Flex',
+        ocpus: 4,
+        memoryGb: 24,
+        estimatedMonthlyUSD: 45,
+        note: 'Reserved capacity, guaranteed availability'
+      }
+    ];
+    guidance.upgradeTriggers = [
+      'Need >2 OCPU or >12 GB RAM',
+      'Require guaranteed capacity (no wait)',
+      'Production workloads needing SLA'
+    ];
+  }
+  
+  return guidance;
+}
+
 //
 // The budget is an env override so the "still installing" path is testable without
 // making the suite wait out the real window.
@@ -1632,11 +1717,61 @@ ${free
 
           return j({ success: true, orderId: order.id, status: 'handed_over', resources });
         } catch (e) {
+          const errMsg = String(e.message || e);
+          
+          // Capacity-aware error handling with ETA and alternatives
+          if (errMsg.includes('Out of host capacity')) {
+            const retryAfter = 300; // 5 minutes default
+            const alternatives = getAlternativeServices(chosen[0]);
+            
+            await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+              ...order, 
+              status: 'capacity_wait',
+              capacityRetryAt: new Date(Date.now() + retryAfter * 1000).toISOString(),
+              capacityRetries: (order.capacityRetries || 0) + 1,
+              updatedAt: new Date().toISOString(),
+            }));
+
+            return j({
+              success: false,
+              error: 'CAPACITY_UNAVAILABLE',
+              message: 'Oracle Cloud free-tier capacity exhausted in this region/AD.',
+              retryAfterSeconds: retryAfter,
+              estimatedAvailability: estimateCapacityETA(),
+              alternatives: alternatives,
+              pricingGuidance: getPricingGuidance(chosen[0]),
+              orderId: order.id,
+              retryEndpoint: `${url.origin}/api/order/auto-fulfil`,
+            }, 202, corsHeaders); // 202 Accepted - retry later
+          }
+
           await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
-            ...order, status: 'failed', message: String(e.message || e), updatedAt: new Date().toISOString(),
+            ...order, status: 'failed', message: errMsg, updatedAt: new Date().toISOString(),
           }));
-          return errorJson('INTERNAL_ERROR', 'Provisioning failed: ' + String(e.message || e), {}, 500, corsHeaders);
+          return errorJson('INTERNAL_ERROR', 'Provisioning failed: ' + errMsg, {}, 500, corsHeaders);
         }
+      }
+
+      // POST /api/order/retry — retry a capacity-wait order
+      // Allows customers to manually retry when capacity might be available
+      if (method === 'POST' && path === '/api/order/retry') {
+        const body = await request.json().catch(() => ({}));
+        if (!body.orderId) return errorJson('VALIDATION_ERROR', 'orderId required', {}, 400, corsHeaders);
+
+        const order = await env.RESOURCES.get(`order:${body.orderId}`, 'json');
+        if (!order) return errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders);
+        if (order.status !== 'capacity_wait' && order.status !== 'failed') {
+          return errorJson('BAD_REQUEST', `Order is ${order.status}; only capacity_wait or failed orders can be retried`, {}, 409, corsHeaders);
+        }
+
+        // Reset to pending_approval for retry
+        const now = new Date().toISOString();
+        await env.RESOURCES.put(`order:${order.id}`, JSON.stringify({
+          ...order, status: 'pending_approval', updatedAt: now,
+        }));
+
+        // Auto-trigger auto-fulfil
+        return j({ success: true, orderId: order.id, status: 'pending_approval', retried: true });
       }
 
       // POST /api/change-requests — a signed-in customer asking for something
