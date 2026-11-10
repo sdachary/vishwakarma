@@ -2123,10 +2123,7 @@ export const MANIFESTS = [
         "ocpus": 2,
         "memory_gbs": 12
       },
-      "image": {
-        "os": "Canonical Ubuntu",
-        "version": "22.04"
-      },
+      "image": "ocid1.image.oc1.ap-hyderabad-1.aaaaaaaaitsncvsm7myfeormnp3tpb3chnipk32zf73sbknguhhuee7g4qwa",
       "disk_gb": 50,
       "zone_key": "ad",
       "ssh_key": "sshPubkey",
