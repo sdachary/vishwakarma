@@ -20,8 +20,9 @@ on:
           - ap-hyderabad-1
           - ap-mumbai-1
       ad:
-        description: 'Availability Domain (e.g., Uocm:AP-HYDERABAD-1-AD-1)'
+        description: 'Availability Domain (must match subnet AD: GGWV:AP-HYDERABAD-1-AD-1)'
         required: true
+        default: 'GGWV:AP-HYDERABAD-1-AD-1'
         type: string
       subnet_ocid:
         description: 'Public Subnet OCID (must allow TCP 22 & 8080 inbound)'
@@ -79,28 +80,47 @@ jobs:
           echo "✅ Order created: $ORDER_ID"
           echo "order_id=$ORDER_ID" >> $GITHUB_OUTPUT
 
-      - name: Auto-fulfil (free tier)
+      - name: Auto-fulfil (free tier) with retry
         id: auto_fulfil
         run: |
           ORDER_ID="${{ steps.create_order.outputs.order_id }}"
-          echo "Auto-fulfilling order $ORDER_ID..."
+          MAX_RETRIES=5
+          RETRY=0
           
-          RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/order/auto-fulfil" \
-            -H "Content-Type: application/json" \
-            -d "{\"orderId\":\"$ORDER_ID\"}")
+          while [ $RETRY -lt $MAX_RETRIES ]; do
+            RETRY=$((RETRY + 1))
+            echo "Auto-fulfil attempt $RETRY/$MAX_RETRIES for order $ORDER_ID..."
+            
+            RESPONSE=$(curl -s -X POST "${{ env.VISHAWAKARMA_API }}/order/auto-fulfil" \
+              -H "Content-Type: application/json" \
+              -d "{\"orderId\":\"$ORDER_ID\"}")
+            
+            echo "Response: $RESPONSE"
+            
+            STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
+            ERROR_MSG=$(echo "$RESPONSE" | jq -r '.error.message // empty')
+            
+            if [ "$STATUS" = "handed_over" ]; then
+              echo "✅ Provisioning completed successfully"
+              echo "$RESPONSE" | jq .
+              break
+            elif [ "$STATUS" = "provisioning" ] || [ "$STATUS" = "approved" ]; then
+              echo "⏳ Provisioning in progress, will poll..."
+              echo "status=$STATUS" >> $GITHUB_OUTPUT
+              break
+            elif echo "$ERROR_MSG" | grep -q "Out of host capacity"; then
+              echo "⚠️ Out of host capacity (attempt $RETRY/$MAX_RETRIES). Retrying in 60s..."
+              sleep 60
+              continue
+            else
+              echo "❌ Auto-fulfil failed or unexpected status: $STATUS"
+              echo "$RESPONSE" | jq .
+              exit 1
+            fi
+          done
           
-          echo "Response: $RESPONSE"
-          
-          STATUS=$(echo "$RESPONSE" | jq -r '.status // empty')
-          if [ "$STATUS" = "handed_over" ]; then
-            echo "✅ Provisioning completed successfully"
-            echo "$RESPONSE" | jq .
-          elif [ "$STATUS" = "provisioning" ] || [ "$STATUS" = "approved" ]; then
-            echo "⏳ Provisioning in progress, will poll..."
-            echo "status=$STATUS" >> $GITHUB_OUTPUT
-          else
-            echo "❌ Auto-fulfil failed or unexpected status: $STATUS"
-            echo "$RESPONSE" | jq .
+          if [ $RETRY -eq $MAX_RETRIES ]; then
+            echo "❌ Max retries reached for capacity error"
             exit 1
           fi
 
