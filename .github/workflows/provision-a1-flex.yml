@@ -106,6 +106,7 @@ jobs:
 
       - name: Poll for completion
         if: steps.auto_fulfil.outputs.status == 'provisioning' || steps.auto_fulfil.outputs.status == 'approved'
+        id: poll_for_completion
         run: |
           ORDER_ID="${{ steps.create_order.outputs.order_id }}"
           MAX_ATTEMPTS=30
@@ -167,33 +168,23 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     steps:
-      - name: Send Telegram notification
+      - name: Send Telegram notification (success)
         if: needs.provision.result == 'success'
+        env:
+          ORDER_ID: ${{ needs.provision.outputs.order_id }}
+          PUBLIC_IP: ${{ needs.provision.outputs.public_ip }}
+          SSH_CMD: ${{ needs.provision.outputs.ssh_cmd }}
         run: |
-          ORDER_ID="${{ needs.provision.outputs.order_id }}"
-          PUBLIC_IP="${{ needs.provision.outputs.public_ip }}"
-          SSH_CMD="${{ needs.provision.outputs.ssh_cmd }}"
-          
-          MESSAGE="✅ *A1 Flex Provisioned Successfully*
-          
-*Order:* \`$ORDER_ID\`
-*Public IP:* \`$PUBLIC_IP\`
-*SSH:* \`$SSH_CMD\`
-
-Next: SSH in and run bootstrap for narad + Ollama + n8n + pihole + coturn"
+          MESSAGE="✅ *A1 Flex Provisioned Successfully*%0A%0A*Order:* \`$ORDER_ID\`%0A*Public IP:* \`$PUBLIC_IP\`%0A*SSH:* \`$SSH_CMD\`%0A%0ANext: SSH in and run bootstrap for narad + Ollama + n8n + pihole + coturn"
           
           curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
             -H "Content-Type: application/json" \
             -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\",\"text\":\"$MESSAGE\",\"parse_mode\":\"Markdown\"}"
-          
-      - name: Send failure notification
+
+      - name: Send Telegram notification (failure)
         if: needs.provision.result == 'failure'
         run: |
-          MESSAGE="❌ *A1 Flex Provisioning Failed*
-          
-Workflow: \`${{ github.workflow }}\`
-Run: \`${{ github.run_id }}\`
-Check GitHub Actions for details."
+          MESSAGE="❌ *A1 Flex Provisioning Failed*%0A%0AWorkflow: \`${{ github.workflow }}\`%0ARun: \`${{ github.run_id }}\`%0ACheck GitHub Actions for details."
           
           curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
             -H "Content-Type: application/json" \
