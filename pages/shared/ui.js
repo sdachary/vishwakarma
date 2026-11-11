@@ -100,8 +100,75 @@ export function deleteCredentialInputs(provider, qualifier) {
   };
 }
 
-// Admin gate shared by every restricted page: the session cookie goes out,
-// the verdict comes back, and a non-admin gets the same restricted screen.
+// ─── Accessible Dialog Utility ─────────────────────────────────────
+/**
+ * Show an accessible dialog with form fields.
+ * Resolves with an object of field values, or null if cancelled/closed.
+ * Traps focus, closes on Escape / overlay click / Cancel.
+ *   const { reason } = await dialog({ title: 'Reject order', fields: [...] });
+ */
+export function dialog({ title, fields, confirmText = 'Confirm', cancelText = 'Cancel' }) {
+  return new Promise((resolve) => {
+    let done = false;
+    const close = (val) => {
+      if (done) return;
+      done = true;
+      document.removeEventListener('keydown', onEscape);
+      overlay.remove();
+      resolve(val);
+    };
+    const onEscape = (e) => { if (e.key === 'Escape') close(null); };
+
+    const form = el('form', { class: 'dialog-form', novalidate: false }, [
+      el('div', { class: 'dialog-fields' }, fields.map(f => {
+        const id = `dialog-${f.name}`;
+        const input = f.type === 'textarea'
+          ? el('textarea', { id, name: f.name, required: true, placeholder: f.placeholder, rows: f.rows || 3 })
+          : el('input', {
+              type: f.secret ? 'password' : (f.type || 'text'),
+              id, name: f.name, required: true, placeholder: f.placeholder,
+            });
+        input.value = f.value || '';
+        return el('div', { class: 'dialog-field' }, [el('label', { for: id, text: f.label }), input]);
+      })),
+      el('div', { class: 'dialog-actions' }, [
+        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => close(null) }, cancelText),
+        el('button', { type: 'submit', class: 'btn btn-primary' }, confirmText),
+      ]),
+    ]);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      close(Object.fromEntries(new FormData(form).entries()));
+    });
+
+    const overlay = el('div', { class: 'dialog-overlay' }, [
+      el('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+        el('header', {}, [
+          el('h3', { text: title }),
+          el('button', { class: 'dialog-close', 'aria-label': 'Close', onclick: () => close(null) }, '×'),
+        ]),
+        form,
+      ]),
+    ]);
+
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+    document.addEventListener('keydown', onEscape);
+    document.body.append(overlay);
+
+    // Focus trap + initial focus
+    const focusable = () => [...overlay.querySelectorAll('input, textarea, select, button')];
+    overlay.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const f = focusable();
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    requestAnimationFrame(() => focusable()[0]?.focus());
+  });
+}
+
 export async function requireAdmin(gate) {
   try {
     const data = await api('/api/auth/check-admin');

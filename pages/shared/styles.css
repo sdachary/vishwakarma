@@ -87,8 +87,6 @@ html.dark {
   --blue-b: #2563eb;
   --cyan: #2dd4bf;
   --cyan-lo: #0d2f2c;
-  --purple: #c084fc;
-  --purple-lt: #e9d5ff;
   --orange: #fb923c;
   --orange-lt: #1c0f05;
   --gold: #fbbf24;
@@ -353,15 +351,6 @@ p { color: var(--ink); }
 .badge-active { background: var(--green-lt); color: var(--green); }
 .badge-inactive { background: var(--bg2); color: var(--ink3); }
 
-/* Status badges for admin portal */
-.badge-pending { background: var(--amber-bg); color: var(--gold); }
-.badge-approved { background: var(--blue-lt); color: var(--blue); }
-.badge-provisioning { background: var(--purple-lt); color: var(--purple); }
-.badge-delivered { background: var(--green-lt); color: var(--green); }
-.badge-rejected { background: var(--red-lo); color: var(--red); }
-.badge-needs-info { background: var(--amber-bg); color: var(--gold); }
-.badge-decommissioned { background: var(--bg2); color: var(--ink3); }
-
 /* ============================================================
    COMPONENTS — Table
    ============================================================ */
@@ -415,6 +404,96 @@ p { color: var(--ink); }
     transition-duration: 0.01ms !important;
   }
   html { scroll-behavior: auto; }
+}
+
+/* ============================================================
+   DIALOG / MODAL
+   ============================================================ */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease;
+}
+.dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0;
+  max-width: 480px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: var(--sh3);
+  animation: slideUp 0.2s ease;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.dialog header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.dialog-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--ink4);
+  padding: 4px 8px;
+  border-radius: var(--inner-radius);
+}
+.dialog-close:hover { background: var(--bg2); }
+.dialog-form { padding: 20px; }
+.dialog-fields { display: flex; flex-direction: column; gap: 16px; }
+.dialog-field { display: flex; flex-direction: column; gap: 6px; }
+.dialog-field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.dialog-field input,
+.dialog-field textarea,
+.dialog-field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--inner-radius);
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+}
+.dialog-field input:focus,
+.dialog-field textarea:focus,
+.dialog-field select:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-lt);
+}
+.dialog-field textarea { resize: vertical; min-height: 80px; }
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-overlay, .dialog { animation: none; }
 }
 
 /* ============================================================

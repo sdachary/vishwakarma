@@ -23,21 +23,21 @@ a{color:var(--teal-ink)}
 .v{font-weight:600}
 .mono{font-family:var(--mono);font-size:13px;word-break:break-all}
 .amount{font-size:24px}
-.warn{background:var(--amber-bg);border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin:10px 0}
-.error{background:var(--red-bg);border:1px solid #fecaca;color:var(--red);border-radius:8px;padding:10px 12px;margin:10px 0}
-.ok{background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green);border-radius:8px;padding:10px 12px;margin:10px 0}
+.warn{background:var(--gold-lt);border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin:10px 0}
+.error{background:var(--red-lo);border:1px solid #fecaca;color:var(--red);border-radius:8px;padding:10px 12px;margin:10px 0}
+.ok{background:var(--green-lt);border:1px solid #bbf7d0;color:var(--green);border-radius:8px;padding:10px 12px;margin:10px 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 input[type=text],input[type=password],select{width:min(360px,100%);padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
 button.action{background:var(--teal-ink);color:#fff;border:0;border-radius:8px;padding:11px 16px;cursor:pointer}
 button.secondary{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 14px;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
 .status{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
-.pending_approval{background:var(--amber-bg);color:var(--gold)}
+.pending_approval{background:var(--gold-lt);color:var(--gold)}
 .approved{background:#eff6ff;color:#1d4ed8}
 .provisioning{background:#fdf4ff;color:#86198f}
-.handed_over{background:var(--green-bg);color:var(--green)}
-.rejected{background:var(--red-bg);color:var(--red)}
-.needs_info{background:var(--amber-bg);color:var(--gold)}
+.handed_over{background:var(--green-lt);color:var(--green)}
+.rejected{background:var(--red-lo);color:var(--red)}
+.needs_info{background:var(--gold-lt);color:var(--gold)}
 .decommissioned{background:var(--bg2);color:var(--ink3)}
 </style>
 </head>
@@ -68,7 +68,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </main>
 </div>
 <script type="module">
-import { $, el, money, api, notice, requireAdmin, deleteCredentialInputs } from '/shared/ui.js';
+import { $, el, money, api, notice, requireAdmin, deleteCredentialInputs, dialog } from '/shared/ui.js';
 let status = 'pending_approval';
 
 function orderCard(order) {
@@ -151,12 +151,19 @@ function orderCard(order) {
 
     // Rejection is terminal and asking is not: both write the reason onto the
     // order where the customer can read it in the status lookup, and both mail
-    // it. prompt() is deliberate here — this is a one-operator console, and a
-    // reason typed into a blocking dialog cannot be submitted empty by accident.
+    // it. The dialog requires a non-empty reason, so one cannot be submitted
+    // empty by accident.
     const rejectBtn = el('button', { class: 'secondary', text: 'Reject order' });
     rejectBtn.addEventListener('click', async () => {
-      const reason = prompt(`Reject ${order.id}? Say why — the customer reads this.`, 'The payment could not be matched.');
-      if (reason === null) return;
+      const { reason } = await dialog({
+        title: `Reject ${order.id}?`,
+        confirmText: 'Reject permanently',
+        fields: [{
+          name: 'reason', label: 'Say why — the customer reads this.',
+          value: 'The payment could not be matched.',
+        }],
+      });
+      if (!reason?.trim()) return;
       if (!confirm(`Reject ${order.id} permanently? Nothing will ever build from it.`)) return;
       rejectBtn.disabled = true;
       try {
@@ -170,8 +177,16 @@ function orderCard(order) {
     });
     const askBtn = el('button', { class: 'secondary', text: 'Ask customer for info' });
     askBtn.addEventListener('click', async () => {
-      const message = prompt(`What is missing on ${order.id}? The customer reads this in the status lookup and by email.`, 'Your UTR is unreadable — reply with the 12-digit reference.');
-      if (message === null || !message.trim()) return;
+      const { message } = await dialog({
+        title: `What is missing on ${order.id}?`,
+        confirmText: 'Ask customer',
+        fields: [{
+          name: 'message', type: 'textarea',
+          label: 'The customer reads this in the status lookup and by email.',
+          value: 'Your UTR is unreadable — reply with the 12-digit reference.',
+        }],
+      });
+      if (!message?.trim()) return;
       askBtn.disabled = true;
       try {
         await api('/api/order/request-info', { orderId: order.id, message });

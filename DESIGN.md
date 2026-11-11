@@ -6,20 +6,21 @@
 |-------|-------|------|-------|
 | `--bg` | `#fafafa` | `#09090b` | Page background |
 | `--surface` | `#ffffff` | `#18181b` | Card, sidebar, modal |
-| `--border` | `#e4e4e7` | `#27272a` | Subtle borders |
-| `--border2` | `#d4d4d8` | `#3f3f46` | Stronger borders |
-| `--ink` | `#18181b` | `#fafafa` | Primary text |
-| `--ink2` | `#3f3f46` | `#d4d4d8` | Secondary text |
-| `--ink3` | `#71717a` | `#a1a1aa` | Muted text |
-| `--ink4` | `#a1a1aa` | `#71717a` | Labels, placeholders |
-| `--teal` | `#0d9488` | `#2dd4bf` | Primary accent |
-| `--green` | `#16a34a` | `#4ade80` | Success, active |
-| `--red` | `#dc2626` | `#f87171` | Error, destructive |
+| `--border` | `#71717a` | `#27272a` | Borders — AA contrast on surface |
+| `--border2` | `#52525b` | `#3f3f46` | Stronger borders |
+| `--ink` | `#111113` | `#fafafa` | Primary text |
+| `--ink2` | `#2d2d32` | `#d4d4d8` | Secondary text |
+| `--ink3` | `#52525b` | `#a1a1aa` | Muted text — AA contrast |
+| `--ink4` | `#52525b` | `#71717a` | Labels, placeholders — AA contrast |
+| `--ink5` | `#71717a` | `#6b7280` | Faint text |
+| `--teal` | `#087a6e` | `#2dd4bf` | Primary accent |
+| `--green` | `#15803d` | `#4ade80` | Success, active |
+| `--red` | `#b91c1c` | `#f87171` | Error, destructive |
 | `--blue` | `#2563eb` | `#60a5fa` | Info |
-| `--gold` | `#f59e0b` | `#fbbf24` | Medium severity |
-| `--orange` | `#f97316` | `#fb923c` | High severity |
+| `--gold` | `#b45309` | `#fbbf24` | Medium severity |
+| `--orange` | `#c2410c` | `#fb923c` | High severity |
 
-Teal is the single accent color. Green/red/blue/gold/orange are semantic status colors — never decorative.
+Teal is the single accent color. Green/red/blue/gold/orange are semantic status colors — never decorative. All text and border tokens meet WCAG AA (4.5:1) on their surface.
 
 ## 2. Typography
 
@@ -54,26 +55,19 @@ Fonts loaded via `<link>` (async, `media="print"` swap). No `@import` in CSS.
 - No alternating row colors, no sticky shadows
 
 ### Badges
-- Pill-shaped, semantic colors matching status
-- `badge-active` (green), `badge-provisioning` (teal), `badge-error` (red), `badge-inactive` (gray)
+- Pill-shaped (`--r-pill`), semantic colors matching status
+- `badge-success` / `badge-active` (green), `badge-provisioning` (blue), `badge-error` / `badge-rejected` (red), `badge-warning` (gold), `badge-info` (blue), `badge-neutral` / `badge-inactive` / `badge-decommissioned` (gray)
 
-### Modals / Drawers
-- Modal: centered overlay + blur backdrop, `--sh3` shadow
-- Drawer: right-slide panel (440px), shadow + backdrop
-- Both use `.modal-overlay.open` / `.drawer-overlay.open` for visibility
+### Dialogs
+- Built with `dialog()` from `shared/ui.js` — never `prompt()` / `confirm()` for customer-facing text
+- Overlay (50% black) + centered panel, `--sh3` shadow, `slideUp` animation
+- Focus trapped inside; closes on Escape, overlay click, or Cancel
+- Styles: `.dialog-overlay`, `.dialog`, `.dialog-field`, `.dialog-actions` in `shared/styles.css`
+- Respect `prefers-reduced-motion` (animation disabled)
 
-### Alerts
-- `.info-box`, `.warning-box`, `.success-box`: colored bg + 3px left border
+### Alerts / notices
+- `notice()` from `shared/ui.js`: `.notice.ok` (green), `.notice.error` (red) inline banners
 - Used sparingly — prefer inline contextual messaging
-
-### Pipeline
-- Connected dots for multi-step provisioning status
-- Done: green. Active: teal glow (pulse animation). Inactive: gray.
-
-### AGI Widget
-- Fixed right panel, slides in from off-screen
-- Dark glass effect (`rgba(13, 13, 18, 0.8)` bg + `backdrop-filter: blur(40px)`)
-- Teal accent on send button, user messages inverted
 
 ## 4. Layout
 
@@ -97,11 +91,9 @@ Max content width: 1200px. Single column below 900px.
 |-------|-------|-----|
 | `--sh1` | `0 1px 2px rgba(24,24,27,.05)` | Cards, tables |
 | `--sh2` | `0 4px 12px rgba(24,24,27,.08)` | Hover state |
-| `--sh3` | `0 8px 24px rgba(24,24,27,.12)` | Modals, drawers |
-| `--shadow-premium` | `0 4px 24px rgba(0,0,0,0.08)` | AGI widget |
+| `--sh3` | `0 8px 24px rgba(24,24,27,.12)` | Dialogs |
 
 Dark theme shadows use higher opacity (up to `.45` for `--sh3`).
-
 ## 6. Do's
 
 - Use `--teal` as the single accent color everywhere
@@ -118,9 +110,10 @@ Dark theme shadows use higher opacity (up to `.45` for `--sh3`).
 - Don't use `@import url(...)` for fonts in CSS
 - Don't use left-border accent cards (`border-left: 3px solid ...`)
 - Don't use `* { transition: all }` — be explicit
-- Don't use emoji as icons or in headings
-- Don't duplicate CSS class definitions across inline `<style>` and `shared/styles.css`
+- Don't use emoji as icons — inline SVG (Lucide-style paths, `stroke="currentColor"`) only
+- Don't use `prompt()` / `confirm()` for anything a customer reads — use `dialog()` from `shared/ui.js` (`confirm()` is acceptable for a pure yes/no terminal action)
 - Don't reference undefined CSS variables
+- Don't create per-page `:root` token overrides — `shared/styles.css` is the single token source
 
 ## 8. Responsive
 

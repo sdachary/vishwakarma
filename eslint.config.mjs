@@ -23,6 +23,8 @@ export default [
         URL: 'readonly',
         URLSearchParams: 'readonly',
         fetch: 'readonly',
+        FormData: 'readonly',
+        requestAnimationFrame: 'readonly',
         Headers: 'readonly',
         Request: 'readonly',
         Response: 'readonly',

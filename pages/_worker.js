@@ -858,8 +858,7 @@ function estimateCapacityETA() {
   // Morning IST (00-06 UTC) typically has more availability
   const now = new Date();
   const hour = now.getUTCHours();
-  let baseMinutes = 5;
-  
+  let baseMinutes;
   if (hour >= 0 && hour < 6) baseMinutes = 3;      // Night/morning - higher availability
   else if (hour >= 6 && hour < 12) baseMinutes = 10; // Morning - moderate
   else if (hour >= 12 && hour < 18) baseMinutes = 20; // Afternoon - lower
