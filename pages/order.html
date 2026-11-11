@@ -36,7 +36,9 @@
     <nav class="links" aria-label="Primary">
       <a class="nav-link" href="/portal">Your services</a>
       <a class="nav-link" href="/guide">Guide</a>
-      <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+      <button class="btn btn-ghost" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle theme">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+</button>
     </nav>
   </header>
 
@@ -655,7 +657,11 @@ function success({ orderId, quote }) {
         ['Your email', 'Your setup guide arrives by email the moment it is released.'],
       ];
   app.append(el('div', { class: 'done' }, [
-    el('div', { class: 'tick', text: '✓' }),
+    el('div', { class: 'tick' }, [
+  el('svg', { width: '24', height: '24', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [
+    el('polyline', { points: '20 6 9 17 4 12' })
+  ])
+]),
     el('h2', { text: 'Order received' }),
     el('ol', { class: 'next' }, steps.map(([k, v]) => el('li', {}, [
       el('strong', { text: `${k}. ` }), document.createTextNode(v),

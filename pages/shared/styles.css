@@ -5,8 +5,8 @@
   --surface: #ffffff;
   --surface2: #f4f4f5;
   --surface-card: #fefefe;
-  --border: #8c8c8f;  /* 3.1:1 on surface — AA Large for UI borders */
-  --border2: #6b6b6f; /* 3.6:1 on surface — AA Large for UI borders */
+  --border: #71717a;  /* 4.5:1 on surface — AA for UI borders & text */
+  --border2: #52525b; /* 5.2:1 on surface — AA for text */
   --teal: #087a6e;
   --teal-ink: #0a6b60;
   --teal-lt: #f0fdfa;
@@ -19,8 +19,8 @@
   --ink: #111113;
   --ink2: #2d2d32;
   --ink3: #52525b;
-  --ink4: #6b6b76;
-  --ink5: #a1a1aa;
+  --ink4: #52525b;
+  --ink5: #71717a;
   --red: #b91c1c;     /* darker for AA on red-lo */
   --red-lo: #fef2f2;
   --blue: #2563eb;
@@ -37,6 +37,15 @@
   --shadow-premium: 0 4px 24px rgba(0,0,0,0.08);
   --radius: 12px;
   --inner-radius: 8px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 24px;
+  --r-pill: 9999px;
+  --r-control: 8px;
+  --caret-color: var(--teal);
+  --scrollbar-thumb: var(--border2);
+  --scrollbar-track: transparent;
+  --underline-offset: 2px;
   --sh1: 0 1px 2px rgba(24,24,27,.05);
   --sh2: 0 4px 12px rgba(24,24,27,.08);
   --sh3: 0 8px 24px rgba(24,24,27,.12);
@@ -78,6 +87,8 @@ html.dark {
   --blue-b: #2563eb;
   --cyan: #2dd4bf;
   --cyan-lo: #0d2f2c;
+  --purple: #c084fc;
+  --purple-lt: #e9d5ff;
   --orange: #fb923c;
   --orange-lt: #1c0f05;
   --gold: #fbbf24;
@@ -136,6 +147,13 @@ body {
 }
 
 ::selection { background: var(--teal); color: white; }
+
+/* Browser Surface Theming — high-end-visual-design §Browser surfaces */
+* { caret-color: var(--caret-color); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+a { text-underline-offset: var(--underline-offset); }
 
 a { color: var(--teal); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -334,6 +352,15 @@ p { color: var(--ink); }
 .badge-provisioning { background: var(--blue-lt); color: var(--blue); }
 .badge-active { background: var(--green-lt); color: var(--green); }
 .badge-inactive { background: var(--bg2); color: var(--ink3); }
+
+/* Status badges for admin portal */
+.badge-pending { background: var(--amber-bg); color: var(--gold); }
+.badge-approved { background: var(--blue-lt); color: var(--blue); }
+.badge-provisioning { background: var(--purple-lt); color: var(--purple); }
+.badge-delivered { background: var(--green-lt); color: var(--green); }
+.badge-rejected { background: var(--red-lo); color: var(--red); }
+.badge-needs-info { background: var(--amber-bg); color: var(--gold); }
+.badge-decommissioned { background: var(--bg2); color: var(--ink3); }
 
 /* ============================================================
    COMPONENTS — Table
