@@ -1,0 +1,812 @@
+/* ── CUSTOMER SURFACE COMPONENTS ────────────────────────────────────────────
+   The marketing and order vocabulary shared by landing.html, order.html,
+   portal.html and the auth pages. Kept out of styles.css on purpose: that file
+   carries the console's product tokens and primitives, and a customer page
+   must never inherit console chrome (or the other way round).
+
+   Loaded after styles.css, before a page's own <style>, so a page-local rule
+   always wins a tie. Tokens only — no palette of its own, no :root block, and
+   nothing here may hard-code a colour that styles.css already names. */
+
+/* ── PAGE SHELL ───────────────────────────────────────────────────────────
+   One measure for every customer page: 1080px of reading width, 20px gutters,
+   and enough bottom padding that the last card does not sit on the viewport
+   edge. */
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px 96px;
+}
+
+/* Landing and order both lead with the same three-part opening: a mono
+   eyebrow, a tight h1, and one paragraph that does the selling. */
+.eyebrow {
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--teal-ink);
+  margin: 0 0 14px;
+}
+
+/* h1 in styles.css is tuned for the console's page headers. Customer copy is a
+   tighter measure and a smaller step down, so it gets its own scale. */
+.wrap h1 {
+  font-size: clamp(30px, 4.4vw, 44px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  margin: 0 0 16px;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+.lede {
+  color: var(--ink2);
+  font-size: 16.5px;
+  line-height: 1.6;
+  max-width: 60ch;
+  margin: 0 0 22px;
+}
+
+.sub {
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 68ch;
+  margin: 0 0 26px;
+}
+
+/* ── BRAND + NAV ──────────────────────────────────────────────────────────
+   Shared by every page that carries the wordmark. The nav bar is chrome, not
+   content: it hands the screen straight to the page below it, so the controls
+   are deliberately smaller than the page's own buttons. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.logo:hover { text-decoration: none; }
+.logo small {
+  color: var(--ink3);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+/* Inline (not block) so the auth pages can centre it with text-align. */
+.logo-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.nav-bar.variant-marketing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+.nav-bar.variant-marketing .logo-mark { width: 26px; height: 26px; border-radius: 7px; }
+.nav-bar.variant-marketing .links {
+  display: flex;
+  align-items: center;
+  gap: 6px 18px;
+  font-size: 13px;
+}
+.nav-bar.variant-marketing .btn { padding: 8px 14px; font-size: 13px; }
+.nav-bar.variant-marketing #themeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.nav-link {
+  color: var(--ink2);
+  font-size: 13px;
+  padding: 6px 2px;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+.nav-link:hover { color: var(--teal-ink); border-bottom-color: var(--teal-b); text-decoration: none; }
+
+/* Compact nav (shared/nav.js): below 640px the section links move into a
+   <details> panel and the bar keeps brand, theme toggle and CTA. The panel is
+   hidden above 640px, where nav.js never opens it. */
+.nav-menu { display: none; }
+.nav-bar.variant-marketing.nav-compact .nav-menu {
+  display: block;
+  position: relative;
+  z-index: 60;
+  order: 3;
+}
+.nav-bar.variant-marketing.nav-compact .links {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.nav-bar.variant-marketing.nav-compact .nav-burger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  list-style: none;
+}
+.nav-bar.variant-marketing.nav-compact .nav-burger::-webkit-details-marker { display: none; }
+.nav-bar.variant-marketing.nav-compact .nav-burger:hover { color: var(--ink); border-color: var(--border2); }
+.nav-bar.variant-marketing.nav-compact .nav-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--sh2);
+}
+.nav-bar.variant-marketing.nav-compact .nav-panel a {
+  padding: 9px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--teal-ink);
+}
+.nav-bar.variant-marketing.nav-compact .nav-panel a:hover { background: var(--surface2); text-decoration: none; }
+
+/* Touch targets: 34px controls are fine under a mouse and too small under a
+   thumb, so coarse pointers get the 44px treatment. */
+@media (pointer: coarse) {
+  .nav-bar.variant-marketing #themeBtn,
+  .nav-bar.variant-marketing.nav-compact .nav-burger { width: 44px; height: 44px; }
+  .nav-link { padding: 11px 2px; }
+}
+
+/* ── HERO ─────────────────────────────────────────────────────────────────*/
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 44px;
+  align-items: center;
+  margin-bottom: 64px;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* The deal, in brief: five rows of fact next to the pitch. Same markup as the
+   order summary's rows, so `.row`/`.k`/`.v` are shared. */
+.proof {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--sh2);
+}
+
+/* ── SECTIONS + STEPS ─────────────────────────────────────────────────────
+   styles.css pads .section like a console block; on a marketing page the
+   rhythm comes from the space between sections, not inside them. */
+.section.variant-marketing {
+  padding-block: 0;
+  margin-bottom: 64px;
+}
+.section.variant-marketing h2 {
+  font-size: clamp(22px, 2.6vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+}
+
+.steps.variant-marketing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  counter-reset: step;
+  padding-left: 0;
+}
+.step {
+  border-left: 2px solid var(--teal-b);
+  padding-left: 16px;
+}
+.step h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
+.step h3::before {
+  counter-increment: step;
+  content: counter(step) ". ";
+  color: var(--teal-ink);
+  font-family: var(--mono);
+}
+.step p { margin: 0; color: var(--ink2); font-size: 14px; line-height: 1.55; }
+
+/* Sections arrive once as they enter the viewport, in scroll order. Reduced
+   motion gets them visible and still; the <noscript> block on the page covers
+   a browser that never runs the observer at all. `opacity: 0` must never be
+   the only thing keeping content away from a user. */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .55s cubic-bezier(.16, 1, .3, 1), transform .55s cubic-bezier(.16, 1, .3, 1);
+}
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ── STATUS LOOKUP ────────────────────────────────────────────────────────*/
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.status .form-input { flex: 1; min-width: 220px; }
+
+/* ── PRICE TABLE ─────────────────────────────────────────────────────────
+   styles.css owns `.table` inside the console, where the table element itself
+   carries the class. Here the class sits on the scrolling wrapper. */
+.table.variant-marketing {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-top: 4px;
+}
+.table.variant-marketing table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table.variant-marketing th,
+.table.variant-marketing td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  word-break: normal;
+}
+.table.variant-marketing th {
+  font: 500 12px/1.3 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  background: var(--bg2);
+}
+.table.variant-marketing tbody tr:last-child td { border-bottom: 0; }
+.table.variant-marketing tbody tr:hover { background: var(--bg2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── FOOTER ───────────────────────────────────────────────────────────────*/
+.foot {
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 13px;
+  color: var(--ink2);
+  margin-top: 16px;
+}
+
+/* ── CARDS, ROWS, MONEY ───────────────────────────────────────────────────
+   `.card` in styles.css is a flex shell with no chrome (the console composes
+   it with .double-bezel). Customer cards supply their own surface. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--sh2);
+}
+.card h2 {
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin: 0 0 12px;
+}
+/* Portal change-request form: label, control, label, control… */
+.card > .k { margin: 10px 0 0; }
+.card > .k:first-child { margin-top: 0; }
+.card > .btn { align-self: flex-start; margin-top: 12px; }
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--border);
+}
+.row:last-of-type { border-bottom: 0; }
+.row .k { color: var(--ink3); }
+.row .v {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  text-align: right;
+  word-break: break-word;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border2);
+}
+.total .k { font-weight: 500; font-size: 14px; }
+.total .v { font: 600 22px/1 var(--sans); letter-spacing: -0.02em; }
+
+.fine {
+  font-size: 12px;
+  color: var(--ink3);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ── ORDER LAYOUT ─────────────────────────────────────────────────────────
+   Form on the left, a sticky summary on the right. The rail is sticky only as
+   a direct child of .cols: portal.html has its own `.rail` (a progress rail)
+   and must never inherit the sticky behaviour. */
+.price-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  margin-bottom: 22px;
+  box-shadow: var(--sh2);
+}
+.price-strip .amt { font: 500 24px/1.1 var(--sans); letter-spacing: -0.02em; }
+.price-strip .amt small { font-size: 14px; color: var(--ink3); letter-spacing: 0; }
+.price-strip .sep { color: var(--ink5); }
+.price-strip .note { color: var(--ink3); font-size: 13px; margin-left: auto; max-width: 58ch; }
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+  align-items: start;
+}
+.cols > .rail {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 14px;
+  align-self: start;
+}
+
+/* Nothing is built yet: the note under the summary, said quietly. */
+.hold {
+  background: var(--bg2);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+
+/* Provider charges to the customer's own card — disclosure, not an error. */
+.warn {
+  background: var(--gold-lt);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.warn ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ── FORM VOCABULARY (order.html) ─────────────────────────────────────────
+   Every control the order form emits, styled once from the tokens. Fields sit
+   in a single column: the values are long (keys, project ids), so a two-up
+   layout would only make them wrap. */
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 30px;
+  min-width: 0;
+}
+fieldset > legend {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 0;
+  margin: 0 0 4px;
+}
+.legend-note {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink3);
+  max-width: 64ch;
+  margin: 0 0 16px;
+}
+.fields { display: grid; gap: 18px; }
+
+.field { display: grid; gap: 7px; }
+.field > label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.req { color: var(--red); margin-left: 3px; }
+
+.field > input,
+.field > select,
+.field > textarea,
+.field .secret input {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--inner-radius);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.field > textarea { min-height: 88px; resize: vertical; }
+.field .mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0; }
+
+.field > input:focus,
+.field > select:focus,
+.field > textarea:focus,
+.field .secret input:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal);
+}
+
+/* An invalid field is marked twice: a ring on the control and the sentence
+   below it. Colour alone is never the only signal. */
+.field[data-bad] > input,
+.field[data-bad] > select,
+.field[data-bad] > textarea,
+.field[data-bad] .secret input,
+.field[data-bad] .choice {
+  border-color: var(--red);
+}
+.field[data-bad] > input:focus,
+.field[data-bad] > select:focus,
+.field[data-bad] > textarea:focus,
+.field[data-bad] .secret input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+
+.hint {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink3);
+}
+.err { font-size: 12.5px; line-height: 1.5; color: var(--red); }
+.err:empty { display: none; }
+
+/* Password-style fields: masked by default, revealed by the button beside
+   them. The input flexes, the toggle never shrinks. */
+.secret { display: flex; gap: 8px; align-items: stretch; }
+.secret input { flex: 1; min-width: 0; }
+.toggle {
+  flex: none;
+  padding: 0 12px;
+  font: 500 12.5px/1 var(--sans);
+  color: var(--teal-ink);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.toggle:hover { border-color: var(--teal); background: var(--surface); }
+
+/* A command the customer runs themselves. The button copies; it never runs. */
+.cmd-label { font-size: 12.5px; color: var(--ink3); margin: 0; }
+.cmd {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--inner-radius);
+  padding: 8px 10px;
+}
+.cmd code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.cmd button {
+  flex: none;
+  padding: 5px 10px;
+  font: 500 12px/1 var(--sans);
+  color: var(--teal-ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cmd button:hover { border-color: var(--teal); }
+
+.guide-link {
+  font-size: 13px;
+  color: var(--teal-ink);
+  text-decoration: none;
+}
+.guide-link:hover { text-decoration: underline; }
+.backline { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Numbered how-to inside a field (manifest-owned steps), not the landing's
+   four-up step grid. */
+.field .steps {
+  list-style: decimal;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+  counter-reset: none;
+}
+
+/* A radio group is a list of cards: the whole card is the target, and the
+   checked one is the only one that carries the accent. */
+.choices { display: grid; gap: 10px; }
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.choice:hover { border-color: var(--teal-b); background: var(--surface); }
+.choice:has(input:checked) { border-color: var(--teal); background: var(--teal-lt); }
+html.dark .choice:has(input:checked) { background: color-mix(in oklch, var(--teal) 18%, var(--surface)); }
+.choice input { margin-top: 3px; accent-color: var(--teal); }
+.choice .opt { font-weight: 600; }
+.choice .price {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.choice .why { font-size: 12.5px; line-height: 1.5; color: var(--ink2); margin-top: 4px; }
+.choice .trade { font-size: 12.5px; line-height: 1.5; color: var(--ink3); margin-top: 2px; }
+
+/* What the pick costs at the provider — disclosure under the control. */
+.opt-note { font-size: 12.5px; line-height: 1.5; color: var(--ink3); margin: 0; }
+
+/* Consent is legally the most important text on the page, so it gets real
+   line-height and a 13px floor, never 11px fine print. */
+.consent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink2);
+}
+.consent input { margin-top: 3px; accent-color: var(--teal); }
+.consent-cost {
+  display: block;
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--ink3);
+}
+
+/* Place order: the one primary action on the page, sized to be unmistakable
+   next to the notes above it. */
+.submit {
+  width: 100%;
+  padding: 13px 18px;
+  font: 600 15px/1.2 var(--sans);
+  color: var(--text-on-filled);
+  background: var(--teal);
+  border: 1px solid var(--teal);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.submit:hover { background: var(--teal-ink); border-color: var(--teal-ink); }
+.submit:disabled { opacity: 0.65; cursor: not-allowed; }
+
+/* Submit failed: one banner at the top of the form, close to the button that
+   caused it. */
+.banner {
+  display: block;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  border-radius: 10px;
+  border: 1px solid var(--red);
+  background: var(--red-lo);
+  color: var(--red);
+}
+.banner ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ── SUCCESS ─────────────────────────────────────────────────────────────
+   The screen after "Place order": what happened, what happens next, and the
+   id to keep. */
+.done {
+  max-width: 620px;
+  margin: 16px auto 0;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.done h2 { font-size: 26px; letter-spacing: -0.02em; margin: 0; }
+.tick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--green-lt);
+  border: 1px solid var(--green-b);
+  color: var(--green);
+}
+.orderid {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  word-break: break-all;
+  user-select: all;
+  background: var(--bg2);
+  border: 1px dashed var(--border2);
+  border-radius: var(--inner-radius);
+}
+
+/* ── CARD CHROME FOR PORTAL BLOCKS ────────────────────────────────────────*/
+.lp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--sh1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lp-card h3 { margin: 0; font-size: 18px; }
+.lp-card p { margin: 0; color: var(--ink2); font-size: 14px; }
+
+/* Form control for the marketing surfaces (landing status, portal selects). */
+.form-input {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--inner-radius);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.form-input:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal);
+}
+
+/* Credential inputs the portal adds to a decommission block. */
+.lp-field {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--inner-radius);
+}
+
+/* ── LOADING ──────────────────────────────────────────────────────────────*/
+.skeleton {
+  background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+  background-size: 200px 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--inner-radius);
+  color: transparent;
+  user-select: none;
+  pointer-events: none;
+}
+@keyframes shimmer {
+  from { background-position: -200px 0; }
+  to { background-position: calc(200px + 100%) 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* ── FOCUS ────────────────────────────────────────────────────────────────
+   One ring for every interactive thing on a customer page. Visible on both
+   themes because it uses the accent, not a tint. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── SMALL SCREENS ───────────────────────────────────────────────────────*/
+@media (max-width: 900px) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .cols > .rail { position: static; }
+}
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 40px; }
+}
+
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px 48px; }
+  .wrap h1 { font-size: 28px; }
+  .lede { font-size: 15px; margin-bottom: 18px; }
+  .sub { font-size: 14px; }
+  .section.variant-marketing { margin-bottom: 40px; }
+  .section.variant-marketing h2 { font-size: 22px; }
+  .steps.variant-marketing { grid-template-columns: 1fr; gap: 14px; }
+  .proof { padding: 16px; }
+  .status { flex-direction: column; align-items: stretch; padding: 14px; }
+  .status .form-input { min-width: 0; }
+  .status .btn { width: 100%; }
+  .foot { gap: 8px 16px; font-size: 12px; padding-top: 16px; }
+  .price-strip { padding: 12px 16px; }
+  .price-strip .note { margin-left: 0; max-width: none; }
+  .nav-bar.variant-marketing { padding: 12px 0; margin-bottom: 24px; }
+}

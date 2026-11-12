@@ -52,12 +52,17 @@ describe('compact mobile nav', () => {
 
   it('the mobile fallback keeps the links visible without JavaScript', () => {
     const css = readFileSync(join(root, 'pages/shared/styles.css'), 'utf8')
+    const compCss = readFileSync(join(root, 'pages/shared/components.css'), 'utf8')
     // The compact layout is gated on a class only the script adds, so a
     // visitor without JS still sees every link in the row.
     assert.ok(
       !/\.nav-link\s*\{[^}]*display:\s*none/.test(css),
       'nav links must not be hidden by CSS alone — the compact menu is an enhancement'
     )
-    assert.match(css, /\.nav-bar\.variant-marketing\.nav-compact/)
+    // Compact nav styles moved to components.css (nav.js builds a <details> menu)
+    assert.match(compCss, /\.nav-bar\.variant-marketing\.nav-compact/)
+    assert.match(compCss, /\.nav-menu/)
+    assert.match(compCss, /\.nav-burger/)
+    assert.match(compCss, /\.nav-panel/)
   })
 })

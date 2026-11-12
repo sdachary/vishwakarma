@@ -7,6 +7,7 @@
 <title>Your services — Vishwakarma</title>
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/shared/styles.css">
+<link rel="stylesheet" href="/shared/components.css">
 <script src="/shared/theme.js"></script>
 <script src="/shared/nav.js" defer></script>
 <style>
@@ -92,6 +93,9 @@
 
 <script type="module">
 import { $, el, money, api, deleteCredentialInputs } from '/shared/ui.js';
+
+// Whole-rupee amounts read as ₹4,999, not ₹4,999.00.
+const fmt = (paise, currency) => money(paise, currency).replace(/\.00$/, '');
 
 const gate = $('#gate');
 let orders = [];
@@ -208,7 +212,7 @@ for (const o of orders) {
       class: 'order-meta',
       text: [
         o.id,
-        `${money(o.quote?.oneTime, o.quote?.currency)} agreed`,
+        `${fmt(o.quote?.oneTime, o.quote?.currency)} agreed`,
         day(o.createdAt) ? `placed ${day(o.createdAt)}` : '',
       ].filter(Boolean).join(' · '),
     }),

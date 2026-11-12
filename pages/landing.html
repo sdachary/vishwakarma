@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
+<link rel="stylesheet" href="/shared/components.css">
 <script src="/shared/theme.js"></script>
 <script src="/shared/nav.js" defer></script>
 </head>
@@ -61,7 +62,7 @@
     <section class="section variant-marketing reveal" id="services" aria-label="Services">
       <h2>What you can order.</h2>
       <p class="sub">Every service below is live and fulfillable. Prices are one-time setup fees; anything your cloud provider bills goes to your own account, never through us.</p>
-      <div class="grid variant-marketing" id="services-grid">
+      <div class="svc-list" id="services-grid">
         <div class="skeleton skeleton"></div>
         <div class="skeleton skeleton"></div>
         <div class="skeleton skeleton"></div>
@@ -165,7 +166,7 @@ try {
     ]),
     el('div', { class: 'svc-buy' }, [
       el('div', { class: 'svc-price', text: priceText }),
-      el('a', { class: 'btn btn-ghost', href: href || '/order', text: 'Order' }),
+      el('a', { class: 'btn btn-outline btn-sm', href: href || '/order', text: 'Order' }),
     ]),
   ]);
 
@@ -250,54 +251,21 @@ if ('IntersectionObserver' in window) {
 <style>
 /* Catalogue rows replace the old card grid: one row per product, its cloud
    variants as meta, price and one Order action on the right. Page-local on
-   purpose, the shared lp-* block still backs the portal. */
-.grid variant-marketing { border-top: 1px solid var(--border); }
-.svc { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; padding: 22px 12px; margin: 0 -12px; border-bottom: 1px solid var(--border); border-radius: var(--radius); transition: background .15s; }
+   purpose — components.css owns the hero, steps, table and footer. */
+.svc-list { border-top: 1px solid var(--border); }
+.svc { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--border); transition: background-color .15s; }
 .svc:hover { background: var(--surface2); }
 .svc-main { min-width: 0; }
 .svc-main h3 { margin: 0 0 4px; font-size: 18px; }
 .svc-main p { margin: 0; color: var(--ink2); font-size: 14px; max-width: 52ch; }
 .svc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 10px; }
-.svc-cloud { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.svc-cloud { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
 .svc-guides { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .svc-guides a { font-family: var(--mono); font-size: 12px; color: var(--teal-ink); }
 .svc-buy { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
 .svc-price { font-weight: 600; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.skeleton { height: 88px; border-radius: var(--radius); margin-bottom: 10px; }
-
-/* 68ch in the shared block is ~650px in DM Sans (wide digits), about 93
-   characters a line. 52ch lands near 500px, inside the 75-character guide. */
-.section variant-marketing > p.sub { max-width: 52ch; }
-
-/* Under the status form: the way back in for someone who has ordered before.
-   Set quieter than the form's own copy so it does not compete with it. */
-.status variant-marketing-foot { font-size: 13px; color: var(--ink3); margin: 14px 0 0; max-width: 60ch; }
-
-/* Sections reveal once on scroll. Under reduced motion the override below
-   makes them visible and still: opacity alone must never hide content. */
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s cubic-bezier(.16,1,.3,1), transform .55s cubic-bezier(.16,1,.3,1); }
-.reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
-
+.skeleton { height: 88px; margin-bottom: 10px; }
 @media (max-width: 640px) {
-  .nav-bar variant-marketing { flex-direction: column; gap: 10px; padding: 12px 0; }
-  .nav-bar variant-marketing .links { flex-wrap: wrap; gap: 10px 14px; justify-content: center; font-size: 13px; }
-  /* Compact nav (shared/nav.js): the links are in the menu, so the bar
-     collapses to one row instead of stacking. */
-  .nav-bar variant-marketing.nav-bar variant-marketing-compact { flex-direction: row; align-items: center; gap: 8px; padding: 10px 0; }
-  .hero variant-marketing { gap: 24px; margin-bottom: 40px; }
-  .hero variant-marketing h1 { font-size: 28px; }
-  .lede variant-marketing { font-size: 15px; }
-  .proof variant-marketing { padding: 16px; }
-  .section variant-marketing { margin-bottom: 40px; }
-  .section variant-marketing h2 { font-size: 22px; }
-  .section variant-marketing > p.sub { font-size: 14px; }
-  .status variant-marketing { flex-direction: column; align-items: stretch; width: 100%; padding: 14px; }
-  .status variant-marketing input { width: 100%; min-width: 0; font-size: 14px; }
-  .status variant-marketing button { width: 100%; }
-  .steps variant-marketing { gap: 12px; grid-template-columns: 1fr; }
-  .foot variant-marketing { gap: 8px 16px; font-size: 12px; padding-top: 16px; }
-  .wrap variant-marketing { padding: 0 16px 48px; }
   .svc { flex-direction: column; gap: 12px; }
   .svc-buy { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
 }

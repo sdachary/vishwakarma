@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#fafafa">
 <script src="/shared/theme.js"></script>
 <link rel="stylesheet" href="/shared/styles.css">
+<link rel="stylesheet" href="/shared/components.css">
 <script src="/shared/nav.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -58,7 +59,7 @@
       Vishwakarma is a service of Vaya Labs — the company you order from and pay, and the name you will see in the consent below.
     </p>
 
-    <div id="loading" class="skeleton">Loading what you need to fill in…</div>
+    <div id="loading" class="skeleton" role="status"><span class="sr">Loading what you need to fill in…</span></div>
     <div id="app" hidden></div>
   </main>
 
@@ -73,6 +74,10 @@
 
 <script type="module">
 import { $, el, money } from '/shared/ui.js';
+
+// Whole-rupee amounts read as ₹4,999, not ₹4,999.00. Page-local: money() is
+// shared with the pages that show the exact figure.
+const fmt = (paise, currency) => money(paise, currency).replace(/\.00$/, '');
 
 // Group order is chosen, not derived from field order: the customer reads this
 // form top to bottom as a story — who they are, then the cloud, then exposure,
@@ -115,7 +120,7 @@ function field(input) {
       group.append(el('label', { class: 'choice', for: `${id}-${opt}` }, [
         choice,
         body,
-        price == null ? null : el('span', { class: 'price', text: money(price) }),
+        price == null ? null : el('span', { class: 'price', text: fmt(price) }),
       ]));
     }
     // One widget, many controls: expose the group for validation and quoting, and
@@ -139,7 +144,7 @@ function field(input) {
       // and option_notes come from the manifest, the same tables the engine prices from,
       // so the page cannot quote something the order route would disagree with.
       const price = input.optionPrices?.[opt];
-      const text = price == null ? opt : `${opt} — ${money(price)}`;
+      const text = price == null ? opt : `${opt} — ${fmt(price)}`;
       control.append(el('option', { value: opt, text, selected: opt === input.default }));
     }
     // The provider-cost line for the current pick, below the control. Google bills the
@@ -258,7 +263,7 @@ function render(service, form) {
   const price = { oneTime: service.pricing.oneTime, recurring: 0, cadence: service.pricing.recurringCadence || 'month' };
   // A zero total reads "Free", not "₹0.00 once" — and it is a different story
   // below: no gateway, no reference, nothing to match.
-  const priceText = (paise) => (paise ? money(paise) : 'Free');
+  const priceText = (paise) => (paise ? fmt(paise) : 'Free');
   const strip = el('div', { class: 'price-strip' }, [
     el('span', { class: 'amt' }, price.oneTime
       ? [document.createTextNode(money(price.oneTime)), el('small', { text: ' once' })]
@@ -667,7 +672,7 @@ function success({ orderId, quote }) {
       el('strong', { text: `${k}. ` }), document.createTextNode(v),
     ]))),
     el('div', { class: 'orderid', text: orderId }),
-    el('p', { class: 'hint', text: `Total ${quote.oneTime ? money(quote.oneTime) : 'Free'}${quote.recurring ? ` + ${money(quote.recurring)}/${quote.recurringCadence || 'month'}` : ''}. Keep this id — you can check the order with it.` }),
+    el('p', { class: 'hint', text: `Total ${quote.oneTime ? fmt(quote.oneTime) : 'Free'}${quote.recurring ? ` + ${fmt(quote.recurring)}/${quote.recurringCadence || 'month'}` : ''}. Keep this id — you can check the order with it.` }),
   ]));
   app.firstChild.scrollIntoView({ block: 'center' });
 }
