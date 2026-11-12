@@ -44,20 +44,22 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <p class="eyebrow">Order</p>
-    <h1>What do you want to run?</h1>
-    <p class="lede">
-      Guides arrive as documents; built services run on a machine you own,
-      in an account you own. You keep the data, the backups and the keys — we
-      build what you order, hand it over, and delete every credential from our
-      records.
-    </p>
-    <p class="lede" style="font-size:14px;color:var(--ink3)">
-      Don't have a cloud account yet? <a href="/guide#cloud-account" target="_blank" rel="noopener">Both clouds sign you up in about five minutes</a> — nothing here is hosted for you, so the account has to be yours first.
-    </p>
-    <p class="lede" style="font-size:14px;color:var(--ink3)">
-      Vishwakarma is a service of Vaya Labs — the company you order from and pay, and the name you will see in the consent below.
-    </p>
+    <div class="reveal">
+      <p class="eyebrow">Order</p>
+      <h1>What do you want to run?</h1>
+      <p class="lede">
+        Guides arrive as documents; built services run on a machine you own,
+        in an account you own. You keep the data, the backups and the keys — we
+        build what you order, hand it over, and delete every credential from our
+        records.
+      </p>
+      <p class="lede" style="font-size:14px;color:var(--ink3)">
+        Don't have a cloud account yet? <a href="/guide#cloud-account" target="_blank" rel="noopener">Both clouds sign you up in about five minutes</a> — nothing here is hosted for you, so the account has to be yours first.
+      </p>
+      <p class="lede" style="font-size:14px;color:var(--ink3)">
+        Vishwakarma is a service of Vaya Labs — the company you order from and pay, and the name you will see in the consent below.
+      </p>
+    </div>
 
     <div id="loading" class="skeleton" role="status"><span class="sr">Loading what you need to fill in…</span></div>
     <div id="app" hidden></div>
@@ -776,10 +778,37 @@ fetch('/api/catalog')
     );
     $('#loading').hidden = true;
     $('#app').hidden = false;
+    // Scroll reveals for the rendered form
+    requestAnimationFrame(() => {
+      document.querySelectorAll('#app .field, #app .choices, #app .how, #app .next, #app .price-strip, #app .rail > *').forEach((el, i) => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(16px)';
+        el.style.transition = 'opacity 500ms cubic-bezier(0.16,1,0.3,1), transform 500ms cubic-bezier(0.16,1,0.3,1)';
+        el.style.transitionDelay = `${Math.min(i * 40, 300)}ms`;
+        requestAnimationFrame(() => {
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        });
+      });
+    });
   })
   .catch(() => {
     $('#loading').textContent = 'Could not load the order form. Please try again in a moment.';
   });
+
+// Premium scroll reveals for static content
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in');
+      io.unobserve(entry.target);
+    }
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.wrap > header, .wrap > main > *').forEach((n) => io.observe(n));
+} else {
+  document.querySelectorAll('.wrap > header, .wrap > main > *').forEach((n) => n.classList.add('in'));
+}
 </script>
 </body>
 </html>

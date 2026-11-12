@@ -59,7 +59,7 @@
       </aside>
     </section>
 
-    <section class="section variant-marketing reveal" id="services" aria-label="Services">
+    <section class="section variant-marketing reveal stagger-1" id="services" aria-label="Services">
       <h2>What you can order.</h2>
       <p class="sub">Every service below is live and fulfillable. Prices are one-time setup fees; anything your cloud provider bills goes to your own account, never through us.</p>
       <div class="svc-list" id="services-grid">
@@ -69,7 +69,7 @@
       </div>
     </section>
 
-    <section class="section variant-marketing reveal" id="how" aria-label="How it works">
+    <section class="section variant-marketing reveal stagger-2" id="how" aria-label="How it works">
       <h2>How it works.</h2>
       <p class="sub">No sales call required. A form, a payment reference, and a status lookup.</p>
       <div class="steps variant-marketing">
@@ -81,7 +81,7 @@
       <p class="sub" style="margin-top:28px">Don't have a cloud account yet? <a href="/guide#cloud-account">Both clouds sign you up in about five minutes</a>, free tier included. You only need the account because everything stays on it.</p>
     </section>
 
-    <section class="section variant-marketing reveal" id="status" aria-label="Order status">
+    <section class="section variant-marketing reveal stagger-3" id="status" aria-label="Order status">
       <h2>Already ordered?</h2>
       <p class="sub">Paste the order ID from your confirmation to see where it stands. Only the status and the agreed amount are shown, never your credentials.</p>
       <form class="status variant-marketing" id="status-form">
@@ -91,7 +91,7 @@
       </form>
       <p class="text-muted">Ordered more than once? <a href="/portal">Your services</a> shows every order under your email on one page, each with its progress and what to do next.</p>
     </section>
-    <section class="section variant-marketing reveal" id="pricing" aria-label="Pricing table">
+    <section class="section variant-marketing reveal stagger-4" id="pricing" aria-label="Pricing table">
       <h2>Full price table</h2>
       <p class="sub">One-time setup fees. Provider charges to your own card only if you pick a paid option or a region outside the free list.</p>
       <div class="table variant-marketing">
@@ -103,7 +103,7 @@
       </div>
     </section>
 
-    <section class="section variant-marketing reveal" id="trust" aria-label="What stays in your account">
+    <section class="section variant-marketing reveal stagger-5" id="trust" aria-label="What stays in your account">
       <h2>What stays in your account</h2>
       <p class="sub">Everything runs in the cloud account you own. We hand over keys at the end and delete what we held.</p>
       <div class="steps variant-marketing">
@@ -231,20 +231,42 @@ $('#status-form').addEventListener('submit', async (e) => {
   }
 });
 
-// Sections arrive once as they enter the viewport, in scroll order. Reduced
-// motion gets them visible and still, which the media query below guarantees,
-// and the <noscript> block covers a browser that never runs this at all.
+// Premium scroll reveals with stagger support
 if ('IntersectionObserver' in window) {
+  // Main section reveals
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       entry.target.classList.add('in');
       io.unobserve(entry.target);
     }
-  }, { threshold: 0.12 });
+  }, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
   document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
+
+  // Table row stagger reveals
+  const rowIo = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in-view');
+      rowIo.unobserve(entry.target);
+    }
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.table.variant-marketing tbody tr').forEach((n) => rowIo.observe(n));
+
+  // Step stagger reveals (for .field .steps and other nested steps)
+  const stepIo = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in-view');
+      stepIo.unobserve(entry.target);
+    }
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.field .steps li, .step.variant-marketing').forEach((n) => stepIo.observe(n));
+
 } else {
   document.querySelectorAll('.reveal').forEach((n) => n.classList.add('in'));
+  document.querySelectorAll('.table.variant-marketing tbody tr').forEach((n) => n.classList.add('in-view'));
+  document.querySelectorAll('.field .steps li, .step.variant-marketing').forEach((n) => n.classList.add('in-view'));
 }
 </script>
 
