@@ -1071,22 +1071,22 @@ export default {
        }
 
        // ── Better-Auth Proxy ─────────────────────────────────────────────
-       if (method === 'POST' && path === '/api/auth/sign-in') {
+       if (method === 'POST' && path.startsWith('/api/auth/sign-in')) {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
        }
-       if (method === 'POST' && path === '/api/auth/sign-up') {
+       if (method === 'POST' && path.startsWith('/api/auth/sign-up')) {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
        }
-       if (method === 'POST' && path === '/api/auth/forget-password') {
+       if (method === 'POST' && path.startsWith('/api/auth/forget-password')) {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
        }
-       if (method === 'POST' && path === '/api/auth/reset-password') {
+       if (method === 'POST' && path.startsWith('/api/auth/reset-password')) {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
        }
-       if (method === 'POST' && path === '/api/auth/sign-out') {
+       if (method === 'POST' && path.startsWith('/api/auth/sign-out')) {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
        }
-       if (method === 'GET' && path === '/api/auth/session') {
+       if (method === 'GET' && path.startsWith('/api/auth/session')) {
          return handleBetterAuthProxy(request, env, corsHeaders, j);
        }
 
