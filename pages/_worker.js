@@ -608,6 +608,11 @@ async function proxyBetterAuth(httpMethod, path, request, env, corsHeaders, j) {
   const headers = { 'Content-Type': 'application/json' };
   const auth = request.headers.get('Authorization');
   if (auth) headers['Authorization'] = auth;
+  // Forward Origin for Better-Auth app derivation (via hostname map)
+  const origin = request.headers.get('Origin');
+  if (origin) headers['Origin'] = origin;
+  // Explicitly set x-app-name so Better-Auth knows which app this request is for
+  headers['x-app-name'] = APP_NAME;
   try {
     const res = await fetch(url, { method: httpMethod, headers });
     const data = await res.json().catch(() => ({}));
@@ -2444,7 +2449,7 @@ window.auth = {
   signIn: (email, password) => fetch('/api/auth/sign-in', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }).then(r=>r.json()),
   signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name,app:'vishwakarma'}) }).then(r=>r.json()),
   signOut: (token) => fetch('/api/auth/sign-out', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token} }).then(r=>r.json()),
-  forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email}) }).then(r=>r.json()),
+  forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email, app: 'vishwakarma'}) }).then(r=>r.json()),
   resetPassword: (token, password) => fetch('/api/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token,password}) }).then(r=>r.json()),
   getSession: (token) => fetch('/api/auth/session', { method:'GET', headers:{'Authorization':'Bearer '+token} }).then(r=>r.json()),
 };
