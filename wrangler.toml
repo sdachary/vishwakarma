@@ -56,6 +56,12 @@ binding = "AGENT_MEMORY"
 id = "a3404f9aadd544b39067494f6aa6f3ac"
 preview_id = "19722a8b901249e6b2d0b101cc1182f8"
 
+# Secrets storage (encrypted at rest, DPDP-compliant)
+[[kv_namespaces]]
+binding = "SECRETS_KV"
+id = "781245a2db3a4da298b7f1da43eb9cb2"
+preview_id = "4243f6ae484a4465b6569925c5e2886d"
+
 # ── AI Binding ────────────────────────────────────────────────────────────────
 [ai]
 binding = "AI"

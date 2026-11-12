@@ -1097,6 +1097,12 @@ export default {
          return j({ is_admin: await sessionIsAdmin(request, env) });
        }
 
+       // ── Secret Management API ────────────────────────────────────────
+       if (path.startsWith('/api/secrets')) {
+         const { onRequest } = await import('./api/secrets.js');
+         return onRequest({ request, env, params: { name: path.replace('/api/secrets', '').replace(/^\/|\/$/g, '') } });
+       }
+
        // ── DPDP Compliance API ────────────────────────────────────────────
        if (path === '/api/dpdp/consent' && method === 'GET') {
          return handleDPDPGetConsent(request, env, corsHeaders, j);

@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "name": "My A1 Flex Configuration",
+    "description": "Hyderabad primary (1 week) → Mumbai fallback",
+    "createdAt": "2026-11-12T00:00:00.000Z",
+    "version": "1.0"
+  },
+  "oci": {
+    "tenancyOcid": "ocid1.tenancy.oc1..your-tenancy-ocid",
+    "userOcid": "ocid1.user.oc1..your-user-ocid",
+    "fingerprint": "43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24",
+    "privateKey": "-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----",
+    "compartmentId": "ocid1.compartment.oc1..your-compartment-ocid"
+  },
+  "regions": {
+    "primary": {
+      "region": "ap-hyderabad-1",
+      "ad": "AD-1",
+      "subnetId": "ocid1.subnet.oc1.ap-hyderabad-1.your-subnet-ocid",
+      "imageId": "ocid1.image.oc1.ap-hyderabad-1.your-ubuntu-2404-image-ocid"
+    },
+    "fallback": {
+      "region": "ap-mumbai-1",
+      "ad": "AD-1",
+      "subnetId": "ocid1.subnet.oc1.ap-mumbai-1.your-subnet-ocid",
+      "imageId": "ocid1.image.oc1.ap-mumbai-1.your-ubuntu-2404-image-ocid"
+    }
+  },
+  "instance": {
+    "shape": "VM.Standard.A1.Flex",
+    "ocpus": 4,
+    "memoryGb": 24,
+    "diskGb": 100,
+    "displayName": "oradev-a1",
+    "sshPublicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... your-key"
+  },
+  "strategy": {
+    "primaryDurationDays": 7,
+    "maxRetriesPerRegion": 120,
+    "baseDelaySeconds": 90,
+    "maxDelaySeconds": 300,
+    "autoSubscribeFallback": true
+  },
+  "cloudInit": {
+    "timezone": "Asia/Kolkata",
+    "swapGb": 4,
+    "enableAuditd": true,
+    "enableFail2ban": true,
+    "enableUfw": true,
+    "allowedPorts": [22, 80, 443, 8080],
+    "dockerComposeVersion": "v2.27.0"
+  },
+  "tags": {
+    "freeform": {
+      "provisioned-by": "vishwakarma-a1-portal",
+      "dpdp-compliant": "true"
+    },
+    "defined": {}
+  }
+}

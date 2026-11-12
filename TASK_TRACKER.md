@@ -1,0 +1,144 @@
+# Task Tracker: Architecture Redistribution (Hyderabad First)
+
+**Updated**: 2026-11-12  
+**Strategy**: Hyderabad (1 week) → Mumbai fallback  
+**Provider Priority**: Oracle (Hyderabad) > Oracle (Mumbai) > Google > Cloudflare > HF
+
+---
+
+## ✅ Completed
+
+| Task | Status | Details |
+|------|--------|---------|
+| T0.1 Subscribe to Mumbai region | ⚠️ **Manual needed** | CLI fails - must do via Console: Administration → Region Subscription → Add Mumbai |
+| T0.2 Hyderabad network documented | ✅ Done | VCN: `ocid1.vcn.oc1.ap-hyderabad-1.amaaaaaalmv64fiasxqn2cmlbu4fagmp2476slcesgnqy55sgklm2ddthfkq`<br>Subnet: `ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaan5d2narzc6o4drsnhbrpqcjaeyauvqj7inwzyh3kewiekeamzbqq` (10.0.1.0/24, AD-1)<br>Security List: `ocid1.securitylist.oc1.ap-hyderabad-1.aaaaaaaavxfldllc2s4wh7tqijvuddvd6jj2fvpbh6yyvdrl3iunetyz55zq` |
+| T0.3 Ubuntu 24.04 Image (Hyd) | ✅ Found | `ocid1.image.oc1.ap-hyderabad-1.aaaaaaaamvzbsljz2ja6iegrtbe2hak37xuahdhb6uylqnw37iyq7zgvrjqq` (Canonical-Ubuntu-24.04-aarch64-2026.10.27-0) |
+| T0.3 Ubuntu 24.04 Image (Mum) | ⚠️ Pending | Need Mumbai subscription first |
+
+---
+
+## 🔄 In Progress
+
+| Task | Status | Next Action |
+|-------|--------|-------------|
+| T2.1 Run A1 Flex provisioner (Hyd 1 week) | 🔄 Ready | Need to set env vars and run |
+
+---
+
+## 📋 Pending Tasks (Prioritized)
+
+### Phase 0: Foundation (Week 0)
+- [ ] **T0.1** Mumbai region subscription → **Manual: Console → Administration → Region Subscription → Add Mumbai**
+- [ ] **T0.4** Create Hugging Face repo `personal-cloud` (100 GB)
+- [ ] **T0.5** Create OCI Object Storage bucket `backups` in Mumbai (after subscription)
+- [ ] **T0.6** Configure rclone for HF + OCI
+
+### Phase 1: Storage & CI/CD (Week 1)
+- [ ] **T1.1** Migrate backups/terraform → OCI Object Storage (Mumbai)
+- [ ] **T1.2** Move CI/CD → GCP Cloud Build
+- [ ] **T1.3** Setup Cloudflare R2 bucket `vishwakarma-uploads`
+- [ ] **T1.4** Setup Cloudflare Images for brand assets
+- [ ] **T1.5** Test personal cloud sync (rclone HF + OCI)
+
+### Phase 2: A1 Flex Provisioning (Week 1-2, Parallel)
+- [ ] **T2.1** Run A1 Flex provisioner (Hyd 1 week → Mumbai)
+- [ ] **T2.2** Verify DPDP cloud-init on instance
+- [ ] **T2.3** Save `provision-output.json`
+
+### Phase 3: Container Migration (Week 2-3)
+- [ ] **T3.1** Sampada → Cloud Run (Mumbai)
+- [ ] **T3.2** Sadhan → Cloud Run (Mumbai)
+- [ ] **T3.3** n8n → Cloud Run or Workers+Queues
+- [ ] **T3.4** Mail-Relay → CF Workers + Resend
+
+### Phase 4: Database & Auth (Week 3-4)
+- [ ] **T4.1** Provision OCI Autonomous JSON (Mumbai) for Better-Auth
+- [ ] **T4.2** Migrate Better-Auth PG → Autonomous JSON
+- [ ] **T4.3** PostgREST on Cloud Run → Autonomous
+- [ ] **T4.4** Redis → Upstash or CF KV
+- [ ] **T4.5** Decommission oradb Docker workloads
+
+### Phase 5: Monitoring (Week 4+)
+- [ ] **T5.1** Health checks → CF Workers + KV
+- [ ] **T5.2** Logs/Metrics → OCI Monitoring
+- [ ] **T5.3** Monthly cost optimization review
+
+---
+
+## 🚀 Ready to Run: A1 Flex Provisioner (Hyderabad)
+
+### Set these env vars and run:
+
+```bash
+cd /home/deepak/Work/vishwakarma
+
+export OCI_COMPARTMENT_ID="ocid1.tenancy.oc1..aaaaaaaaazwpdnnrxmv24iz4d55nzlonpmjguitfxqu5plyexbqowqsimqfa"
+export OCI_HYDERABAD_SUBNET_ID="ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaan5d2narzc6o4drsnhbrpqcjaeyauvqj7inwzyh3kewiekeamzbqq"
+export OCI_HYDERABAD_IMAGE_ID="ocid1.image.oc1.ap-hyderabad-1.aaaaaaaamvzbsljz2ja6iegrtbe2hak37xuahdhb6uylqnw37iyq7zgvrjqq"
+export OCI_MUMBAI_SUBNET_ID="ocid1.subnet.oc1.ap-mumbai-1.xxxxx"  # UPDATE after Mumbai setup
+export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"    # UPDATE after Mumbai setup
+export OCI_SSH_PUBKEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICe+iyfA3auf7ReLgZX70kJPMtp6lB1+4LEs5BINIfop sdachary"
+
+# Run (Hyderabad 1 week → Mumbai fallback)
+node provision-a1.mjs 2>&1 | tee provision.log
+```
+
+---
+
+## 📝 Mumbai Setup Required (Manual - Do This Week)
+
+### 1. Subscribe to Mumbai Region
+```
+Console → Administration → Region Subscription → Add Mumbai (ap-mumbai-1)
+```
+
+### 2. Create Mumbai Network (Mirror Hyderabad)
+```bash
+# After subscription, run these:
+# VCN: 10.0.0.0/16, DNS label: sdacharymum
+# Subnet: 10.0.1.0/24, AD-1, DNS: public
+# Security List: Mirror Hyderabad rules (22, 80, 443, 8080, 53, 3478, 49152-65535, internal 5432/6379)
+```
+
+### 3. Get Mumbai Ubuntu 24.04 Image
+```bash
+oci compute image list --compartment-id $COMPARTMENT --operating-system "Canonical Ubuntu" --operating-system-version "24.04" --region ap-mumbai-1
+```
+
+### 4. Update Provisioner Config
+```bash
+export OCI_MUMBAI_SUBNET_ID="ocid1.subnet.oc1.ap-mumbai-1.xxxxx"
+export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
+```
+
+---
+
+## 📊 Provider Priority Matrix
+
+| Service | Primary Provider | Region Priority | Free Tier |
+|---------|-----------------|-----------------|-----------|
+| **A1 Flex VM** | Oracle | Hyderabad → Mumbai | 4 OCPU / 24 GB Always Free |
+| **Sampada/Sadhan/n8n** | Google Cloud Run | Mumbai | 2M req, 360k vCPU-sec |
+| **Mail-Relay** | Cloudflare Workers | India PoPs | 100k req + 3k emails |
+| **CI/CD** | Google Cloud Build | Global | 120 min/day |
+| **Better-Auth DB** | Oracle Autonomous JSON | Mumbai | 20 GB |
+| **Redis** | Upstash | Global | 10k req/day |
+| **Backups/Personal** | Oracle Object Storage | Mumbai | 10 TB |
+| **User Uploads** | Cloudflare R2 | Jurisdictional | 10 GB/mo |
+| **Brand Images** | Cloudflare Images | India edge | 5k transforms |
+| **Frontends/Workers/KV** | Cloudflare | India PoPs | Unlimited |
+| **Personal Cloud** | HF (100GB) + OCI (10TB) | Hybrid | 10.1 TB total |
+
+---
+
+## 🎯 Next Immediate Actions
+
+1. **You**: Subscribe to Mumbai region via Console (5 min)
+2. **You**: Create Mumbai VCN/Subnet/SG mirroring Hyderabad (30 min)
+3. **You**: Create Hugging Face repo `personal-cloud` (10 min)
+4. **Me**: Run A1 Flex provisioner on Hyderabad (auto 1 week → Mumbai)
+5. **Parallel**: Begin Phase 1 storage/CI migration
+
+---
+
+**Ready to run provisioner once you confirm Mumbai subscription is done or you want to start with Hyderabad-only first?**
