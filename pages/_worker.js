@@ -505,6 +505,7 @@ async function betterAuthFetch(path, env, options = {}) {
     method: options.method || 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'x-app-name': APP_NAME,
       ...(options.headers || {}),
     },
     body: options.body ? JSON.stringify(options.body) : undefined,
