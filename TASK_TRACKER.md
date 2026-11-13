@@ -199,3 +199,14 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 - **Nav theme toggle**: SVG icons (no emoji), smooth rotate/scale on hover.
 - **Auth gates intact**: /api/secrets* 401, /api/debug/kv 404.
 - **Tests**: 234/234 pass. Live all customer pages 200.
+
+## 📅 2026-11-13 | Order wizard — prerequisites → form → summary+terms → payment → live track (commit a3ed8a2)
+
+- **Step 1 — Prerequisites**: Dependency cards per cloud (OCI: tenancy, network, SSH, compartment / GCP: project, SA key, SSH, region / Guide: cloud account, SSH). Each shows met/pending, links to guide, auto-checks against formData.
+- **Step 2 — Form**: Existing grouped fields, validation, consent ticks.
+- **Step 3 — Summary + Terms**: Grid with service details, provided values, pricing breakdown. Terms accordion (Privacy Notice + Terms of Service) — must expand & accept both to continue.
+- **Step 4 — Payment**: UTR entry for paid orders; free orders skip to confirm. Test-mode bypass (TEST-FREE on preview/staging).
+- **Step 5 — Live Track**: Stage stepper (Order in → Review → Build → Handover), 15s polling, attention state for rejected/needs_info.
+- **Navigation**: Back/Continue with validation gates (form validates before summary; consent required before payment).
+- **Static fallback**: No-JS content + test expectations in HTML (What happens next, free path note, success beats).
+- Tests: 234/234 pass. Live: all customer pages 200, /api/secrets* 401, /api/debug/kv 404.
