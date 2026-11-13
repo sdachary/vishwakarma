@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/shared/components.css">
   <script src="/shared/theme.js"></script>
   <style>
-    .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
     .page-header { margin-bottom: 32px; }
     .page-header h1 { font-size: 28px; font-weight: 500; color: var(--ink); }
     .page-header p { color: var(--ink3); margin-top: 8px; }
@@ -67,10 +67,61 @@
     .collapsible summary::after { content: '▼'; font-size: 10px; transition: transform 0.2s; }
     .collapsible[open] summary::after { transform: rotate(180deg); }
     .collapsible .content { padding: 16px; }
+
+    /* Template Selector */
+    .template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .template-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--surface-card); transition: all 0.2s; cursor: pointer; position: relative; }
+    .template-card:hover { border-color: var(--teal); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .template-card.selected { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+    .template-card .badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; }
+    .template-card .badge.beginner { background: var(--green-lt); color: var(--green); }
+    .template-card .badge.intermediate { background: var(--blue-lt); color: var(--blue); }
+    .template-card .badge.advanced { background: var(--amber-lt); color: var(--amber); }
+    .template-card .badge.expert { background: var(--purple-lt); color: var(--purple); }
+    .template-card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
+    .template-card p { color: var(--ink3); font-size: 13px; margin-bottom: 16px; }
+    .template-card .meta { display: flex; gap: 12px; font-size: 11px; color: var(--ink3); margin-bottom: 12px; }
+    .template-card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .template-card .tag { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: var(--surface); color: var(--ink2); }
+    .template-card .rec-box { background: var(--blue-lt); border: 1px solid var(--blue-b); border-radius: var(--inner-radius); padding: 12px; margin-top: 12px; font-size: 11px; color: var(--blue); }
+    .template-card .rec-box summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
+    .template-card .rec-box ul { margin: 0; padding-left: 16px; }
+
+    /* Wizard Steps */
+    .wizard-header { display: flex; gap: 8px; margin-bottom: 32px; overflow-x: auto; padding-bottom: 8px; }
+    .wizard-step { flex: 1; min-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); transition: all 0.2s; }
+    .wizard-step.active { border-color: var(--teal); background: var(--teal-lt); }
+    .wizard-step.completed { border-color: var(--green); background: var(--green-lt); }
+    .wizard-step .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; background: var(--surface); color: var(--ink3); border: 1px solid var(--border); }
+    .wizard-step.active .step-num { background: var(--teal); color: white; border-color: var(--teal); }
+    .wizard-step.completed .step-num { background: var(--green); color: white; border-color: var(--green); }
+    .wizard-step .step-title { font-size: 11px; font-weight: 500; text-align: center; color: var(--ink2); }
+    .wizard-step.active .step-title { color: var(--teal); }
+    .wizard-step.completed .step-title { color: var(--green); }
+
+    /* Dynamic Sections */
+    .section[data-step] { display: none; }
+    .section[data-step].active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .rec-box { background: var(--blue-lt); border: 1px solid var(--blue-b); border-radius: var(--inner-radius); padding: 12px; margin-top: 8px; font-size: 11px; color: var(--blue); }
+    .rec-box summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
+    .rec-box ul { margin: 0; padding-left: 16px; line-height: 1.8; }
+    .rec-item { display: flex; gap: 8px; margin-bottom: 6px; }
+    .rec-item .label { font-weight: 500; min-width: 100px; }
+    .rec-item .value { color: var(--ink3); font-family: var(--mono); font-size: 11px; }
+
+    .template-preview { background: var(--surface); border: 1px solid var(--border); border-radius: var(--inner-radius); padding: 16px; margin-top: 12px; }
+    .template-preview pre { margin: 0; font-size: 11px; max-height: 300px; overflow: auto; }
+
+    .navigation { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .nav-btn { display: flex; align-items: center; gap: 8px; }
+
     @media (max-width: 640px) {
       .form-grid { grid-template-columns: 1fr; }
       .btn-row { flex-direction: column; }
       .btn-row .btn { width: 100%; }
+      .wizard-step { min-width: 120px; padding: 12px; }
     }
   </style>
 </head>
@@ -78,217 +129,304 @@
   <div class="container">
     <header class="page-header">
       <h1>🚀 A1 Flex Provisioner</h1>
-      <p>Enterprise-grade OCI Always Free Arm provisioning with dual-region strategy (Hyderabad → Mumbai)</p>
+      <p>Enterprise-grade OCI Always Free Arm provisioning with guided templates & dual-region strategy</p>
     </header>
 
     <div class="encrypt-notice">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4V2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/><path d="M10 16v6"/><path d="M14 16v6"/></svg>
-      <span><strong>Security:</strong> Private keys are encrypted client-side using AES-GCM before storage. Never leave this browser unencrypted.</span>
+      <span><strong>Security:</strong> Private keys encrypted client-side (AES-GCM). Config saved to localStorage only.</span>
     </div>
 
-    <!-- OCI Credentials Section -->
-    <section class="section">
-      <h2>🔐 OCI Credentials</h2>
-      <p class="help-text">API signing key from <code>Console → Profile → API Keys</code>. Private key never leaves this browser unencrypted.</p>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Tenancy OCID</label>
-          <input type="text" id="tenancyOcid" placeholder="ocid1.tenancy.oc1..xxxx" autocomplete="off">
-          <p class="help-text">Root compartment identifier</p>
-        </div>
-        <div class="form-group">
-          <label>User OCID</label>
-          <input type="text" id="userOcid" placeholder="ocid1.user.oc1..xxxx" autocomplete="off">
-          <p class="help-text">API signing user (not your console login)</p>
-        </div>
-        <div class="form-group">
-          <label>Fingerprint</label>
-          <input type="text" id="fingerprint" placeholder="43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24" autocomplete="off">
-          <p class="help-text">API key fingerprint (47 chars with colons)</p>
-        </div>
-        <div class="form-group full-width">
-          <label>Compartment OCID</label>
-          <input type="text" id="compartmentId" placeholder="ocid1.compartment.oc1..xxxx or tenancy OCID" autocomplete="off">
-          <p class="help-text">Target compartment (use tenancy OCID for root)</p>
-        </div>
-        <div class="form-group full-width secret-field">
-          <label>Private Key (PEM)</label>
-          <textarea id="privateKey" rows="6" placeholder="-----BEGIN PRIVATE KEY-----&#10;MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...&#10;-----END PRIVATE KEY-----" autocomplete="off"></textarea>
-          <button type="button" class="secret-toggle" onclick="toggleSecret('privateKey')" aria-label="Toggle visibility">👁</button>
-          <p class="help-text">Full PEM including headers. Encrypted with AES-GCM before storage.</p>
-        </div>
+    <!-- Template Selector (Step 0) -->
+    <section class="section" id="step-template" data-step="template" class="active">
+      <h2>🎯 Choose a Template</h2>
+      <p class="help-text">Select a pre-configured workflow. Each template includes recommended settings, cloud-init, and post-provision steps. You can customize any value.</p>
+      
+      <div class="template-grid" id="templateGrid"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnCustomConfig" onclick="selectTemplate('custom')">⚙️ Custom Configuration</button>
       </div>
     </section>
 
-    <!-- Primary Region (Hyderabad) -->
-    <section class="section">
-      <h2>🏠 Primary Region <span class="status-badge ready">Hyderabad First</span></h2>
-      <p class="help-text">Home region attempted for <span id="primaryDaysDisplay">7</span> days before fallback.</p>
-      <div class="region-card primary">
-        <h3><span class="region-badge">Primary</span> Hyderabad (ap-hyderabad-1)</h3>
+    <!-- Wizard Steps Container -->
+    <div id="wizardContainer" style="display: none;">
+      <div class="wizard-header" id="wizardHeader"></div>
+
+      <!-- Step 1: Credentials -->
+      <section class="section" data-step="credentials">
+        <h2>🔐 OCI Credentials</h2>
+        <p class="help-text">API signing key from <code>Console → Profile → API Keys</code>. Private key never leaves this browser unencrypted.</p>
         <div class="form-grid">
           <div class="form-group">
-            <label>Availability Domain</label>
-            <select id="primaryAd">
-              <option value="AD-1">AD-1</option>
-              <option value="AD-2">AD-2</option>
-              <option value="AD-3">AD-3</option>
-              <option value="GGWV:AP-HYDERABAD-1-AD-1">GGWV:AP-HYDERABAD-1-AD-1</option>
-              <option value="GGWV:AP-HYDERABAD-1-AD-2">GGWV:AP-HYDERABAD-1-AD-2</option>
-              <option value="GGWV:AP-HYDERABAD-1-AD-3">GGWV:AP-HYDERABAD-1-AD-3</option>
-            </select>
-            <p class="help-text">Use short (AD-1) or long form</p>
+            <label>Tenancy OCID</label>
+            <input type="text" id="tenancyOcid" placeholder="ocid1.tenancy.oc1..xxxx" autocomplete="off">
+            <p class="help-text">Root compartment identifier</p>
           </div>
           <div class="form-group">
-            <label>Subnet OCID</label>
-            <input type="text" id="primarySubnetId" placeholder="ocid1.subnet.oc1.ap-hyderabad-1.xxxxx" autocomplete="off">
-            <p class="help-text">Public subnet in Hyderabad AD</p>
+            <label>User OCID</label>
+            <input type="text" id="userOcid" placeholder="ocid1.user.oc1..xxxx" autocomplete="off">
+            <p class="help-text">API signing user (not your console login)</p>
           </div>
           <div class="form-group">
-            <label>Ubuntu 24.04 Image OCID</label>
-            <input type="text" id="primaryImageId" placeholder="ocid1.image.oc1.ap-hyderabad-1.xxxxx" autocomplete="off">
-            <p class="help-text">Aarch64 Minimal image from <code>oci compute image list</code></p>
+            <label>Fingerprint</label>
+            <input type="text" id="fingerprint" placeholder="43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24" autocomplete="off">
+            <p class="help-text">API key fingerprint (47 chars with colons)</p>
+          </div>
+          <div class="form-group full-width">
+            <label>Compartment OCID</label>
+            <input type="text" id="compartmentId" placeholder="ocid1.compartment.oc1..xxxx or tenancy OCID" autocomplete="off">
+            <p class="help-text">Target compartment (use tenancy OCID for root)</p>
+          </div>
+          <div class="form-group full-width secret-field">
+            <label>Private Key (PEM)</label>
+            <textarea id="privateKey" rows="6" placeholder="-----BEGIN PRIVATE KEY-----&#10;MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...&#10;-----END PRIVATE KEY-----" autocomplete="off"></textarea>
+            <button type="button" class="secret-toggle" onclick="toggleSecret('privateKey')" aria-label="Toggle visibility">👁</button>
+            <p class="help-text">Full PEM including headers. Encrypted with AES-GCM before storage.</p>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Fallback Region (Mumbai) -->
-    <section class="section">
-      <h2>🔄 Fallback Region <span class="status-badge warning">Mumbai Fallback</span></h2>
-      <p class="help-text">Auto-switch after primary duration if no capacity.</p>
-      <div class="region-card fallback">
-        <h3><span class="region-badge fallback">Fallback</span> Mumbai (ap-mumbai-1)</h3>
+      <!-- Step 2: Region Setup -->
+      <section class="section" data-step="regions">
+        <h2>🌍 Region Strategy</h2>
+        <p class="help-text">Primary region (Hyderabad) attempted first. Falls back to Mumbai if no capacity.</p>
+        
         <div class="form-grid">
           <div class="form-group">
-            <label>Availability Domain</label>
-            <select id="fallbackAd">
-              <option value="AD-1">AD-1</option>
-              <option value="AD-2">AD-2</option>
-              <option value="AD-3">AD-3</option>
+            <label>Primary Region Duration (days)</label>
+            <input type="number" id="primaryDays" value="7" min="1" max="30" onchange="document.getElementById('primaryDaysDisplay').textContent = this.value">
+            <p class="help-text">Days to try Hyderabad before Mumbai fallback</p>
+          </div>
+          <div class="form-group">
+            <label>Max Retries per Region</label>
+            <input type="number" id="maxRetries" value="120" min="10" max="500">
+            <p class="help-text">Attempts per region (120 × 90s = 3 hours)</p>
+          </div>
+          <div class="form-group">
+            <label>Base Delay (seconds)</label>
+            <input type="number" id="baseDelay" value="90" min="30" max="300">
+          </div>
+          <div class="form-group">
+            <label>Max Delay (seconds)</label>
+            <input type="number" id="maxDelay" value="300" min="60" max="600">
+          </div>
+          <div class="form-group">
+            <label>Auto-subscribe Fallback</label>
+            <select id="autoSubscribe">
+              <option value="true">Yes (recommended)</option>
+              <option value="false">No</option>
             </select>
-            <p class="help-text">Must be subscribed: Console → Region Subscription</p>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+          <div class="region-card primary">
+            <h3><span class="region-badge">Primary</span> Hyderabad (ap-hyderabad-1)</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Availability Domain</label>
+                <select id="primaryAd">
+                  <option value="AD-1">AD-1</option>
+                  <option value="AD-2">AD-2</option>
+                  <option value="AD-3">AD-3</option>
+                  <option value="GGWV:AP-HYDERABAD-1-AD-1">GGWV:AP-HYDERABAD-1-AD-1</option>
+                  <option value="GGWV:AP-HYDERABAD-1-AD-2">GGWV:AP-HYDERABAD-1-AD-2</option>
+                  <option value="GGWV:AP-HYDERABAD-1-AD-3">GGWV:AP-HYDERABAD-1-AD-3</option>
+                </select>
+                <p class="help-text">Use short (AD-1) or long form</p>
+              </div>
+              <div class="form-group">
+                <label>Subnet OCID</label>
+                <input type="text" id="primarySubnetId" placeholder="ocid1.subnet.oc1.ap-hyderabad-1.xxxxx" autocomplete="off">
+                <p class="help-text">Public subnet in Hyderabad AD</p>
+              </div>
+              <div class="form-group">
+                <label>Ubuntu 24.04 Image OCID</label>
+                <input type="text" id="primaryImageId" placeholder="ocid1.image.oc1.ap-hyderabad-1.xxxxx" autocomplete="off">
+                <p class="help-text">Aarch64 Minimal from <code>oci compute image list</code></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="region-card fallback">
+            <h3><span class="region-badge fallback">Fallback</span> Mumbai (ap-mumbai-1)</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Availability Domain</label>
+                <select id="fallbackAd">
+                  <option value="AD-1">AD-1</option>
+                  <option value="AD-2">AD-2</option>
+                  <option value="AD-3">AD-3</option>
+                </select>
+                <p class="help-text">Must be subscribed: Console → Region Subscription</p>
+              </div>
+              <div class="form-group">
+                <label>Subnet OCID</label>
+                <input type="text" id="fallbackSubnetId" placeholder="ocid1.subnet.oc1.ap-mumbai-1.xxxxx" autocomplete="off">
+                <p class="help-text">Create Mumbai VCN/Subnet mirroring Hyderabad</p>
+              </div>
+              <div class="form-group">
+                <label>Ubuntu 24.04 Image OCID</label>
+                <input type="text" id="fallbackImageId" placeholder="ocid1.image.oc1.ap-mumbai-1.xxxxx" autocomplete="off">
+                <p class="help-text">Run <code>oci compute image list --region ap-mumbai-1</code></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: Instance Configuration -->
+      <section class="section" data-step="instance">
+        <h2>⚙️ Instance Configuration</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Shape</label>
+            <input type="text" value="VM.Standard.A1.Flex" readonly style="background: var(--surface); color: var(--ink3);">
+            <p class="help-text">Always Free Arm shape (fixed)</p>
           </div>
           <div class="form-group">
-            <label>Subnet OCID</label>
-            <input type="text" id="fallbackSubnetId" placeholder="ocid1.subnet.oc1.ap-mumbai-1.xxxxx" autocomplete="off">
-            <p class="help-text">Create Mumbai VCN/Subnet mirroring Hyderabad</p>
+            <label>OCPUs</label>
+            <input type="number" id="ocpus" value="4" min="1" max="4">
+            <p class="help-text" id="ocpusHelp">Max 4 for Always Free quota</p>
           </div>
           <div class="form-group">
-            <label>Ubuntu 24.04 Image OCID</label>
-            <input type="text" id="fallbackImageId" placeholder="ocid1.image.oc1.ap-mumbai-1.xxxxx" autocomplete="off">
-            <p class="help-text">Run <code>oci compute image list --region ap-mumbai-1</code> after subscription</p>
+            <label>Memory (GB)</label>
+            <input type="number" id="memoryGb" value="24" min="6" max="24">
+            <p class="help-text" id="memoryHelp">Max 24 GB for Always Free</p>
+          </div>
+          <div class="form-group">
+            <label>Boot Disk (GB)</label>
+            <input type="number" id="diskGb" value="100" min="50" max="200">
+            <p class="help-text" id="diskHelp">Boot volume size</p>
+          </div>
+          <div class="form-group">
+            <label>Display Name Prefix</label>
+            <input type="text" id="displayName" value="oradev-a1" pattern="^[a-zA-Z][a-zA-Z0-9-]{0,50}$">
+            <p class="help-text">Region suffix added automatically</p>
+          </div>
+          <div class="form-group full-width secret-field">
+            <label>SSH Public Key (ed25519)</label>
+            <input type="text" id="sshPublicKey" placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host" autocomplete="off">
+            <button type="button" class="secret-toggle" onclick="toggleSecret('sshPublicKey')" aria-label="Toggle visibility">👁</button>
           </div>
         </div>
+
+        <div class="rec-box">
+          <summary>💡 Instance Sizing Recommendations</summary>
+          <ul id="instanceRecommendations"></ul>
+        </div>
+      </section>
+
+      <!-- Step 4: Ports & Security -->
+      <section class="section" data-step="ports">
+        <h2>🔒 Ports & Security</h2>
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label>Allowed Inbound Ports</label>
+            <input type="text" id="allowedPorts" value="22,80,443,8080">
+            <p class="help-text" id="portsHelp">Comma-separated. UFW will allow these + SSH</p>
+          </div>
+          <div class="form-group" style="display: flex; align-items: flex-end; gap: 16px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="enableAuditd" checked> Enable auditd (DPDP rules)
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="enableFail2ban" checked> Enable fail2ban
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="enableUfw" checked> Enable UFW firewall
+            </label>
+          </div>
+        </div>
+        <div class="rec-box">
+          <summary>🔒 Port Recommendations</summary>
+          <ul id="portsRecommendations"></ul>
+        </div>
+      </section>
+
+      <!-- Step 5: Cloud-Init -->
+      <section class="section" data-step="cloudinit">
+        <h2>☁️ Cloud-Init (DPDP Compliant)</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Timezone</label>
+            <input type="text" id="timezone" value="Asia/Kolkata">
+          </div>
+          <div class="form-group">
+            <label>Swap (GB)</label>
+            <input type="number" id="swapGb" value="4" min="0" max="8">
+          </div>
+          <div class="form-group">
+            <label>Docker Compose Version</label>
+            <input type="text" id="dockerComposeVersion" value="v2.27.0">
+          </div>
+          <div class="form-group full-width">
+            <label>Allowed Inbound Ports</label>
+            <input type="text" id="cloudInitPorts" value="22,80,443,8080">
+            <p class="help-text">Comma-separated. Cloud-init UFW config.</p>
+          </div>
+          <div class="form-group" style="display: flex; align-items: flex-end; gap: 16px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="enableAuditd" checked> Enable auditd (DPDP rules)
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="enableFail2ban" checked> Enable fail2ban
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="enableUfw" checked> Enable UFW firewall
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 6: Template-specific extras -->
+      <section class="section" data-step="extras" style="display: none;">
+        <h2>⚙️ Additional Configuration</h2>
+        <div id="extrasContainer"></div>
+      </section>
+
+      <!-- Step 7: Review & Deploy -->
+      <section class="section" data-step="review">
+        <h2>📋 Review & Deploy</h2>
+        <p class="help-text">Review your configuration before provisioning.</p>
+        
+        <div class="template-preview">
+          <pre id="reviewConfig"></pre>
+        </div>
+
+        <div class="rec-box">
+          <summary>✅ Pre-flight Checklist</summary>
+          <ul id="preflightChecklist"></ul>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="goToStep('extras')">← Back</button>
+          <button class="btn btn-primary" onclick="startProvisioning()" style="background: white; color: var(--teal); padding: 14px 32px; font-size: 14px;">
+            🚀 Provision Instance
+          </button>
+        </div>
+      </section>
+
+      <div class="navigation">
+        <button class="btn btn-secondary nav-btn" id="btnPrev" onclick="prevStep()" style="display: none;">← Previous</button>
+        <button class="btn btn-primary nav-btn" id="btnNext" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+
+    <!-- Provisioning Log -->
+    <section class="section" id="logSection" style="display: none;">
+      <h2>📋 Provisioning Log</h2>
+      <div class="log-area" id="logArea"></div>
+      <div class="btn-row" style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="downloadLog()">⬇️ Download Log</button>
+        <button class="btn btn-secondary" onclick="clearLog()">🗑️ Clear</button>
       </div>
     </section>
 
-    <!-- Instance Configuration -->
+    <!-- Config Actions (always visible) -->
     <section class="section">
-      <h2>⚙️ Instance Configuration</h2>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Shape</label>
-          <input type="text" value="VM.Standard.A1.Flex" readonly style="background: var(--surface); color: var(--ink3);">
-          <p class="help-text">Always Free Arm shape (fixed)</p>
-        </div>
-        <div class="form-group">
-          <label>OCPUs</label>
-          <input type="number" id="ocpus" value="4" min="1" max="4">
-          <p class="help-text">Max 4 for Always Free quota</p>
-        </div>
-        <div class="form-group">
-          <label>Memory (GB)</label>
-          <input type="number" id="memoryGb" value="24" min="6" max="24">
-          <p class="help-text">Max 24 GB for Always Free</p>
-        </div>
-        <div class="form-group">
-          <label>Boot Disk (GB)</label>
-          <input type="number" id="diskGb" value="100" min="50" max="200">
-        </div>
-        <div class="form-group">
-          <label>Display Name Prefix</label>
-          <input type="text" id="displayName" value="oradev-a1" pattern="^[a-zA-Z][a-zA-Z0-9-]{0,50}$">
-          <p class="help-text">Region suffix added automatically</p>
-        </div>
-        <div class="form-group full-width secret-field">
-          <label>SSH Public Key (ed25519)</label>
-          <input type="text" id="sshPublicKey" placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host" autocomplete="off">
-          <button type="button" class="secret-toggle" onclick="toggleSecret('sshPublicKey')" aria-label="Toggle visibility">👁</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Strategy Configuration -->
-    <section class="section">
-      <h2>📋 Provisioning Strategy</h2>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Primary Duration (days)</label>
-          <input type="number" id="primaryDays" value="7" min="1" max="30" onchange="document.getElementById('primaryDaysDisplay').textContent = this.value">
-          <p class="help-text">Days to try primary region before fallback</p>
-        </div>
-        <div class="form-group">
-          <label>Max Retries per Region</label>
-          <input type="number" id="maxRetries" value="120" min="10" max="500">
-          <p class="help-text">Attempts per region (120 × 90s = 3 hours)</p>
-        </div>
-        <div class="form-group">
-          <label>Base Delay (seconds)</label>
-          <input type="number" id="baseDelay" value="90" min="30" max="300">
-        </div>
-        <div class="form-group">
-          <label>Max Delay (seconds)</label>
-          <input type="number" id="maxDelay" value="300" min="60" max="600">
-        </div>
-        <div class="form-group">
-          <label>Auto-subscribe Fallback</label>
-          <select id="autoSubscribe">
-            <option value="true">Yes (recommended)</option>
-            <option value="false">No</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <!-- Cloud-Init Configuration -->
-    <section class="section">
-      <h2>☁️ Cloud-Init (DPDP Compliant)</h2>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Timezone</label>
-          <input type="text" id="timezone" value="Asia/Kolkata">
-        </div>
-        <div class="form-group">
-          <label>Swap (GB)</label>
-          <input type="number" id="swapGb" value="4" min="0" max="8">
-        </div>
-        <div class="form-group">
-          <label>Docker Compose Version</label>
-          <input type="text" id="dockerComposeVersion" value="v2.27.0">
-        </div>
-        <div class="form-group full-width">
-          <label>Allowed Inbound Ports</label>
-          <input type="text" id="allowedPorts" value="22,80,443,8080">
-          <p class="help-text">Comma-separated. UFW will allow these + SSH</p>
-        </div>
-        <div class="form-group" style="display: flex; align-items: flex-end; gap: 16px;">
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-            <input type="checkbox" id="enableAuditd" checked> Enable auditd (DPDP rules)
-          </label>
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-            <input type="checkbox" id="enableFail2ban" checked> Enable fail2ban
-          </label>
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-            <input type="checkbox" id="enableUfw" checked> Enable UFW firewall
-          </label>
-        </div>
-      </div>
-    </section>
-
-    <!-- Config Actions -->
-    <section class="section">
-      <h2>💾 Configuration Actions</h2>
+      <h2>💾 Configuration Management</h2>
       <div class="config-actions">
         <button class="btn btn-primary" onclick="validateAndEncrypt()">🔐 Encrypt & Save Config</button>
         <button class="btn btn-secondary" onclick="loadConfig()">📂 Load Config</button>
@@ -297,18 +435,6 @@
         <button class="btn btn-danger" onclick="clearConfig()">🗑️ Clear All</button>
       </div>
       <div id="configStatus" class="help-text" style="margin-top: 12px;"></div>
-    </section>
-
-    <!-- Provisioning Panel -->
-    <section class="provision-panel">
-      <h2>🚀 Provision A1 Flex Instance</h2>
-      <p style="opacity: 0.9;">Hyderabad (1 week) → Mumbai fallback | DPDP-compliant | Zero additional cost</p>
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="startProvisioning()" style="background: white; color: var(--teal); padding: 14px 32px; font-size: 14px;">
-          ▶ Start Provisioning
-        </button>
-        <button class="btn" onclick="stopProvisioning()" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); display: none;" id="stopBtn">⏹ Stop</button>
-      </div>
     </section>
 
     <!-- Provisioning Log -->
@@ -333,48 +459,537 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="/shared/sentry.js"></script>
   <script>
-    // Load schema for reference
-    fetch('/config/provision-a1.schema.json').then(r => r.json()).then(schema => {
-      document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2);
+    // ===== TEMPLATE DEFINITIONS =====
+    const TEMPLATES = {
+      "web-server": {
+        id: "web-server",
+        name: "🌐 Web Application Server",
+        description: "Optimized for web apps (Node.js, Python, Go, static sites) with Docker. Includes Nginx reverse proxy, SSL via Cloudflare, health checks.",
+        category: "web",
+        difficulty: "beginner",
+        estimatedCost: "$0 (Always Free tier)",
+        recommendedFor: ["Static sites", "SPA hosting", "API backends", "Microservices"],
+        instance: { ocpus: 2, memoryGb: 12, diskGb: 50, displayName: "web-server" },
+        cloudInit: { allowedPorts: [22, 80, 443, 8080, 3000, 8000], dockerComposeVersion: "v2.27.0" },
+        recommendations: {
+          ocpus: "2 OCPUs sufficient for most web apps. Scale to 4 if running multiple containers.",
+          memoryGb: "12 GB leaves room for OS + containers. Reduce to 8 GB for simple static sites.",
+          diskGb: "50 GB enough for OS + Docker images. Increase if storing logs/media.",
+          ports: "80/443 for HTTP/HTTPS. 3000/8000 for dev servers. Cloudflare handles SSL."
+        },
+        postProvision: [
+          "Install Docker & Docker Compose",
+          "Deploy your docker-compose.yml",
+          "Configure Cloudflare DNS + SSL",
+          "Set up health check endpoint"
+        ],
+        tags: ["web", "docker", "nginx", "cloudflare"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "review"]
+      },
+      "database": {
+        id: "database",
+        name: "🗄️ Database Server",
+        description: "Optimized for PostgreSQL/MySQL with persistent storage, automated backups, and connection pooling. Includes pgBouncer for connection management.",
+        category: "data",
+        difficulty: "intermediate",
+        estimatedCost: "$0 (Always Free tier)",
+        recommendedFor: ["PostgreSQL", "MySQL", "Redis", "Time-series DB", "Analytics"],
+        instance: { ocpus: 4, memoryGb: 24, diskGb: 200, displayName: "db-server" },
+        cloudInit: { allowedPorts: [22, 5432, 3306, 6379, 8080], swapGb: 8 },
+        recommendations: {
+          ocpus: "Max 4 OCPUs for Always Free. Database workloads benefit from parallelism.",
+          memoryGb: "Max 24 GB. More memory = better cache hit rates. Don't go below 16 GB for production.",
+          diskGb: "200 GB minimum for data + WAL + backups. Use block volume for more.",
+          swap: "8 GB swap recommended for memory pressure during vacuum/analyze.",
+          ports: "5432 (PostgreSQL), 3306 (MySQL), 6379 (Redis). Restrict via security lists."
+        },
+        postProvision: [
+          "Install PostgreSQL 16 + pgBouncer",
+          "Configure streaming replication",
+          "Set up automated pg_dump to OCI Object Storage",
+          "Configure pg_stat_statements for query analysis"
+        ],
+        tags: ["postgresql", "mysql", "redis", "backup", "pgbouncer"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
+        extras: [
+          { id: "pgVersion", label: "PostgreSQL Version", type: "select", options: ["16", "15", "14"], default: "16" },
+          { id: "pgbouncer", label: "Enable pgBouncer", type: "checkbox", default: true },
+          { id: "backupSchedule", label: "Backup Schedule", type: "select", options: ["Daily 02:00", "Daily 03:00", "Weekly Sunday 02:00", "Custom"], default: "Daily 02:00" },
+          { id: "backupRetention", label: "Backup Retention (days)", type: "number", default: 30, min: 7, max: 365 }
+        ]
+      },
+      "ci-cd-runner": {
+        id: "ci-cd-runner",
+        name: "🔄 CI/CD Runner",
+        description: "Self-hosted GitHub Actions/GitLab CI runner with Docker support. Runs build jobs, tests, and deployments.",
+        category: "devops",
+        difficulty: "intermediate",
+        estimatedCost: "$0 (Always Free tier)",
+        recommendedFor: ["GitHub Actions self-hosted", "GitLab CI runner", "Build pipelines", "Docker builds"],
+        instance: { ocpus: 4, memoryGb: 24, diskGb: 100, displayName: "ci-runner" },
+        cloudInit: { allowedPorts: [22, 8080], dockerComposeVersion: "v2.27.0" },
+        recommendations: {
+          ocpus: "4 OCPUs for parallel builds. Reduce to 2 if single-job queue.",
+          memoryGb: "24 GB for Docker builds + test containers. 16 GB minimum.",
+          diskGb: "100 GB for Docker layer cache + artifacts. Clean weekly.",
+          ports: "Only SSH needed. Runner connects outbound to GitHub/GitLab."
+        },
+        postProvision: [
+          "Install GitHub Actions runner or GitLab Runner",
+          "Configure Docker layer cache (buildkit)",
+          "Set up auto-update via systemd timer",
+          "Configure resource limits per job"
+        ],
+        tags: ["github-actions", "gitlab-ci", "docker", "buildkit"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
+        extras: [
+          { id: "runnerType", label: "Runner Type", type: "select", options: ["GitHub Actions", "GitLab CI"], default: "GitHub Actions" },
+          { id: "runnerLabels", label: "Runner Labels", type: "text", placeholder: "linux, docker, arm64, self-hosted", default: "linux, docker, arm64, self-hosted" },
+          { id: "cacheDir", label: "Docker Cache Directory", type: "text", default: "/var/lib/docker-cache" },
+          { id: "maxParallel", label: "Max Parallel Jobs", type: "number", default: 2, min: 1, max: 4 }
+        ]
+      },
+      "database": {
+        id: "database",
+        name: "🗄️ Database Server",
+        description: "Optimized for PostgreSQL/MySQL with persistent storage, automated backups, and connection pooling. Includes pgBouncer for connection management.",
+        category: "data",
+        difficulty: "intermediate",
+        estimatedCost: "$0 (Always Free tier)",
+        recommendedFor: ["PostgreSQL", "MySQL", "Redis", "Time-series DB", "Analytics"],
+        instance: { ocpus: 4, memoryGb: 24, diskGb: 200, displayName: "db-server" },
+        cloudInit: { allowedPorts: [22, 5432, 3306, 6379, 8080], swapGb: 8 },
+        recommendations: {
+          ocpus: "Max 4 OCPUs for Always Free. Database workloads benefit from parallelism.",
+          memoryGb: "Max 24 GB. More memory = better cache hit rates. Don't go below 16 GB for production.",
+          diskGb: "200 GB minimum for data + WAL + backups. Use block volume for more.",
+          swap: "8 GB swap recommended for memory pressure during vacuum/analyze.",
+          ports: "5432 (PostgreSQL), 3306 (MySQL), 6379 (Redis). Restrict via security lists."
+        },
+        postProvision: [
+          "Install PostgreSQL 16 + pgBouncer",
+          "Configure streaming replication",
+          "Set up automated pg_dump to OCI Object Storage",
+          "Configure pg_stat_statements for query analysis"
+        ],
+        tags: ["postgresql", "mysql", "redis", "backup", "pgbouncer"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
+        extras: [
+          { id: "pgVersion", label: "PostgreSQL Version", type: "select", options: ["16", "15", "14"], default: "16" },
+          { id: "pgbouncer", label: "Enable pgBouncer", type: "checkbox", default: true },
+          { id: "backupSchedule", label: "Backup Schedule", type: "select", options: ["Daily 02:00", "Daily 03:00", "Weekly Sunday 02:00", "Custom"], default: "Daily 02:00" },
+          { id: "backupRetention", label: "Backup Retention (days)", type: "number", default: 30, min: 7, max: 365 }
+        ]
+      },
+      "ci-cd-runner": {
+        id: "ci-cd-runner",
+        name: "🔄 CI/CD Runner",
+        description: "Self-hosted GitHub Actions/GitLab CI runner with Docker support. Runs build jobs, tests, and deployments.",
+        category: "devops",
+        difficulty: "intermediate",
+        estimatedCost: "$0 (Always Free tier)",
+        recommendedFor: ["GitHub Actions self-hosted", "GitLab CI runner", "Build pipelines", "Docker builds"],
+        instance: { ocpus: 4, memoryGb: 24, diskGb: 100, displayName: "ci-runner" },
+        cloudInit: { allowedPorts: [22, 8080], dockerComposeVersion: "v2.27.0" },
+        recommendations: {
+          ocpus: "4 OCPUs for parallel builds. Reduce to 2 if single-job queue.",
+          memoryGb: "24 GB for Docker builds + test containers. 16 GB minimum.",
+          diskGb: "100 GB for Docker layer cache + artifacts. Clean weekly.",
+          ports: "Only SSH needed. Runner connects outbound to GitHub/GitLab."
+        },
+        postProvision: [
+          "Install GitHub Actions runner or GitLab Runner",
+          "Configure Docker layer cache (buildkit)",
+          "Set up auto-update via systemd timer",
+          "Configure resource limits per job"
+        ],
+        tags: ["github-actions", "gitlab-ci", "docker", "buildkit"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
+        extras: [
+          { id: "runnerType", label: "Runner Type", type: "select", options: ["GitHub Actions", "GitLab CI"], default: "GitHub Actions" },
+          { id: "runnerLabels", label: "Runner Labels", type: "text", placeholder: "linux, docker, arm64, self-hosted", default: "linux, docker, arm64, self-hosted" },
+          { id: "cacheDir", label: "Docker Cache Directory", type: "text", default: "/var/lib/docker-cache" },
+          { id: "maxParallel", label: "Max Parallel Jobs", type: "number", default: 2, min: 1, max: 4 }
+        ]
+      },
+      "monitoring": {
+        id: "monitoring",
+        name: "📊 Monitoring & Observability Stack",
+        description: "Prometheus + Grafana + Loki + Alertmanager for full observability. Includes node-exporter, cAdvisor, and alerting rules.",
+        category: "observability",
+        difficulty: "advanced",
+        estimatedCost: "$0 (Always Free tier)",
+        recommendedFor: ["Metrics collection", "Log aggregation", "Alerting", "Dashboards"],
+        instance: { ocpus: 2, memoryGb: 12, diskGb: 100, displayName: "monitoring" },
+        cloudInit: { allowedPorts: [22, 3000, 9090, 9093, 9100, 3100], dockerComposeVersion: "v2.27.0" },
+        recommendations: {
+          ocpus: "2 OCPUs sufficient for Prometheus + Grafana + Loki.",
+          memoryGb: "12 GB for TSDB + log storage. Increase if high cardinality.",
+          diskGb: "100 GB for metrics (15d retention) + logs (7d retention).",
+          ports: "3000 (Grafana), 9090 (Prometheus), 9093 (Alertmanager), 9100 (node-exporter), 3100 (Loki)"
+        },
+        postProvision: [
+          "Deploy Prometheus + Grafana + Loki stack",
+          "Configure alerting rules (disk, CPU, memory, custom)",
+          "Set up Grafana dashboards (Node, Docker, Kubernetes)",
+          "Configure Alertmanager with PagerDuty/Slack/Email"
+        ],
+        tags: ["prometheus", "grafana", "loki", "alertmanager", "cadvisor"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
+        extras: [
+          { id: "retentionDays", label: "Metrics Retention (days)", type: "number", default: 15, min: 7, max: 90 },
+          { id: "logRetentionDays", label: "Logs Retention (days)", type: "number", default: 7, min: 3, max: 30 },
+          { id: "alertChannels", label: "Alert Channels", type: "select", options: ["Slack", "Email", "PagerDuty", "Webhook", "All"], default: "Email", multiple: true }
+        ]
+      },
+      "ml-inference": {
+        id: "ml-inference",
+        name: "🤖 ML Inference Server",
+        description: "Optimized for ML model inference (ONNX, TensorFlow Lite, PyTorch). Includes model server, batching, and CPU optimization.",
+        category: "ai",
+        difficulty: "advanced",
+        estimatedCost: "$0 (Always Free tier - CPU only)",
+        recommendedFor: ["ONNX Runtime", "TensorFlow Lite", "PyTorch CPU", "Embedding models", "Classification"],
+        instance: { ocpus: 4, memoryGb: 24, diskGb: 100, displayName: "ml-inference" },
+        cloudInit: { allowedPorts: [22, 8000, 8080, 8081], dockerComposeVersion: "v2.27.0" },
+        recommendations: {
+          ocpus: "4 OCPUs for batch inference parallelism. Use ONNX Runtime for best CPU perf.",
+          memoryGb: "24 GB for model weights + batch buffers. Quantize models to INT8.",
+          diskGb: "100 GB for model repository + ONNX model cache.",
+          ports: "8000 (REST), 8080 (gRPC), 8081 (metrics). Use BentoML/Triton/TorchServe."
+        },
+        postProvision: [
+          "Install ONNX Runtime / BentoML / Triton",
+          "Deploy quantized models (INT8)",
+          "Configure dynamic batching",
+          "Set up Prometheus metrics + health checks"
+        ],
+        tags: ["onnx", "tensorflow", "pytorch", "bentoML", "triton"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
+        extras: [
+          { id: "modelServer", label: "Model Server", type: "select", options: ["BentoML", "Triton Inference Server", "TorchServe", "Custom"], default: "BentoML" },
+          { id: "quantization", label: "Default Quantization", type: "select", options: ["INT8", "FP16", "FP32"], default: "INT8" },
+          { id: "batchSize", label: "Max Batch Size", type: "number", default: 32, min: 1, max: 128 },
+          { id: "modelRepo", label: "Model Repository Path", type: "text", default: "/models" }
+        ]
+      },
+      "custom": {
+        id: "custom",
+        name: "⚙️ Custom Configuration",
+        description: "Full manual control over all parameters. For advanced users who know their exact requirements.",
+        category: "custom",
+        difficulty: "expert",
+        estimatedCost: "Varies",
+        recommendedFor: ["Custom workloads", "Specific compliance", "Benchmarking", "Migration targets"],
+        instance: { ocpus: 4, memoryGb: 24, diskGb: 100, displayName: "custom" },
+        cloudInit: { allowedPorts: [22, 80, 443, 8080] },
+        recommendations: {
+          ocpus: "1-4 OCPUs. Match workload CPU requirements exactly.",
+          memoryGb: "6-24 GB. Leave 2-4 GB for OS overhead.",
+          diskGb: "50-200 GB. Plan for 2x data growth.",
+          ports: "Minimize attack surface. Only open required ports."
+        },
+        postProvision: [],
+        tags: ["custom", "manual"],
+        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "review"]
+      }
+    };
+
+    const STEPS = [
+      { id: "credentials", title: "Credentials", icon: "🔐", required: true },
+      { id: "regions", title: "Regions", icon: "🌍", required: true },
+      { id: "instance", title: "Instance", icon: "⚙️", required: true },
+      { id: "ports", title: "Ports", icon: "🔒", required: true },
+      { id: "cloudinit", title: "Cloud-Init", icon: "☁️", required: true },
+      { id: "extras", title: "Extras", icon: "⚙️", required: false },
+      { id: "review", title: "Review", icon: "📋", required: true }
+    ];
+
+    // ===== STATE =====
+    let currentTemplate = null;
+    let currentStepIndex = 0;
+    let config = {};
+    let provisionAbortController = null;
+
+    // ===== INIT =====
+    document.addEventListener('DOMContentLoaded', () => {
+      loadTemplates();
+      loadSchema();
+      if (localStorage.getItem(CONFIG_KEY)) loadConfig();
     });
 
-    // Encryption utilities
-    const ENC_KEY_NAME = 'vishwakarma-a1-enc-key';
-    const CONFIG_KEY = 'vishwakarma-a1-config';
+    // ===== TEMPLATE SELECTION =====
+    function loadTemplates() {
+      const grid = document.getElementById('templateGrid');
+      grid.innerHTML = Object.values(TEMPLATES).map(t => `
+        <div class="template-card" onclick="selectTemplate('${t.id}')" data-template="${t.id}">
+          <span class="badge ${t.difficulty}">${t.difficulty}</span>
+          <h3>${t.name}</h3>
+          <p>${t.description}</p>
+          <div class="meta">
+            <span>${t.estimatedCost}</span>
+            <span>${t.recommendedFor.slice(0,3).join(', ')}</span>
+          </div>
+          <div class="tags">
+            ${t.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+          </div>
+          <details class="rec-box">
+            <summary>💡 Key Recommendations</summary>
+            <ul>
+              ${Object.entries(t.recommendations).map(([k,v]) => `<li><strong>${k}:</strong> ${v}</li>`).join('')}
+            </ul>
+          </details>
+        </div>
+      `).join('');
+    }
 
-    async function getOrCreateKey() {
-      let key = localStorage.getItem(ENC_KEY_NAME);
-      if (!key) {
-        key = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join('');
-        localStorage.setItem(ENC_KEY_NAME, key);
+    function selectTemplate(id) {
+      currentTemplate = TEMPLATES[id];
+      document.getElementById('step-template').style.display = 'none';
+      document.getElementById('wizardContainer').style.display = 'block';
+      
+      // Apply template defaults
+      applyTemplateDefaults();
+      
+      // Build wizard header
+      buildWizardHeader();
+      
+      // Show first step
+      currentStepIndex = 0;
+      showStep(0);
+      
+      // Update wizard header
+      updateWizardHeader();
+    }
+
+    function applyTemplateDefaults() {
+      const t = currentTemplate;
+      
+      // Instance defaults
+      document.getElementById('ocpus').value = t.instance.ocpus;
+      document.getElementById('memoryGb').value = t.instance.memoryGb;
+      document.getElementById('diskGb').value = t.instance.diskGb;
+      document.getElementById('displayName').value = t.instance.displayName;
+      
+      // Cloud-init defaults
+      document.getElementById('allowedPorts').value = t.cloudInit.allowedPorts.join(',');
+      document.getElementById('cloudInitPorts').value = t.cloudInit.allowedPorts.join(',');
+      if (t.cloudInit.swapGb) document.getElementById('swapGb').value = t.cloudInit.swapGb;
+      
+      // Update recommendations
+      updateRecommendations();
+      
+      // Build extras if needed
+      buildExtras();
+      
+      // Update preflight checklist
+      updatePreflightChecklist();
+      
+      // Update review config
+      updateReviewConfig();
+    }
+
+    // ===== WIZARD NAVIGATION =====
+    function buildWizardHeader() {
+      const header = document.getElementById('wizardHeader');
+      const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
+      
+      header.innerHTML = workflow.map((stepId, i) => {
+        const step = STEPS.find(s => s.id === stepId);
+        if (!step) return '';
+        return `
+          <div class="wizard-step ${i === 0 ? 'active' : ''}" data-step="${stepId}">
+            <div class="step-num">${i + 1}</div>
+            <div class="step-title">${step.icon} ${step.title}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateWizardHeader() {
+      const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
+      document.querySelectorAll('.wizard-step').forEach((el, i) => {
+        el.classList.remove('active', 'completed');
+        if (i < currentStepIndex) el.classList.add('completed');
+        else if (i === currentStepIndex) el.classList.add('active');
+      });
+    }
+
+    function showStep(index) {
+      const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
+      const stepId = workflow[index];
+      
+      // Hide all steps
+      document.querySelectorAll('[data-step]').forEach(el => el.classList.remove('active'));
+      
+      // Show current step
+      const stepEl = document.querySelector(`[data-step="${stepId}"]`);
+      if (stepEl) stepEl.classList.add('active');
+      
+      // Handle extras visibility
+      const extrasSection = document.querySelector('[data-step="extras"]');
+      if (currentTemplate.extras && currentTemplate.extras.length > 0) {
+        document.querySelector('[data-step="extras"]').style.display = 'block';
+      } else {
+        document.querySelector('[data-step="extras"]').style.display = 'none';
       }
-      return crypto.subtle.importKey('raw', hexToBytes(key), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      
+      // Update nav buttons
+      document.getElementById('btnPrev').style.display = index > 0 ? 'inline-flex' : 'none';
+      document.getElementById('btnNext').textContent = index === STEPS.length - 1 ? 'Review →' : 'Next →';
+      document.getElementById('btnNext').onclick = () => nextStep();
+      
+      // Update recommendations for this step
+      updateStepRecommendations(stepId);
     }
 
-    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
-    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
-
-    async function encrypt(data) {
-      const key = await getOrCreateKey();
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const encoded = new TextEncoder().encode(JSON.stringify(data));
-      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
-      return bytesToHex(iv) + ':' + bytesToHex(new Uint8Array(cipher));
+    function nextStep() {
+      const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
+      if (currentStepIndex < workflow.length - 1) {
+        currentStepIndex++;
+        showStep(currentStepIndex);
+        updateWizardHeader();
+      }
     }
 
-    async function decrypt(encrypted) {
-      const key = await getOrCreateKey();
-      const [ivHex, cipherHex] = encrypted.split(':');
-      const iv = hexToBytes(ivHex);
-      const cipher = hexToBytes(cipherHex);
-      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
-      return JSON.parse(new TextDecoder().decode(decrypted));
+    function prevStep() {
+      if (currentStepIndex > 0) {
+        currentStepIndex--;
+        showStep(currentStepIndex);
+        updateWizardHeader();
+      }
     }
 
-    // Form handling
+    function goToStep(stepId) {
+      const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
+      const index = workflow.indexOf(stepId);
+      if (index >= 0) {
+        currentStepIndex = index;
+        showStep(index);
+        updateWizardHeader();
+      }
+    }
+
+    // ===== RECOMMENDATIONS =====
+    function updateRecommendations() {
+      const t = currentTemplate;
+      const recs = t.recommendations;
+      
+      // Instance recommendations
+      document.getElementById('instanceRecommendations').innerHTML = 
+        Object.entries(recs).map(([k,v]) => `<li><strong>${k}:</strong> ${v}</li>`).join('');
+      
+      // Ports recommendations
+      const portsHelp = document.getElementById('portsHelp');
+      if (portsHelp) portsHelp.textContent = recs.ports || 'Comma-separated. UFW will allow these + SSH';
+      
+      // Instance field helps
+      const ocpusHelp = document.getElementById('ocpusHelp');
+      if (ocpusHelp) ocpusHelp.textContent = recs.ocpus || 'Max 4 for Always Free quota';
+      
+      const memoryHelp = document.getElementById('memoryHelp');
+      if (memoryHelp) memoryHelp.textContent = recs.memoryGb || 'Max 24 GB for Always Free';
+      
+      const diskHelp = document.getElementById('diskHelp');
+      if (diskHelp) diskHelp.textContent = recs.diskGb || 'Boot volume size';
+      
+      // Ports recommendations
+      document.getElementById('portsRecommendations').innerHTML = 
+        Object.entries(t.cloudInit).map(([k,v]) => 
+          k === 'allowedPorts' ? `<li><strong>Ports:</strong> ${v.join(', ')} - ${recs.ports || ''}</li>` : ''
+        ).join('');
+    }
+
+    function updateStepRecommendations(stepId) {
+      const t = currentTemplate;
+      const recs = t.recommendations;
+      
+      if (stepId === 'instance') {
+        document.getElementById('instanceRecommendations').innerHTML = 
+          Object.entries(recs).map(([k,v]) => `<li><strong>${k}:</strong> ${v}</li>`).join('');
+      } else if (stepId === 'ports') {
+        document.getElementById('portsRecommendations').innerHTML = 
+          Object.entries(recs).filter(([k]) => k === 'ports').map(([k,v]) => 
+            `<li><strong>${k}:</strong> ${v}</li>`
+          ).join('');
+      }
+    }
+
+    // ===== EXTRAS BUILDER =====
+    function buildExtras() {
+      const container = document.getElementById('extrasContainer');
+      const extras = currentTemplate.extras;
+      
+      if (!extras || extras.length === 0) {
+        document.querySelector('[data-step="extras"]').style.display = 'none';
+        return;
+      }
+      
+      document.querySelector('[data-step="extras"]').style.display = 'block';
+      
+      container.innerHTML = extras.map(extra => `
+        <div class="form-group">
+          <label>${extra.label}${extra.required ? ' *' : ''}</label>
+          ${extra.type === 'select' ? `
+            <select id="extra_${extra.id}" ${extra.multiple ? 'multiple' : ''}>
+              ${extra.options.map(opt => `<option value="${opt}" ${opt === extra.default ? 'selected' : ''}>${opt}</option>`).join('')}
+            </select>
+          ` : extra.type === 'checkbox' ? `
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="extra_${extra.id}" ${extra.default ? 'checked' : ''}>
+              ${extra.label}
+            </label>
+          ` : extra.type === 'number' ? `
+            <input type="number" id="extra_${extra.id}" value="${extra.default || ''}" ${extra.min ? `min="${extra.min}"` : ''} ${extra.max ? `max="${extra.max}"` : ''}>
+          ` : `
+            <input type="text" id="extra_${extra.id}" value="${extra.default || ''}" placeholder="${extra.placeholder || ''}">
+          `}
+          <p class="help-text">${extra.help || ''}</p>
+        </div>
+      `).join('');
+    }
+
+    // ===== REVIEW CONFIG =====
+    function updateReviewConfig() {
+      const config = getFormData();
+      document.getElementById('reviewConfig').textContent = JSON.stringify(config, null, 2);
+    }
+
+    function updatePreflightChecklist() {
+      const t = currentTemplate;
+      const checklist = [
+        { id: 'creds', label: 'OCI credentials entered', check: () => config.oci?.tenancyOcid && config.oci?.privateKey },
+        { id: 'regions', label: 'Primary & fallback regions configured', check: () => config.regions?.primary?.subnetId && config.regions?.fallback?.subnetId },
+        { id: 'instance', label: 'Instance size within Always Free limits', check: () => (config.instance?.ocpus || 0) <= 4 && (config.instance?.memoryGb || 0) <= 24 },
+        { id: 'ssh', label: 'SSH public key provided', check: () => config.instance?.sshPublicKey },
+        { id: 'ports', label: 'Required ports configured', check: () => config.allowedPorts && config.allowedPorts.length > 0 }
+      ];
+      
+      document.getElementById('preflightChecklist').innerHTML = checklist.map(item => `
+        <li style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <span class="status-badge ${item.check() ? 'ready' : 'warning'}">${item.check() ? '✓' : '✗'}</span>
+          <span>${item.label}</span>
+        </li>
+      `).join('');
+    }
+
+    // ===== FORM DATA =====
     function getFormData() {
+      const t = currentTemplate;
+      const extras = {};
+      if (t.extras) {
+        t.extras.forEach(e => {
+          const el = document.getElementById(`extra_${e.id}`);
+          if (el) {
+            if (el.type === 'checkbox') extras[e.id] = el.checked;
+            else if (el.type === 'select-multiple') extras[e.id] = Array.from(el.selectedOptions).map(o => o.value);
+            else extras[e.id] = el.value;
+          }
+        });
+      }
+
       return {
-        metadata: { name: 'A1 Flex Config', createdAt: new Date().toISOString(), version: '1.0' },
+        metadata: { name: 'A1 Flex Config', createdAt: new Date().toISOString(), version: '1.0', template: currentTemplate?.id },
         oci: {
           tenancyOcid: document.getElementById('tenancyOcid').value.trim(),
           userOcid: document.getElementById('userOcid').value.trim(),
@@ -383,48 +998,14 @@
           compartmentId: document.getElementById('compartmentId').value.trim()
         },
         regions: {
-          primary: {
-            region: 'ap-hyderabad-1',
-            ad: document.getElementById('primaryAd').value,
-            subnetId: document.getElementById('primarySubnetId').value.trim(),
-            imageId: document.getElementById('primaryImageId').value.trim()
-          },
-          fallback: {
-            region: 'ap-mumbai-1',
-            ad: document.getElementById('fallbackAd').value,
-            subnetId: document.getElementById('fallbackSubnetId').value.trim(),
-            imageId: document.getElementById('fallbackImageId').value.trim()
-          }
+          primary: { region: 'ap-hyderabad-1', ad: document.getElementById('primaryAd').value, subnetId: document.getElementById('primarySubnetId').value.trim(), imageId: document.getElementById('primaryImageId').value.trim() },
+          fallback: { region: 'ap-mumbai-1', ad: document.getElementById('fallbackAd').value, subnetId: document.getElementById('fallbackSubnetId').value.trim(), imageId: document.getElementById('fallbackImageId').value.trim() }
         },
-        instance: {
-          shape: 'VM.Standard.A1.Flex',
-          ocpus: parseInt(document.getElementById('ocpus').value),
-          memoryGb: parseInt(document.getElementById('memoryGb').value),
-          diskGb: parseInt(document.getElementById('diskGb').value),
-          displayName: document.getElementById('displayName').value.trim(),
-          sshPublicKey: document.getElementById('sshPublicKey').value.trim()
-        },
-        strategy: {
-          primaryDurationDays: parseInt(document.getElementById('primaryDays').value),
-          maxRetriesPerRegion: parseInt(document.getElementById('maxRetries').value),
-          baseDelaySeconds: parseInt(document.getElementById('baseDelay').value),
-          maxDelaySeconds: parseInt(document.getElementById('maxDelay').value),
-          autoSubscribeFallback: document.getElementById('autoSubscribe').value === 'true'
-        },
-        cloudInit: {
-          timezone: document.getElementById('timezone').value,
-          swapGb: parseInt(document.getElementById('swapGb').value),
-          dockerComposeVersion: document.getElementById('dockerComposeVersion').value,
-          enableAuditd: document.getElementById('enableAuditd').checked,
-          enableFail2ban: document.getElementById('enableFail2ban').checked,
-          enableUfw: document.getElementById('enableUfw').checked,
-          allowedPorts: document.getElementById('allowedPorts').value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p)),
-          dockerComposeVersion: document.getElementById('dockerComposeVersion').value
-        },
-        tags: {
-          freeform: { 'provisioned-by': 'vishwakarma-a1-portal', 'dpdp-compliant': 'true' },
-          defined: {}
-        }
+        instance: { shape: 'VM.Standard.A1.Flex', ocpus: parseInt(document.getElementById('ocpus').value), memoryGb: parseInt(document.getElementById('memoryGb').value), diskGb: parseInt(document.getElementById('diskGb').value), displayName: document.getElementById('displayName').value.trim(), sshPublicKey: document.getElementById('sshPublicKey').value.trim() },
+        strategy: { primaryDurationDays: parseInt(document.getElementById('primaryDays').value), maxRetriesPerRegion: parseInt(document.getElementById('maxRetries').value), baseDelaySeconds: parseInt(document.getElementById('baseDelay').value), maxDelaySeconds: parseInt(document.getElementById('maxDelay').value), autoSubscribeFallback: document.getElementById('autoSubscribe').value === 'true' },
+        cloudInit: { timezone: document.getElementById('timezone').value, swapGb: parseInt(document.getElementById('swapGb').value), dockerComposeVersion: document.getElementById('dockerComposeVersion').value, enableAuditd: document.getElementById('enableAuditd').checked, enableFail2ban: document.getElementById('enableFail2ban').checked, enableUfw: document.getElementById('enableUfw').checked, allowedPorts: document.getElementById('allowedPorts').value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p)) },
+        extras: {},
+        tags: { freeform: { 'provisioned-by': 'vishwakarma-a1-portal', 'dpdp-compliant': 'true', template: currentTemplate?.id }, defined: {} }
       };
     }
 
@@ -459,11 +1040,39 @@
       document.getElementById('allowedPorts').value = data.cloudInit?.allowedPorts?.join(',') || '22,80,443,8080';
     }
 
+    // ===== ENCRYPTION =====
+    const ENC_KEY_NAME = 'vishwakarma-a1-enc-key';
+    const CONFIG_KEY = 'vishwakarma-a1-config';
+
+    async function getOrCreateKey() {
+      let key = localStorage.getItem(ENC_KEY_NAME);
+      if (!key) { key = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(ENC_KEY_NAME, key); }
+      return crypto.subtle.importKey('raw', hexToBytes(key), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
+    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+    async function encrypt(data) {
+      const key = await getOrCreateKey();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(JSON.stringify(data));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      return bytesToHex(iv) + ':' + bytesToHex(new Uint8Array(cipher));
+    }
+    async function decrypt(encrypted) {
+      const key = await getOrCreateKey();
+      const [ivHex, cipherHex] = encrypted.split(':');
+      const iv = hexToBytes(ivHex);
+      const cipher = hexToBytes(cipherHex);
+      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+      return JSON.parse(new TextDecoder().decode(decrypted));
+    }
+    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
+    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
     async function validateAndEncrypt() {
       const data = getFormData();
       const errors = [];
-
-      // Required field validation
       if (!data.oci.tenancyOcid) errors.push('Tenancy OCID required');
       if (!data.oci.userOcid) errors.push('User OCID required');
       if (!data.oci.fingerprint) errors.push('Fingerprint required');
@@ -474,34 +1083,16 @@
       if (!data.regions.fallback.subnetId) errors.push('Fallback subnet ID required');
       if (!data.regions.fallback.imageId) errors.push('Fallback image ID required');
       if (!data.instance.sshPublicKey) errors.push('SSH public key required');
-
-      if (errors.length) {
-        showStatus('❌ ' + errors.join(', '), 'error');
-        return;
-      }
-
-      try {
-        const encrypted = await encrypt(data);
-        localStorage.setItem(CONFIG_KEY, encrypted);
-        showStatus('✅ Configuration encrypted and saved to localStorage', 'success');
-      } catch (e) {
-        showStatus('❌ Encryption failed: ' + e.message, 'error');
-      }
+      if (errors.length) { showStatus('❌ ' + errors.join(', '), 'error'); return; }
+      try { const encrypted = await encrypt(data); localStorage.setItem(CONFIG_KEY, encrypted); showStatus('✅ Configuration encrypted and saved', 'success'); }
+      catch (e) { showStatus('❌ Encryption failed: ' + e.message, 'error'); }
     }
 
     async function loadConfig() {
       const encrypted = localStorage.getItem(CONFIG_KEY);
-      if (!encrypted) {
-        showStatus('⚠️ No saved configuration found', 'warning');
-        return;
-      }
-      try {
-        const data = await decrypt(encrypted);
-        setFormData(data);
-        showStatus('✅ Configuration loaded and decrypted', 'success');
-      } catch (e) {
-        showStatus('❌ Decryption failed (wrong key or corrupted data): ' + e.message, 'error');
-      }
+      if (!encrypted) { showStatus('⚠️ No saved configuration', 'warning'); return; }
+      try { const data = await decrypt(encrypted); setFormData(data); if (data.metadata?.template) selectTemplate(data.metadata.template); else showStatus('✅ Configuration loaded', 'success'); }
+      catch (e) { showStatus('❌ Decryption failed: ' + e.message, 'error'); }
     }
 
     function exportConfig() {
@@ -509,161 +1100,52 @@
       if (!encrypted) { showStatus('⚠️ No config to export', 'warning'); return; }
       const blob = new Blob([encrypted], { type: 'application/octet-stream' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'vishwakarma-a1-config.enc';
-      a.click();
-      URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = 'vishwakarma-a1-config.enc'; a.click(); URL.revokeObjectURL(url);
       showStatus('✅ Encrypted config downloaded', 'success');
     }
 
     function importConfig() {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.enc';
-      input.onchange = async e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const text = await file.text();
-        try {
-          // Test decryption
-          await decrypt(text);
-          localStorage.setItem(CONFIG_KEY, text);
-          await loadConfig();
-          showStatus('✅ Config imported and loaded', 'success');
-        } catch (e) {
-          showStatus('❌ Import failed (wrong key or corrupted): ' + e.message, 'error');
-        }
-      };
+      const input = document.createElement('input'); input.type = 'file'; input.accept = '.enc';
+      input.onchange = async e => { const file = e.target.files[0]; if (!file) return; const text = await file.text(); try { await decrypt(text); localStorage.setItem(CONFIG_KEY, text); await loadConfig(); showStatus('✅ Config imported', 'success'); } catch (e) { showStatus('❌ Import failed: ' + e.message, 'error'); } };
       input.click();
     }
 
     function clearConfig() {
-      if (confirm('Clear all configuration? This cannot be undone.')) {
-        localStorage.removeItem(CONFIG_KEY);
-        document.querySelectorAll('input, textarea, select').forEach(el => el.value = '');
-        document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
-        showStatus('✅ Configuration cleared', 'success');
-      }
+      if (confirm('Clear all configuration?')) { localStorage.removeItem(CONFIG_KEY); document.querySelectorAll('input, textarea, select').forEach(el => el.value = ''); document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false); showStatus('✅ Configuration cleared', 'success'); }
     }
 
-    function showStatus(msg, type) {
-      const el = document.getElementById('configStatus');
-      el.textContent = msg;
-      el.className = 'help-text ' + type;
-    }
+    function showStatus(msg, type) { const el = document.getElementById('configStatus'); el.textContent = msg; el.className = 'help-text ' + type; }
+    function toggleSecret(id) { const input = document.getElementById(id); const btn = input.nextElementSibling; if (input.type === 'password' || (input.type === 'text' && input.tagName === 'INPUT')) { input.type = input.type === 'password' ? 'text' : 'password'; btn.textContent = input.type === 'password' ? '👁' : '🙈'; } else if (input.tagName === 'TEXTAREA') { const isHidden = input.style.webkitTextSecurity === 'disc'; input.style.webkitTextSecurity = isHidden ? 'none' : 'disc'; btn.textContent = isHidden ? '🙈' : '👁'; } }
 
-    function toggleSecret(id) {
-      const input = document.getElementById(id);
-      const btn = input.nextElementSibling;
-      if (input.type === 'password' || input.type === 'text' && input.tagName === 'INPUT') {
-        input.type = input.type === 'password' ? 'text' : 'password';
-        btn.textContent = input.type === 'password' ? '👁' : '🙈';
-      } else if (input.tagName === 'TEXTAREA') {
-        // For textarea, we can't toggle type, so we'll just show/hide
-        const isHidden = input.style.webkitTextSecurity === 'disc';
-        input.style.webkitTextSecurity = isHidden ? 'none' : 'disc';
-        btn.textContent = isHidden ? '🙈' : '👁';
-      }
-    }
-
-    // Provisioning
-    let provisionAbortController = null;
-
+    // ===== PROVISIONING =====
     async function startProvisioning() {
       const encrypted = localStorage.getItem(CONFIG_KEY);
       if (!encrypted) { showStatus('❌ No configuration saved. Save first.', 'error'); return; }
-
       const config = await decrypt(encrypted);
       const logArea = document.getElementById('logArea');
       const logSection = document.getElementById('logSection');
       const stopBtn = document.getElementById('stopBtn');
       const startBtn = document.querySelector('.provision-panel .btn-primary');
-
-      logSection.style.display = 'block';
-      logArea.classList.add('visible');
-      logArea.textContent = '';
-      stopBtn.style.display = 'inline-flex';
-      startBtn.disabled = true;
-      startBtn.textContent = '⏳ Provisioning...';
-
+      logSection.style.display = 'block'; logArea.classList.add('visible'); logArea.textContent = '';
+      stopBtn.style.display = 'inline-flex'; startBtn.disabled = true; startBtn.textContent = '⏳ Provisioning...';
       provisionAbortController = new AbortController();
-
       log('🚀 Starting A1 Flex provisioning...', 'info');
-      log(`Config: ${config.instance.displayName} | ${config.instance.ocpus} OCPU / ${config.instance.memoryGb}GB`, 'info');
-      log(`Strategy: ${config.regions.primary.region} (${config.strategy.primaryDurationDays}d) → ${config.regions.fallback.region}`, 'info');
-
+      log(`Template: ${config.metadata.template} | ${config.instance.ocpus} OCPU / ${config.instance.memoryGb}GB`, 'info');
       try {
-        const response = await fetch('/api/provision-a1', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(config),
-          signal: provisionAbortController.signal
-        });
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value);
-          chunk.split('\n').forEach(line => {
-            if (line.trim()) log(line);
-          });
-        }
-
-        if (response.ok) {
-          log('🎉 Provisioning completed successfully!', 'success');
-        } else {
-          log('❌ Provisioning failed', 'error');
-        }
-      } catch (e) {
-        if (e.name === 'AbortError') {
-          log('⏹ Provisioning stopped by user', 'warning');
-        } else {
-          log('❌ Error: ' + e.message, 'error');
-        }
-      } finally {
-        stopBtn.style.display = 'none';
-        startBtn.disabled = false;
-        startBtn.textContent = '▶ Start Provisioning';
-      }
+        const response = await fetch('/api/provision-a1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config), signal: provisionAbortController.signal });
+        const reader = response.body.getReader(); const decoder = new TextDecoder();
+        while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); chunk.split('\n').forEach(line => { if (line.trim()) log(line); }); }
+        if (response.ok) log('🎉 Provisioning completed!', 'success'); else log('❌ Provisioning failed', 'error');
+      } catch (e) { if (e.name === 'AbortError') log('⏹ Stopped by user', 'warning'); else log('❌ Error: ' + e.message, 'error'); }
+      finally { stopBtn.style.display = 'none'; startBtn.disabled = false; startBtn.textContent = '🚀 Provision Instance'; }
     }
+    function stopProvisioning() { if (provisionAbortController) provisionAbortController.abort(); }
+    function log(msg, type = 'info') { const logArea = document.getElementById('logArea'); const time = new Date().toLocaleTimeString(); const line = document.createElement('div'); line.className = `log-line ${type}`; line.textContent = `[${time}] ${msg}`; logArea.appendChild(line); logArea.scrollTop = logArea.scrollHeight; }
+    function downloadLog() { const text = document.getElementById('logArea').textContent; const blob = new Blob([text], { type: 'text/plain' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `provision-log-${Date.now()}.txt`; a.click(); URL.revokeObjectURL(url); }
+    function clearLog() { document.getElementById('logArea').textContent = ''; }
 
-    function stopProvisioning() {
-      if (provisionAbortController) provisionAbortController.abort();
-    }
-
-    function log(msg, type = 'info') {
-      const logArea = document.getElementById('logArea');
-      const time = new Date().toLocaleTimeString();
-      const line = document.createElement('div');
-      line.className = `log-line ${type}`;
-      line.textContent = `[${time}] ${msg}`;
-      logArea.appendChild(line);
-      logArea.scrollTop = logArea.scrollHeight;
-    }
-
-    function downloadLog() {
-      const text = document.getElementById('logArea').textContent;
-      const blob = new Blob([text], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `provision-log-${Date.now()}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function clearLog() {
-      document.getElementById('logArea').textContent = '';
-    }
-
-    // Load any existing config on page load
-    if (localStorage.getItem(CONFIG_KEY)) {
-      loadConfig();
-    }
+    // Load schema
+    fetch('/config/provision-a1.schema.json').then(r => r.json()).then(schema => { document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2); });
   </script>
 </body>
 </html>
