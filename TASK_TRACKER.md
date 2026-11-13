@@ -180,3 +180,11 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 - **New**: `terraform/examples/vcn_network/` (VCN + IGW + public route/subnet + NSG 22/8080 — unblocks the Mumbai-VCN step) and `terraform/README.md` (both paths, capacity-retry notes, module caps, rules).
 - **Tests**: `__tests__/terraform-export.test.mjs` (per-var shape, HCL escaping incl `${`, deleted-skip, prefix). Suite 235 pass. Live: `/api/secrets*` 401. Commit `5b5c36c`, deployed.
 - **Owner next**: first real `terraform validate` on `vcn_network` + `vm_a1_flex` (no terraform binary locally); wizard + customer-path UX test feeds the form-UX card.
+
+## 📅 2026-11-13 | Backend security fixes (commit 051f500)
+
+- **Removed /api/debug/kv** — public endpoint marked "(Temporary)" was leaking all KV key names (6 order IDs + 2 client IDs) plus clients_index. DPDP violation, zero callers. Now 404.
+- **Deleted pages/register.html** — duplicate auth surface; login.html already carries the full three-form flow (login/register/forgot) via toggle. Removed stale /register route handler from _worker.js.
+- **Handover email URL fixed**: /register → /login (test expectation updated).
+- Test suite: 234/234 pass. Live auth gates: /api/secrets* 401, /api/orders admin 401.
+- Terraform backend from previous commit also deployed (commit 5b5c36c).
