@@ -1097,8 +1097,22 @@ export default {
          return j({ is_admin: await sessionIsAdmin(request, env) });
        }
 
+       // ── Multi-Service Provisioning API ───────────────────────────────
+       if (method === 'POST' && path === '/api/provision-multi') {
+         const { onRequest } = await import('./api/provision-multi.js');
+         return onRequest(request, env);
+       }
+
+       // ── A1 Flex Provisioning API (streams provisioning log) ─────────
+       if (path.startsWith('/api/provision-a1')) {
+         if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
+         const { onRequest } = await import('./api/provision-a1.js');
+         return onRequest({ request, env });
+       }
+
        // ── Secret Management API ────────────────────────────────────────
        if (path.startsWith('/api/secrets')) {
+         if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
          const { onRequest } = await import('./api/secrets.js');
          return onRequest({ request, env, params: { name: path.replace('/api/secrets', '').replace(/^\/|\/$/g, '') } });
        }

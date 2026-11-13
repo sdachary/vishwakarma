@@ -2,7 +2,7 @@
  * Core A1 Flex Provisioning Logic
  * Shared between CLI (provision-a1.mjs) and API (pages/api/provision-a1.js)
  */
-import { credentialsFromValues, ociRequest } from './engine/providers/oci-vm.mjs';
+import { credentialsFromValues, ociRequest } from './providers/oci-vm.mjs';
 
 const CAPACITY_ERROR_CODES = [
   'OutOfHostCapacity', 'OutOfCapacity', 'InsufficientCapacity', 'CapacityNotAvailable',
@@ -53,10 +53,9 @@ function classifyError(error) {
 async function checkRegionSubscription(creds, region, log) {
   log(`🔍 Checking region subscription for ${region}...`);
   try {
-    const result = await ociRequest(creds, 'GET', `/20160918/regionSubscriptions`, {
-      compartmentId: creds.tenancy
-    });
-    const subscribed = result.data?.some(r => r.regionName === region && r.status === 'READY');
+    const result = await ociRequest(creds, region, 'GET',
+      `/20160918/regionSubscriptions?compartmentId=${encodeURIComponent(creds.tenancy)}`);
+    const subscribed = result?.some?.(r => r.regionName === region && r.status === 'READY');
     log(subscribed ? `✅ Region ${region} subscribed` : `⚠️  Region ${region} not ready`);
     return subscribed;
   } catch (e) {
@@ -68,10 +67,9 @@ async function checkRegionSubscription(creds, region, log) {
 async function checkShapeAvailability(creds, region, ad, shape, log) {
   log(`🔍 Checking ${shape} in ${region} ${ad}...`);
   try {
-    const result = await ociRequest(creds, 'GET', `/20160918/shapes`, {
-      compartmentId: creds.tenancy, availabilityDomain: ad
-    });
-    const available = result.data?.some(s => s.shape === shape);
+    const result = await ociRequest(creds, region, 'GET',
+      `/20160918/shapes?compartmentId=${encodeURIComponent(creds.tenancy)}&availabilityDomain=${encodeURIComponent(ad)}`);
+    const available = result?.some?.(s => s.shape === shape);
     log(available ? `✅ Available in ${ad}` : `⚠️  Not listed (may still work)`);
     return available;
   } catch (e) {
@@ -80,18 +78,18 @@ async function checkShapeAvailability(creds, region, ad, shape, log) {
   }
 }
 
-async function launchInstance(creds, spec) {
-  return ociRequest(creds, 'POST', `/20160918/instances`, spec);
+async function launchInstance(creds, region, spec) {
+  return ociRequest(creds, region, 'POST', `/20160918/instances`, JSON.stringify(spec));
 }
 
-async function waitForInstance(creds, instanceId, targetState = 'RUNNING', maxWaitMs = 600000, log) {
+async function waitForInstance(creds, region, instanceId, targetState = 'RUNNING', maxWaitMs = 600000, log) {
   const start = Date.now();
   while (Date.now() - start < maxWaitMs) {
     try {
-      const result = await ociRequest(creds, 'GET', `/20160918/instances/${instanceId}`);
-      const state = result.data?.lifecycleState;
+      const result = await ociRequest(creds, region, 'GET', `/20160918/instances/${instanceId}`);
+      const state = result?.lifecycleState;
       log(`  Instance state: ${state}`);
-      if (state === targetState) return result.data;
+      if (state === targetState) return result;
       if (state === 'TERMINATED' || state === 'TERMINATING') throw new Error(`Instance terminated: ${state}`);
       await sleep(30000);
     } catch (e) {
@@ -194,10 +192,10 @@ async function provisionInRegion(config, creds, region, regionConfig, maxRetries
     log(`\n📦 ${region} Attempt ${attempt}/${maxRetries}`);
 
     try {
-      const result = await launchInstance(creds, spec);
-      const instance = result.data;
+      const result = await launchInstance(creds, region, spec);
+      const instance = result;
       log(`✅ Launched: ${instance.id} (${instance.lifecycleState})`);
-      const running = await waitForInstance(creds, instance.id, 'RUNNING', 600000, log);
+      const running = await waitForInstance(creds, region, instance.id, 'RUNNING', 600000, log);
       log(`\n🎉 SUCCESS in ${region}!`);
       return { ...running, region, regionName: region === config.regions.primary.region ? 'Hyderabad' : 'Mumbai' };
     } catch (error) {
@@ -243,14 +241,6 @@ export async function provisionWithConfig(config, env, sendLog) {
   log(`🔄 Fallback: ${config.regions.fallback.region}`);
   log(`💻 Shape: ${config.instance.shape} (${config.instance.ocpus} OCPU / ${config.instance.memoryGb}GB)`);
 
-  // Build credentials object for ociRequest
-  const credsForRequest = {
-    tenancy: config.oci.tenancyOcid,
-    user: config.oci.userOcid,
-    fingerprint: config.oci.fingerprint,
-    privateKey: config.oci.privateKey
-  };
-
   const globalStart = Date.now();
   const primaryDurationMs = config.strategy.primaryDurationDays * 24 * 60 * 60 * 1000;
   const primaryDeadline = globalStart + primaryDurationMs;
@@ -269,7 +259,7 @@ export async function provisionWithConfig(config, env, sendLog) {
     );
 
     const instance = await provisionInRegion(
-      config, credsForRequest,
+      config, creds,
       config.regions.primary.region,
       primaryRegionConfig,
       primaryRetries,
@@ -300,7 +290,7 @@ export async function provisionWithConfig(config, env, sendLog) {
 
     // Check/Subscribe fallback region
     const fallbackSubscribed = await checkRegionSubscription(
-      credsForRequest,
+      creds,
       config.regions.fallback.region,
       log
     );
@@ -308,9 +298,11 @@ export async function provisionWithConfig(config, env, sendLog) {
     if (!fallbackSubscribed && config.strategy.autoSubscribeFallback) {
       log(`\n⚡ Auto-subscribing to fallback region...`);
       try {
-        await ociRequest(credsForRequest, 'POST', `/20160918/regionSubscriptions`, {
-          regionKey: config.regions.fallback.region.replace('ap-', '').replace('-1', '').toUpperCase().replace('-', '_')
-        });
+        // Region subscription creation is only served by the HOME region host.
+        await ociRequest(creds, config.regions.primary.region, 'POST', `/20160918/regionSubscriptions`,
+          JSON.stringify({
+            regionKey: config.regions.fallback.region.replace('ap-', '').replace('-1', '').toUpperCase().replace('-', '_')
+          }));
         log(`✅ Fallback subscription requested`);
         await sleep(30000);
       } catch (e) {
@@ -320,7 +312,7 @@ export async function provisionWithConfig(config, env, sendLog) {
 
     const fallbackRegionConfig = config.regions.fallback;
     const instance = await provisionInRegion(
-      config, credsForRequest,
+      config, creds,
       config.regions.fallback.region,
       fallbackRegionConfig,
       config.strategy.maxRetriesPerRegion,

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <title>Multi-Service Provisioner — Vishwakarma</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/styles.css">
+  <link rel="stylesheet" href="/shared/components.css">
+  <script src="/shared/theme.js"></script>
+  <style>
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-size: 28px; font-weight: 500; color: var(--ink); }
+    .page-header p { color: var(--ink3); margin-top: 8px; }
+    .section { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+    .section h2 { font-size: 18px; font-weight: 500; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 14px; font-weight: 500; margin: 20px 0 12px; color: var(--ink2); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full-width { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.5px; }
+    input, select, textarea { padding: 10px 12px; border: 1px solid var(--border2); border-radius: var(--inner-radius); font-size: 13px; background: var(--surface-card); color: var(--ink); font-family: var(--mono); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal); }
+    .help-text { font-size: 11px; color: var(--ink3); margin-top: 4px; }
+    .help-text code { background: var(--surface); padding: 1px 4px; border-radius: 3px; }
+    .btn-row { display: flex; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .btn { padding: 12px 24px; border-radius: var(--inner-radius); font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--ink); color: var(--text-on-filled); }
+    .btn-primary:hover { background: var(--ink2); }
+    .btn-secondary { background: transparent; color: var(--ink2); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--surface); }
+    .btn-danger { background: var(--red); color: white; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .status-badge.ready { background: var(--green-lt); color: var(--green); }
+    .status-badge.warning { background: var(--amber-lt); color: var(--amber); }
+    .status-badge.error { background: var(--red-lt); color: var(--red); }
+    .status-badge.info { background: var(--blue-lt); color: var(--blue); }
+    .secret-field { position: relative; }
+    .secret-field input { padding-right: 44px; }
+    .secret-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--ink3); cursor: pointer; padding: 4px; }
+    .secret-toggle:hover { color: var(--ink); }
+
+    /* Stepper */
+    .stepper { display: flex; gap: 8px; margin-bottom: 32px; overflow-x: auto; padding-bottom: 8px; }
+    .step { flex: 1; min-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); transition: all 0.2s; }
+    .step.active { border-color: var(--teal); background: var(--teal-lt); }
+    .step.completed { border-color: var(--green); background: var(--green-lt); }
+    .step .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; background: var(--surface); color: var(--ink3); border: 1px solid var(--border); }
+    .step.active .step-num { background: var(--teal); color: white; border-color: var(--teal); }
+    .step.completed .step-num { background: var(--green); color: white; border-color: var(--green); }
+    .step .step-title { font-size: 11px; font-weight: 500; text-align: center; color: var(--ink2); }
+    .step.active .step-title { color: var(--teal); }
+    .step.completed .step-title { color: var(--green); }
+
+    /* Sections */
+    .step-section { display: none; }
+    .step-section.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Service Selection */
+    .service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .service-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--surface-card); transition: all 0.2s; cursor: pointer; position: relative; }
+    .service-card:hover { border-color: var(--teal); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .service-card.selected { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+    .service-card input[type="checkbox"] { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; cursor: pointer; }
+    .service-card .badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; }
+    .service-card .badge.beginner { background: var(--green-lt); color: var(--green); }
+    .service-card .badge.intermediate { background: var(--blue-lt); color: var(--blue); }
+    .service-card .badge.advanced { background: var(--amber-lt); color: var(--amber); }
+    .service-card .badge.expert { background: var(--purple-lt); color: var(--purple); }
+    .service-card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
+    .service-card p { color: var(--ink3); font-size: 13px; margin-bottom: 12px; }
+    .service-card .meta { display: flex; gap: 12px; font-size: 11px; color: var(--ink3); margin-bottom: 12px; }
+    .service-card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .service-card .tag { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: var(--surface); color: var(--ink2); }
+    .service-card .providers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 11px; }
+    .service-card .provider-tag { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 500; background: var(--surface); color: var(--ink2); border: 1px solid var(--border); }
+
+    /* Provider/Shape Selection */
+    .provider-shape-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .provider-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--surface-card); }
+    .provider-card h3 { margin: 0 0 16px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .provider-badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; background: var(--teal); color: white; }
+    .shape-option { border: 1px solid var(--border); border-radius: var(--inner-radius); padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+    .shape-option:hover { border-color: var(--teal); }
+    .shape-option.selected { border-color: var(--teal); background: var(--teal-lt); }
+    .shape-option input[type="radio"] { margin-right: 8px; }
+    .shape-info { display: flex; justify-content: space-between; align-items: center; }
+    .shape-name { font-weight: 500; }
+    .shape-specs { font-size: 11px; color: var(--ink3); font-family: var(--mono); }
+    .free-badge { font-size: 9px; padding: 1px 6px; border-radius: 999px; background: var(--green-lt); color: var(--green); font-weight: 600; }
+
+    /* Review Summary */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .summary-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--surface-card); }
+    .summary-card h3 { margin: 0 0 16px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-label { color: var(--ink3); }
+    .summary-value { font-weight: 500; font-family: var(--mono); }
+    .cost-row { font-weight: 600; color: var(--ink); }
+    .total-cost { background: var(--teal-lt); border-color: var(--teal); }
+    .total-cost .summary-value { color: var(--teal); font-weight: 700; }
+
+    /* Dedup Notice */
+    .dedup-notice { background: var(--blue-lt); border: 1px solid var(--blue-b); border-radius: var(--inner-radius); padding: 12px; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 12px; color: var(--blue); font-size: 12px; }
+    .dedup-notice svg { flex-shrink: 0; margin-top: 2px; }
+    .dedup-list { margin-top: 8px; font-size: 11px; color: var(--ink3); }
+
+    /* Navigation */
+    .navigation { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .nav-btn { display: flex; align-items: center; gap: 8px; }
+
+    /* Progress Steps */
+    .progress-steps { display: flex; gap: 8px; margin-bottom: 32px; overflow-x: auto; padding-bottom: 8px; }
+    .progress-step { flex: 1; min-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); transition: all 0.2s; }
+    .progress-step.active { border-color: var(--teal); background: var(--teal-lt); }
+    .progress-step.completed { border-color: var(--green); background: var(--green-lt); }
+    .progress-step .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; background: var(--surface); color: var(--ink3); border: 1px solid var(--border); }
+    .progress-step.active .step-num { background: var(--teal); color: white; border-color: var(--teal); }
+    .progress-step.completed .step-num { background: var(--green); color: white; border-color: var(--green); }
+    .progress-step .step-title { font-size: 11px; font-weight: 500; text-align: center; color: var(--ink2); }
+    .progress-step.active .step-title { color: var(--teal); }
+    .progress-step.completed .step-title { color: var(--green); }
+
+    /* Sections */
+    .flow-step { display: none; }
+    .flow-step.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .rec-box { background: var(--blue-lt); border: 1px solid var(--blue-b); border-radius: var(--inner-radius); padding: 12px; margin-top: 8px; font-size: 11px; color: var(--blue); }
+    .rec-box summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
+    .rec-box ul { margin: 0; padding-left: 16px; line-height: 1.8; }
+
+    .navigation { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .nav-btn { display: flex; align-items: center; gap: 8px; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .summary-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--surface-card); }
+    .summary-card h3 { margin: 0 0 16px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-label { color: var(--ink3); }
+    .summary-value { font-weight: 500; font-family: var(--mono); }
+    .cost-row { font-weight: 600; color: var(--ink); }
+    .total-cost { background: var(--teal-lt); border-color: var(--teal); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+    .total-cost .summary-value { color: var(--teal); font-weight: 700; }
+
+    .rec-box { background: var(--blue-lt); border: 1px solid var(--blue-b); border-radius: var(--inner-radius); padding: 12px; margin-top: 8px; font-size: 11px; color: var(--blue); }
+    .rec-box summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
+    .rec-box ul { margin: 0; padding-left: 16px; line-height: 1.8; }
+
+    .navigation { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .nav-btn { display: flex; align-items: center; gap: 8px; }
+
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .btn-row { flex-direction: column; }
+      .btn-row .btn { width: 100%; }
+      .provider-shape-grid { grid-template-columns: 1fr; }
+      .progress-step { min-width: 120px; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <h1>🚀 Multi-Service Provisioner</h1>
+      <p>Select multiple services, configure once, deploy everywhere — Oracle, Google, Cloudflare</p>
+    </header>
+
+    <!-- Progress Indicator -->
+    <div class="progress-steps" id="progressSteps">
+      <div class="progress-step active" data-step="1"><div class="step-num">1</div><div class="step-title">Select Services</div></div>
+      <div class="progress-step" data-step="2"><div class="step-num">2</div><div class="step-title">Unified Config</div></div>
+      <div class="progress-step" data-step="3"><div class="step-num">3</div><div class="step-title">Providers & Shapes</div></div>
+      <div class="progress-step" data-step="4"><div class="step-num">4</div><div class="step-title">Review & Deploy</div></div>
+    </div>
+
+    <!-- Step 1: Service Selection -->
+    <section class="flow-step active" id="step-services">
+      <h2>🎯 Select Services to Provision</h2>
+      <p class="help-text">Choose one or more services. Common configuration (credentials, SSH key, regions) will be asked once and shared across all selected services.</p>
+      
+      <div class="service-grid" id="serviceGrid"></div>
+
+      <div class="navigation">
+        <button class="btn btn-primary" id="btnServicesNext" onclick="goToConfig()" disabled>Next: Unified Configuration →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Unified Configuration -->
+    <section class="flow-step" id="step-config">
+      <h2>🔧 Unified Configuration</h2>
+      <p class="help-text">Enter shared configuration once. These values apply to all selected services.</p>
+
+      <div class="dedup-notice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        <div>
+          <strong>Deduplicated Fields:</strong> The following are shared across all services and only asked once.
+          <div class="dedup-list" id="dedupList"></div>
+        </div>
+      </div>
+
+      <!-- Credentials Section -->
+      <section class="section">
+        <h2>🔐 Cloud Provider Credentials</h2>
+        <p class="help-text">Enter credentials for each provider you'll use. Only required for selected services' providers.</p>
+        
+        <div id="credentialsContainer"></div>
+      </section>
+
+      <!-- Shared Config -->
+      <section class="section">
+        <h2>⚙️ Shared Instance Configuration</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>SSH Public Key (ed25519) *</label>
+            <div class="secret-field">
+              <input type="text" id="sshPublicKey" placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host" autocomplete="off" required>
+              <button type="button" class="secret-toggle" onclick="toggleSecret('sshPublicKey')" aria-label="Toggle visibility">👁</button>
+            </div>
+            <p class="help-text">Used for all instances across all providers</p>
+          </div>
+          <div class="form-group">
+            <label>Timezone</label>
+            <input type="text" id="timezone" value="Asia/Kolkata">
+          </div>
+          <div class="form-group">
+            <label>Swap (GB)</label>
+            <input type="number" id="swapGb" value="4" min="0" max="8">
+          </div>
+          <div class="form-group full-width">
+            <label>Additional Allowed Ports (all instances)</label>
+            <input type="text" id="globalAllowedPorts" placeholder="e.g., 3000, 8000, 9000">
+            <p class="help-text">Comma-separated. Added to each service's required ports</p>
+          </div>
+          <div class="form-group" style="display: flex; align-items: flex-end; gap: 16px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" id="enableAuditd" checked> Enable auditd (DPDP)</label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" id="enableFail2ban" checked> Enable fail2ban</label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" id="enableUfw" checked> Enable UFW firewall</label>
+          </div>
+        </div>
+      </section>
+
+      <div class="navigation">
+        <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goToProviders()">Next: Providers & Shapes →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Providers & Shapes -->
+    <section class="flow-step" id="step-providers">
+      <h2>☁️ Providers & Instance Shapes</h2>
+      <p class="help-text">For each service, choose the cloud provider and instance shape. Free tier options marked with 🆓.</p>
+      
+      <div id="providerShapeContainer"></div>
+
+      <div class="navigation">
+        <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+        <button class="btn btn-primary" onclick="goToReview()">Next: Review & Deploy →</button>
+      </div>
+    </section>
+
+    <!-- Step 4: Review & Deploy -->
+    <section class="flow-step" id="step-review">
+      <h2>📋 Review & Deploy</h2>
+      <p class="help-text">Review all services, configurations, and estimated costs before provisioning.</p>
+
+      <div class="dedup-notice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        <div><strong>Ready to Provision:</strong> <span id="reviewServiceCount">0</span> services across <span id="reviewProviderCount">0</span> provider(s). Total estimated monthly cost: <strong id="totalEstimatedCost">$0</strong>/month.</div>
+      </div>
+
+      <div class="summary-grid" id="reviewSummary"></div>
+
+      <div class="rec-box">
+        <summary>✅ Pre-flight Checklist</summary>
+        <ul id="preflightChecklist"></ul>
+      </div>
+
+      <div class="navigation">
+        <button class="btn btn-secondary" onclick="goToStep(3)">← Back</button>
+        <button class="btn btn-primary" onclick="confirmDeploy()" style="background: white; color: var(--teal); padding: 14px 32px; font-size: 14px;">
+          🚀 Provision All Services
+        </button>
+      </div>
+    </section>
+
+    <!-- Provisioning Log -->
+    <section class="flow-step" id="step-deploy" style="display: none;">
+      <h2>📋 Provisioning Log</h2>
+      <div class="log-area" id="logArea"></div>
+      <div class="btn-row" style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="downloadLog()">⬇️ Download Log</button>
+        <button class="btn btn-secondary" onclick="clearLog()">🗑️ Clear</button>
+      </div>
+      <div class="navigation">
+        <button class="btn btn-secondary" onclick="goToStep(4)">← Back to Review</button>
+      </div>
+    </section>
+
+    <!-- Config Management (always visible) -->
+    <section class="section">
+      <h2>💾 Configuration Management</h2>
+      <div class="config-actions">
+        <button class="btn btn-primary" onclick="validateAndEncrypt()">🔐 Encrypt & Save Config</button>
+        <button class="btn btn-secondary" onclick="loadConfig()">📂 Load Config</button>
+        <button class="btn btn-secondary" onclick="exportConfig()">⬇️ Export JSON</button>
+        <button class="btn btn-secondary" onclick="importConfig()">⬆️ Import JSON</button>
+        <button class="btn btn-danger" onclick="clearConfig()">🗑️ Clear All</button>
+      </div>
+      <div id="configStatus" class="help-text" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- Provisioning Log -->
+    <section class="section" id="logSection" style="display: none;">
+      <h2>📋 Provisioning Log</h2>
+      <div class="log-area" id="logArea"></div>
+      <div class="btn-row" style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="downloadLog()">⬇️ Download Log</button>
+        <button class="btn btn-secondary" onclick="clearLog()">🗑️ Clear</button>
+      </div>
+    </section>
+
+    <!-- Schema Reference -->
+    <section class="section collapsible">
+      <summary>📄 JSON Schema Reference</summary>
+      <div class="content">
+        <pre id="schemaDisplay" style="background: #0a0a0a; color: #6bff6b; padding: 16px; border-radius: var(--inner-radius); font-size: 11px; overflow: auto; max-height: 400px;"></pre>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="/shared/sentry.js"></script>
+  <script>
+    // ===== LOAD CATALOG =====
+    let CATALOG = null;
+    let SELECTED_SERVICES = [];
+    let CURRENT_STEP = 1;
+    let CONFIG = {};
+    let PROVISION_ABORT = null;
+
+    // ===== INIT =====
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadCatalog();
+      renderServices();
+      loadSchema();
+      if (localStorage.getItem(CONFIG_KEY)) await loadConfig();
+    });
+
+    // ===== CATALOG =====
+    async function loadCatalog() {
+      try {
+        const res = await fetch('/config/services-catalog.json');
+        CATALOG = await res.json();
+        console.log('Catalog loaded:', CATALOG.services.length, 'services,', CATALOG.providers.length, 'providers');
+      } catch (e) {
+        console.error('Failed to load catalog:', e);
+        // Fallback inline
+        CATALOG = await (await fetch('/config/services-catalog.json')).json();
+      }
+    }
+
+    // ===== STEP 1: SERVICE SELECTION =====
+    function renderServices() {
+      const grid = document.getElementById('serviceGrid');
+      grid.innerHTML = CATALOG.services.map(s => `
+        <label class="service-card ${SELECTED_SERVICES.includes(s.id) ? 'selected' : ''}" onclick="toggleService('${s.id}')">
+          <input type="checkbox" ${SELECTED_SERVICES.includes(s.id) ? 'checked' : ''}>
+          <span class="badge ${s.difficulty}">${s.difficulty}</span>
+          <h3>${s.icon} ${s.name}</h3>
+          <p>${s.description}</p>
+          <div class="meta">
+            <span>Est. ${Object.entries(s.estimatedMonthlyCost).map(([p,c]) => `${p}: $${c}`).join(', ')}</span>
+          </div>
+          <div class="tags">${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+          <div class="providers">
+            ${s.recommendedProviders.map(p => `<span class="provider-tag">${CATALOG.providers.find(x => x.id === p)?.name || p}</span>`).join('')}
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function toggleService(id) {
+      const idx = SELECTED_SERVICES.indexOf(id);
+      if (idx >= 0) SELECTED_SERVICES.splice(idx, 1);
+      else SELECTED_SERVICES.push(id);
+      renderServices();
+      updateNextButton();
+    }
+
+    function updateNextButton() {
+      const btn = document.getElementById('btnServicesNext');
+      btn.disabled = SELECTED_SERVICES.length === 0;
+      btn.textContent = SELECTED_SERVICES.length === 0 ? 'Select at least one service' : `Next: Unified Configuration (${SELECTED_SERVICES.length} services) →`;
+    }
+
+    // ===== STEP NAVIGATION =====
+    function goToStep(step) {
+      CURRENT_STEP = step;
+      document.querySelectorAll('.flow-step').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.progress-step').forEach(s => s.classList.remove('active', 'completed'));
+      
+      document.getElementById(`step-${['services','config','providers','review'][step-1]}`).classList.add('active');
+      
+      document.querySelectorAll('.progress-step').forEach((el, i) => {
+        if (i < step - 1) el.classList.add('completed');
+        else if (i === step - 1) el.classList.add('active');
+        else el.classList.remove('active', 'completed');
+      });
+      
+      if (step === 2) renderCredentials();
+      if (step === 3) renderProviderShapes();
+      if (step === 4) buildReview();
+    }
+
+    function goToConfig() { if (SELECTED_SERVICES.length) goToStep(2); }
+    function goToProviders() { collectConfig(); goToStep(3); }
+    function goToReview() { collectProviderShapes(); goToStep(4); }
+    function goToStep(step) { 
+      if (step < CURRENT_STEP || validateStep(CURRENT_STEP)) goToStep(step); 
+    }
+
+    function validateStep(step) {
+      if (step === 1) return SELECTED_SERVICES.length > 0;
+      if (step === 2) return validateConfig();
+      if (step === 3) return validateProviders();
+      return true;
+    }
+
+    // ===== STEP 2: UNIFIED CONFIG =====
+    function renderCredentials() {
+      const container = document.getElementById('credentialsContainer');
+      const usedProviders = new Set();
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        svc.recommendedProviders.forEach(p => usedProviders.add(p));
+      });
+
+      const container = document.getElementById('credentialsContainer');
+      container.innerHTML = CATALOG.providers
+        .filter(p => usedProviders.has(p.id))
+        .map(p => `
+          <section class="section">
+            <h2>${p.name} Credentials</h2>
+            <p class="help-text">${p.authFields.map(f => CATALOG.sharedConfig.credentials[p.id].fields.includes(f) ? f : '').filter(Boolean).join(', ')}</p>
+            <div class="form-grid">
+              ${p.authFields.map(f => `
+                <div class="form-group ${f === 'privateKey' || f === 'serviceAccountKey' ? 'full-width secret-field' : ''}">
+                  <label>${formatFieldName(f)} ${p.authFields.filter(f2 => CATALOG.sharedConfig.credentials[p.id].fields.includes(f2)).includes(f) ? '*' : ''}</label>
+                  ${f === 'privateKey' || f === 'serviceAccountKey' ? `
+                    <textarea id="${p.id}_${f}" rows="6" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" autocomplete="off"></textarea>
+                    <button type="button" class="secret-toggle" onclick="toggleSecret('${p.id}_${f}')" aria-label="Toggle visibility">👁</button>
+                  ` : `
+                    <input type="${f === 'serviceAccountKey' ? 'file' : 'text'}" id="${p.id}_${f}" placeholder="${getFieldPlaceholder(p.id, f)}" autocomplete="off" ${f === 'serviceAccountKey' ? 'accept=".json"' : ''}>
+                  `}
+                  <p class="help-text">${getFieldHelp(p.id, f)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `).join('');
+    }
+
+    function formatFieldName(f) {
+      return f.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).replace('Ocid', 'OCID').replace('Id', 'ID');
+    }
+
+    function getFieldPlaceholder(provider, field) {
+      const placeholders = {
+        oracle: { tenancyOcid: 'ocid1.tenancy.oc1..xxxx', userOcid: 'ocid1.user.oc1..xxxx', fingerprint: '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24', privateKey: '-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----', compartmentId: 'ocid1.compartment.oc1..xxxx or tenancy OCID' },
+        google: { projectId: 'my-project-123', serviceAccountKey: 'Select JSON key file', region: 'asia-south1' },
+        cloudflare: { apiToken: 'CF_API_TOKEN...', accountId: 'abc123...' }
+      };
+      return placeholders[provider]?.[field] || '';
+    }
+
+    function getFieldHelp(provider, field) {
+      const helps = {
+        oracle: { tenancyOcid: 'Root compartment identifier', userOcid: 'API signing user (not console login)', fingerprint: 'API key fingerprint (47 chars with colons)', privateKey: 'Full PEM including headers. Encrypted with AES-GCM before storage.', compartmentId: 'Target compartment (use tenancy OCID for root)' },
+        google: { projectId: 'GCP Project ID', serviceAccountKey: 'JSON key with Compute Admin role', region: 'Default region (e.g., asia-south1)' },
+        cloudflare: { apiToken: 'API Token with Zone/Account permissions', accountId: 'Account ID from dashboard' }
+      };
+      return helps[provider]?.[field] || '';
+    }
+
+    function collectConfig() {
+      CONFIG = {
+        services: SELECTED_SERVICES,
+        credentials: {},
+        common: {
+          sshPublicKey: document.getElementById('sshPublicKey').value.trim(),
+          timezone: document.getElementById('timezone').value,
+          swapGb: parseInt(document.getElementById('swapGb').value),
+          globalAllowedPorts: document.getElementById('globalAllowedPorts').value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p)),
+          enableAuditd: document.getElementById('enableAuditd').checked,
+          enableFail2ban: document.getElementById('enableFail2ban').checked,
+          enableUfw: document.getElementById('enableUfw').checked
+        },
+        services: {}
+      };
+
+      // Collect credentials
+      CATALOG.providers.forEach(p => {
+        CONFIG.credentials[p.id] = {};
+        p.authFields.forEach(f => {
+          const el = document.getElementById(`${p.id}_${f}`);
+          if (el) {
+            if (f === 'serviceAccountKey' && el.files?.[0]) {
+              // Handle file later
+            } else {
+              CONFIG.credentials[p.id][f] = el.value.trim();
+            }
+          }
+        });
+      });
+    }
+
+    function validateConfig() {
+      const errors = [];
+      if (!document.getElementById('sshPublicKey').value.trim()) errors.push('SSH Public Key required');
+      
+      // Check required credentials for selected services' providers
+      const usedProviders = new Set();
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        svc.recommendedProviders.forEach(p => usedProviders.add(p));
+      });
+      
+      usedProviders.forEach(pId => {
+        const provider = CATALOG.providers.find(p => p.id === pId);
+        provider.authFields.forEach(f => {
+          const el = document.getElementById(`${pId}_${f}`);
+          if (el && !el.value.trim() && f !== 'serviceAccountKey') {
+            errors.push(`${provider.name}: ${formatFieldName(f)} required`);
+          }
+        });
+      });
+
+      if (errors.length) { showStatus('❌ ' + errors.join(', '), 'error'); return false; }
+      return true;
+    }
+
+    // ===== STEP 3: PROVIDERS & SHAPES =====
+    function renderProviderShapes() {
+      const container = document.getElementById('providerShapeContainer');
+      const serviceShapes = {};
+
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        svc.recommendedProviders.forEach(pId => {
+          if (!serviceShapes[sId]) serviceShapes[sId] = {};
+          const provider = CATALOG.providers.find(p => p.id === pId);
+          serviceShapes[sId][pId] = {
+            provider: provider,
+            shapes: provider.shapes.filter(shape => isShapeCompatible(shape, svc)),
+            selectedShape: null
+          };
+        });
+      });
+
+      let html = '';
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        const providers = Object.entries(serviceShapes[sId]);
+        
+        html += `
+          <section class="section">
+            <h2>${svc.icon} ${svc.name} — Provider & Shape</h2>
+            <div class="provider-shape-grid">
+              ${providers.map(([pId, data]) => `
+                <div class="provider-card">
+                  <h3>${data.provider.name} <span class="provider-badge">${pId}</span></h3>
+                  <p class="help-text" style="margin-bottom: 12px;">Select instance shape for ${svc.name} on ${data.provider.name}</p>
+                  <div>
+                    ${data.shapes.map(shape => `
+                      <label class="shape-option" onclick="selectShape('${sId}', '${pId}', '${shape.id}')">
+                        <input type="radio" name="shape_${sId}_${pId}" value="${shape.id}" ${shape.freeTier ? 'checked' : ''}>
+                        <div class="shape-info">
+                          <div>
+                            <div class="shape-name">${shape.name} ${shape.freeTier ? '<span class="free-badge">🆓 Free Tier</span>' : ''}</div>
+                            <div class="shape-specs">${shape.maxOcpus} OCPU max • ${shape.maxMemory} GB max • ${shape.arch}</div>
+                          </div>
+                        </div>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      });
+
+      document.getElementById('providerShapeContainer').innerHTML = html;
+      
+      // Set default selections (first free tier shape)
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        svc.recommendedProviders.forEach(pId => {
+          const provider = CATALOG.providers.find(p => p.id === pId);
+          const freeShape = provider.shapes.find(s => s.freeTier && isShapeCompatible(s, svc));
+          if (freeShape) selectShape(sId, pId, freeShape.id);
+        });
+      });
+    }
+
+    function isShapeCompatible(shape, service) {
+      const schema = service.configSchema?.instance;
+      if (!schema) return true;
+      return shape.maxOcpus >= (schema.ocpus?.min || 1) && shape.maxMemory >= (schema.memoryGb?.min || 4);
+    }
+
+    function selectShape(serviceId, providerId, shapeId) {
+      if (!CONFIG.services[serviceId]) CONFIG.services[serviceId] = {};
+      if (!CONFIG.services[serviceId].providers) CONFIG.services[serviceId].providers = {};
+      CONFIG.services[serviceId].providers[providerId] = { shape: shapeId };
+      
+      // Update UI
+      document.querySelectorAll(`input[name="shape_${serviceId}_${providerId}"]`).forEach(radio => {
+        radio.checked = radio.value === shapeId;
+        radio.closest('.shape-option').classList.toggle('selected', radio.value === shapeId);
+      });
+    }
+
+    function collectProviderShapes() {
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        svc.recommendedProviders.forEach(pId => {
+          const radio = document.querySelector(`input[name="shape_${sId}_${pId}"]:checked`);
+          if (radio) {
+            if (!CONFIG.services[sId]) CONFIG.services[sId] = {};
+            if (!CONFIG.services[sId].providers) CONFIG.services[sId].providers = {};
+            CONFIG.services[sId].providers[pId] = { shape: radio.value };
+          }
+        });
+      });
+    }
+
+    function validateProviders() {
+      const errors = [];
+      SELECTED_SERVICES.forEach(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        svc.recommendedProviders.forEach(pId => {
+          if (!CONFIG.services[sId]?.providers?.[pId]?.shape) {
+            errors.push(`${svc.name} on ${CATALOG.providers.find(p => p.id === pId).name}: shape required`);
+          }
+        });
+      });
+      if (errors.length) { showStatus('❌ ' + errors.join(', '), 'error'); return false; }
+      return true;
+    }
+
+    // ===== STEP 4: REVIEW =====
+    function buildReview() {
+      const container = document.getElementById('reviewSummary');
+      let totalCost = 0;
+      let providerSet = new Set();
+
+      let html = SELECTED_SERVICES.map(sId => {
+        const svc = CATALOG.services.find(s => s.id === sId);
+        const providers = Object.entries(CONFIG.services[sId]?.providers || {});
+        let serviceCost = 0;
+
+        providerSet.add(...providers.map(([pId]) => pId));
+
+        const providerCards = providers.map(([pId, data]) => {
+          const provider = CATALOG.providers.find(p => p.id === pId);
+          const shape = provider.shapes.find(s => s.id === data.shape);
+          const cost = svc.estimatedMonthlyCost[pId] || 0;
+          serviceCost += cost;
+
+          return `
+            <div class="summary-card">
+              <h3>${provider.name} <span class="provider-badge">${pId}</span></h3>
+              <div class="summary-row"><span class="summary-label">Shape</span><span class="summary-value">${shape?.name || data.shape}</span></div>
+              <div class="summary-row"><span class="summary-label">OCPUs / Memory</span><span class="summary-value">${shape?.maxOcpus || '?'} OCPU / ${shape?.maxMemory || '?'} GB</span></div>
+              <div class="summary-row cost-row"><span class="summary-label">Est. Monthly</span><span class="summary-value">$${cost}</span></div>
+            </div>
+          `;
+        }).join('');
+
+        totalCost += serviceCost;
+
+        return `
+          <div class="summary-card">
+            <h3>${svc.icon} ${svc.name}</h3>
+            <div class="summary-row"><span class="summary-label">Category</span><span class="summary-value">${svc.category}</span></div>
+            <div class="summary-row"><span class="summary-label">Difficulty</span><span class="summary-value">${svc.difficulty}</span></div>
+            <div class="summary-row cost-row"><span class="summary-label">Service Cost</span><span class="summary-value">$${serviceCost}/mo</span></div>
+            ${providerCards}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('reviewSummary').innerHTML = html;
+      document.getElementById('reviewServiceCount').textContent = SELECTED_SERVICES.length;
+      document.getElementById('reviewProviderCount').textContent = providerSet.size;
+      document.getElementById('totalEstimatedCost').textContent = totalCost;
+
+      // Preflight checklist
+      const checklist = [
+        { label: 'Services selected', check: SELECTED_SERVICES.length > 0 },
+        { label: 'Credentials complete', check: validateConfig() },
+        { label: 'All shapes selected', check: SELECTED_SERVICES.every(sId => Object.keys(CONFIG.services[sId]?.providers || {}).length > 0) },
+        { label: 'SSH key provided', check: !!document.getElementById('sshPublicKey').value.trim() }
+      ];
+      document.getElementById('preflightChecklist').innerHTML = checklist.map(item => `
+        <li style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <span class="status-badge ${item.check ? 'ready' : 'warning'}">${item.check ? '✓' : '✗'}</span>
+          <span>${item.label}</span>
+        </li>
+      `).join('');
+    }
+
+    function confirmDeploy() {
+      if (!validateConfig() || !validateProviders()) return;
+      goToStep(5);
+      startProvisioning();
+    }
+
+    // ===== STEP 5: DEPLOY =====
+    async function startProvisioning() {
+      collectConfig();
+      collectProviderShapes();
+      
+      const encrypted = await encryptConfig(CONFIG);
+      localStorage.setItem(CONFIG_KEY, encrypted);
+
+      const logArea = document.getElementById('logArea');
+      const logSection = document.getElementById('logSection');
+      logSection.style.display = 'block';
+      logArea.classList.add('visible');
+      logArea.textContent = '';
+
+      log('🚀 Starting multi-service provisioning...', 'info');
+      log(`Services: ${SELECTED_SERVICES.join(', ')}`, 'info');
+
+      try {
+        const response = await fetch('/api/provision-multi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(CONFIG)
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value);
+          chunk.split('\n').forEach(line => { if (line.trim()) log(line); });
+        }
+
+        if (response.ok) log('🎉 All services provisioned!', 'success');
+        else log('❌ Some services failed', 'error');
+      } catch (e) {
+        log('❌ Error: ' + e.message, 'error');
+      }
+    }
+
+    // ===== UTILITIES =====
+    const CONFIG_KEY = 'vishwakarma-multi-config';
+    const ENC_KEY_NAME = 'vishwakarma-multi-enc-key';
+
+    async function getKey() {
+      let key = localStorage.getItem(ENC_KEY_NAME);
+      if (!key) { key = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(ENC_KEY_NAME, key); }
+      return crypto.subtle.importKey('raw', hexToBytes(key), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
+    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+    async function encryptConfig(data) {
+      const key = await getKey();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(JSON.stringify(data));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      return bytesToHex(iv) + ':' + bytesToHex(new Uint8Array(cipher));
+    }
+    async function decryptConfig(encrypted) {
+      const key = await getKey();
+      const [ivHex, cipherHex] = encrypted.split(':');
+      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hexToBytes(ivHex) }, key, hexToBytes(cipherHex));
+      return JSON.parse(new TextDecoder().decode(decrypted));
+    }
+    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
+    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+    async function loadConfig() {
+      const enc = localStorage.getItem(CONFIG_KEY);
+      if (!enc) return;
+      try {
+        CONFIG = await decryptConfig(enc);
+        SELECTED_SERVICES = CONFIG.services || [];
+        renderServices();
+        updateNextButton();
+        if (CONFIG.common?.sshPublicKey) document.getElementById('sshPublicKey').value = CONFIG.common.sshPublicKey;
+        if (CONFIG.common?.timezone) document.getElementById('timezone').value = CONFIG.common.timezone;
+        if (CONFIG.common?.swapGb) document.getElementById('swapGb').value = CONFIG.common.swapGb;
+        if (CONFIG.common?.globalAllowedPorts) document.getElementById('globalAllowedPorts').value = CONFIG.common.globalAllowedPorts.join(', ');
+        if (CONFIG.common?.enableAuditd) document.getElementById('enableAuditd').checked = CONFIG.common.enableAuditd;
+        if (CONFIG.common?.enableFail2ban) document.getElementById('enableFail2ban').checked = CONFIG.common.enableFail2ban;
+        if (CONFIG.common?.enableUfw) document.getElementById('enableUfw').checked = CONFIG.common.enableUfw;
+        
+        // Restore credentials
+        Object.entries(CONFIG.credentials || {}).forEach(([pId, creds]) => {
+          Object.entries(creds).forEach(([f, v]) => {
+            const el = document.getElementById(`${pId}_${f}`);
+            if (el) el.value = v;
+          });
+        });
+
+        // Restore services
+        SELECTED_SERVICES = CONFIG.services || [];
+        renderServices();
+        updateNextButton();
+        
+        // Restore provider/shape selections
+        if (CONFIG.services) {
+          Object.entries(CONFIG.services).forEach(([sId, sConfig]) => {
+            Object.entries(sConfig.providers || {}).forEach(([pId, pConfig]) => {
+              selectShape(sId, pId, pConfig.shape);
+            });
+          });
+        }
+        showStatus('✅ Configuration loaded', 'success');
+      } catch (e) { showStatus('❌ Load failed: ' + e.message, 'error'); }
+    }
+
+    function exportConfig() {
+      const blob = new Blob([localStorage.getItem(CONFIG_KEY) || ''], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'vishwakarma-multi-config.enc'; a.click(); URL.revokeObjectURL(url);
+      showStatus('✅ Exported', 'success');
+    }
+
+    function importConfig() {
+      const input = document.createElement('input'); input.type = 'file'; input.accept = '.enc';
+      input.onchange = async e => { const file = e.target.files[0]; if (!file) return; const text = await file.text(); localStorage.setItem(CONFIG_KEY, text); await loadConfig(); showStatus('✅ Imported', 'success'); };
+      input.click();
+    }
+
+    function clearConfig() {
+      if (confirm('Clear all?')) { localStorage.removeItem(CONFIG_KEY); CONFIG = {}; SELECTED_SERVICES = []; document.querySelectorAll('input, textarea, select').forEach(el => el.value = ''); renderServices(); updateNextButton(); showStatus('✅ Cleared', 'success'); }
+    }
+
+    function showStatus(msg, type) { const el = document.getElementById('configStatus'); el.textContent = msg; el.className = 'help-text ' + type; }
+    function toggleSecret(id) { const input = document.getElementById(id); const btn = input.nextElementSibling; if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; } else { input.type = 'password'; btn.textContent = '👁'; } }
+    function showStatus(msg, type) { const el = document.getElementById('configStatus'); el.textContent = msg; el.className = 'help-text ' + type; }
+    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
+    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+    // Load schema
+    fetch('/config/services-catalog.json').then(r => r.json()).then(schema => { document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2); });
+  </script>
+</body>
+</html>

@@ -366,22 +366,11 @@
             <input type="text" id="cloudInitPorts" value="22,80,443,8080">
             <p class="help-text">Comma-separated. Cloud-init UFW config.</p>
           </div>
-          <div class="form-group" style="display: flex; align-items: flex-end; gap: 16px;">
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" id="enableAuditd" checked> Enable auditd (DPDP rules)
-            </label>
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" id="enableFail2ban" checked> Enable fail2ban
-            </label>
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" id="enableUfw" checked> Enable UFW firewall
-            </label>
-          </div>
         </div>
       </section>
 
-      <!-- Step 6: Template-specific extras -->
-      <section class="section" data-step="extras" style="display: none;">
+      <!-- Step 6: Template-specific extras (CSS hides unless active) -->
+      <section class="section" data-step="extras">
         <h2>⚙️ Additional Configuration</h2>
         <div id="extrasContainer"></div>
       </section>
@@ -401,8 +390,8 @@
         </div>
 
         <div class="btn-row">
-          <button class="btn btn-secondary" onclick="goToStep('extras')">← Back</button>
-          <button class="btn btn-primary" onclick="startProvisioning()" style="background: white; color: var(--teal); padding: 14px 32px; font-size: 14px;">
+          <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+          <button class="btn btn-primary" id="btnProvision" onclick="startProvisioning()" style="padding: 14px 32px; font-size: 14px;">
             🚀 Provision Instance
           </button>
         </div>
@@ -435,16 +424,6 @@
         <button class="btn btn-danger" onclick="clearConfig()">🗑️ Clear All</button>
       </div>
       <div id="configStatus" class="help-text" style="margin-top: 12px;"></div>
-    </section>
-
-    <!-- Provisioning Log -->
-    <section class="section" id="logSection" style="display: none;">
-      <h2>📋 Provisioning Log</h2>
-      <div class="log-area" id="logArea"></div>
-      <div class="btn-row" style="margin-top: 16px;">
-        <button class="btn btn-secondary" onclick="downloadLog()">⬇️ Download Log</button>
-        <button class="btn btn-secondary" onclick="clearLog()">🗑️ Clear</button>
-      </div>
     </section>
 
     <!-- Schema Reference -->
@@ -485,69 +464,6 @@
         ],
         tags: ["web", "docker", "nginx", "cloudflare"],
         workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "review"]
-      },
-      "database": {
-        id: "database",
-        name: "🗄️ Database Server",
-        description: "Optimized for PostgreSQL/MySQL with persistent storage, automated backups, and connection pooling. Includes pgBouncer for connection management.",
-        category: "data",
-        difficulty: "intermediate",
-        estimatedCost: "$0 (Always Free tier)",
-        recommendedFor: ["PostgreSQL", "MySQL", "Redis", "Time-series DB", "Analytics"],
-        instance: { ocpus: 4, memoryGb: 24, diskGb: 200, displayName: "db-server" },
-        cloudInit: { allowedPorts: [22, 5432, 3306, 6379, 8080], swapGb: 8 },
-        recommendations: {
-          ocpus: "Max 4 OCPUs for Always Free. Database workloads benefit from parallelism.",
-          memoryGb: "Max 24 GB. More memory = better cache hit rates. Don't go below 16 GB for production.",
-          diskGb: "200 GB minimum for data + WAL + backups. Use block volume for more.",
-          swap: "8 GB swap recommended for memory pressure during vacuum/analyze.",
-          ports: "5432 (PostgreSQL), 3306 (MySQL), 6379 (Redis). Restrict via security lists."
-        },
-        postProvision: [
-          "Install PostgreSQL 16 + pgBouncer",
-          "Configure streaming replication",
-          "Set up automated pg_dump to OCI Object Storage",
-          "Configure pg_stat_statements for query analysis"
-        ],
-        tags: ["postgresql", "mysql", "redis", "backup", "pgbouncer"],
-        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
-        extras: [
-          { id: "pgVersion", label: "PostgreSQL Version", type: "select", options: ["16", "15", "14"], default: "16" },
-          { id: "pgbouncer", label: "Enable pgBouncer", type: "checkbox", default: true },
-          { id: "backupSchedule", label: "Backup Schedule", type: "select", options: ["Daily 02:00", "Daily 03:00", "Weekly Sunday 02:00", "Custom"], default: "Daily 02:00" },
-          { id: "backupRetention", label: "Backup Retention (days)", type: "number", default: 30, min: 7, max: 365 }
-        ]
-      },
-      "ci-cd-runner": {
-        id: "ci-cd-runner",
-        name: "🔄 CI/CD Runner",
-        description: "Self-hosted GitHub Actions/GitLab CI runner with Docker support. Runs build jobs, tests, and deployments.",
-        category: "devops",
-        difficulty: "intermediate",
-        estimatedCost: "$0 (Always Free tier)",
-        recommendedFor: ["GitHub Actions self-hosted", "GitLab CI runner", "Build pipelines", "Docker builds"],
-        instance: { ocpus: 4, memoryGb: 24, diskGb: 100, displayName: "ci-runner" },
-        cloudInit: { allowedPorts: [22, 8080], dockerComposeVersion: "v2.27.0" },
-        recommendations: {
-          ocpus: "4 OCPUs for parallel builds. Reduce to 2 if single-job queue.",
-          memoryGb: "24 GB for Docker builds + test containers. 16 GB minimum.",
-          diskGb: "100 GB for Docker layer cache + artifacts. Clean weekly.",
-          ports: "Only SSH needed. Runner connects outbound to GitHub/GitLab."
-        },
-        postProvision: [
-          "Install GitHub Actions runner or GitLab Runner",
-          "Configure Docker layer cache (buildkit)",
-          "Set up auto-update via systemd timer",
-          "Configure resource limits per job"
-        ],
-        tags: ["github-actions", "gitlab-ci", "docker", "buildkit"],
-        workflow: ["credentials", "regions", "instance", "ports", "cloudinit", "extras", "review"],
-        extras: [
-          { id: "runnerType", label: "Runner Type", type: "select", options: ["GitHub Actions", "GitLab CI"], default: "GitHub Actions" },
-          { id: "runnerLabels", label: "Runner Labels", type: "text", placeholder: "linux, docker, arm64, self-hosted", default: "linux, docker, arm64, self-hosted" },
-          { id: "cacheDir", label: "Docker Cache Directory", type: "text", default: "/var/lib/docker-cache" },
-          { id: "maxParallel", label: "Max Parallel Jobs", type: "number", default: 2, min: 1, max: 4 }
-        ]
       },
       "database": {
         id: "database",
@@ -819,28 +735,22 @@
       const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
       const stepId = workflow[index];
       
-      // Hide all steps
+      // Hide all steps, show current (CSS .section[data-step]/.active rules handle visibility)
       document.querySelectorAll('[data-step]').forEach(el => el.classList.remove('active'));
       
       // Show current step
       const stepEl = document.querySelector(`[data-step="${stepId}"]`);
       if (stepEl) stepEl.classList.add('active');
       
-      // Handle extras visibility
-      const extrasSection = document.querySelector('[data-step="extras"]');
-      if (currentTemplate.extras && currentTemplate.extras.length > 0) {
-        document.querySelector('[data-step="extras"]').style.display = 'block';
-      } else {
-        document.querySelector('[data-step="extras"]').style.display = 'none';
-      }
-      
-      // Update nav buttons
+      // Update nav buttons: on the last step (review) Next is hidden — the
+      // review section has its own Provision button.
+      const isLast = index === workflow.length - 1;
       document.getElementById('btnPrev').style.display = index > 0 ? 'inline-flex' : 'none';
-      document.getElementById('btnNext').textContent = index === STEPS.length - 1 ? 'Review →' : 'Next →';
-      document.getElementById('btnNext').onclick = () => nextStep();
+      document.getElementById('btnNext').style.display = isLast ? 'none' : 'inline-flex';
       
-      // Update recommendations for this step
-      updateStepRecommendations(stepId);
+      // Review step re-reads the form so checklist + preview are never stale
+      if (stepId === 'review') { updatePreflightChecklist(); updateReviewConfig(); }
+      else updateStepRecommendations(stepId);
     }
 
     function nextStep() {
@@ -920,12 +830,7 @@
       const container = document.getElementById('extrasContainer');
       const extras = currentTemplate.extras;
       
-      if (!extras || extras.length === 0) {
-        document.querySelector('[data-step="extras"]').style.display = 'none';
-        return;
-      }
-      
-      document.querySelector('[data-step="extras"]').style.display = 'block';
+      if (!extras || extras.length === 0) return;
       
       container.innerHTML = extras.map(extra => `
         <div class="form-group">
@@ -957,12 +862,13 @@
 
     function updatePreflightChecklist() {
       const t = currentTemplate;
+      const c = getFormData();
       const checklist = [
-        { id: 'creds', label: 'OCI credentials entered', check: () => config.oci?.tenancyOcid && config.oci?.privateKey },
-        { id: 'regions', label: 'Primary & fallback regions configured', check: () => config.regions?.primary?.subnetId && config.regions?.fallback?.subnetId },
-        { id: 'instance', label: 'Instance size within Always Free limits', check: () => (config.instance?.ocpus || 0) <= 4 && (config.instance?.memoryGb || 0) <= 24 },
-        { id: 'ssh', label: 'SSH public key provided', check: () => config.instance?.sshPublicKey },
-        { id: 'ports', label: 'Required ports configured', check: () => config.allowedPorts && config.allowedPorts.length > 0 }
+        { id: 'creds', label: 'OCI credentials entered', check: () => c.oci?.tenancyOcid && c.oci?.privateKey },
+        { id: 'regions', label: 'Primary & fallback regions configured', check: () => c.regions?.primary?.subnetId && c.regions?.fallback?.subnetId },
+        { id: 'instance', label: 'Instance size within Always Free limits', check: () => (c.instance?.ocpus || 0) <= 4 && (c.instance?.memoryGb || 0) <= 24 },
+        { id: 'ssh', label: 'SSH public key provided', check: () => c.instance?.sshPublicKey },
+        { id: 'ports', label: 'Required ports configured', check: () => c.cloudInit?.allowedPorts && c.cloudInit.allowedPorts.length > 0 }
       ];
       
       document.getElementById('preflightChecklist').innerHTML = checklist.map(item => `
@@ -1004,7 +910,7 @@
         instance: { shape: 'VM.Standard.A1.Flex', ocpus: parseInt(document.getElementById('ocpus').value), memoryGb: parseInt(document.getElementById('memoryGb').value), diskGb: parseInt(document.getElementById('diskGb').value), displayName: document.getElementById('displayName').value.trim(), sshPublicKey: document.getElementById('sshPublicKey').value.trim() },
         strategy: { primaryDurationDays: parseInt(document.getElementById('primaryDays').value), maxRetriesPerRegion: parseInt(document.getElementById('maxRetries').value), baseDelaySeconds: parseInt(document.getElementById('baseDelay').value), maxDelaySeconds: parseInt(document.getElementById('maxDelay').value), autoSubscribeFallback: document.getElementById('autoSubscribe').value === 'true' },
         cloudInit: { timezone: document.getElementById('timezone').value, swapGb: parseInt(document.getElementById('swapGb').value), dockerComposeVersion: document.getElementById('dockerComposeVersion').value, enableAuditd: document.getElementById('enableAuditd').checked, enableFail2ban: document.getElementById('enableFail2ban').checked, enableUfw: document.getElementById('enableUfw').checked, allowedPorts: document.getElementById('allowedPorts').value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p)) },
-        extras: {},
+        extras,
         tags: { freeform: { 'provisioned-by': 'vishwakarma-a1-portal', 'dpdp-compliant': 'true', template: currentTemplate?.id }, defined: {} }
       };
     }
@@ -1067,8 +973,6 @@
       const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
       return JSON.parse(new TextDecoder().decode(decrypted));
     }
-    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
-    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
 
     async function validateAndEncrypt() {
       const data = getFormData();
@@ -1124,10 +1028,9 @@
       const config = await decrypt(encrypted);
       const logArea = document.getElementById('logArea');
       const logSection = document.getElementById('logSection');
-      const stopBtn = document.getElementById('stopBtn');
-      const startBtn = document.querySelector('.provision-panel .btn-primary');
+      const startBtn = document.getElementById('btnProvision');
       logSection.style.display = 'block'; logArea.classList.add('visible'); logArea.textContent = '';
-      stopBtn.style.display = 'inline-flex'; startBtn.disabled = true; startBtn.textContent = '⏳ Provisioning...';
+      startBtn.disabled = true; startBtn.textContent = '⏳ Provisioning...';
       provisionAbortController = new AbortController();
       log('🚀 Starting A1 Flex provisioning...', 'info');
       log(`Template: ${config.metadata.template} | ${config.instance.ocpus} OCPU / ${config.instance.memoryGb}GB`, 'info');
@@ -1135,9 +1038,9 @@
         const response = await fetch('/api/provision-a1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config), signal: provisionAbortController.signal });
         const reader = response.body.getReader(); const decoder = new TextDecoder();
         while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); chunk.split('\n').forEach(line => { if (line.trim()) log(line); }); }
-        if (response.ok) log('🎉 Provisioning completed!', 'success'); else log('❌ Provisioning failed', 'error');
+        if (response.ok) log('🎉 Provisioning completed!', 'success'); else log('❌ Provisioning failed (check log above)', 'error');
       } catch (e) { if (e.name === 'AbortError') log('⏹ Stopped by user', 'warning'); else log('❌ Error: ' + e.message, 'error'); }
-      finally { stopBtn.style.display = 'none'; startBtn.disabled = false; startBtn.textContent = '🚀 Provision Instance'; }
+      finally { startBtn.disabled = false; startBtn.textContent = '🚀 Provision Instance'; }
     }
     function stopProvisioning() { if (provisionAbortController) provisionAbortController.abort(); }
     function log(msg, type = 'info') { const logArea = document.getElementById('logArea'); const time = new Date().toLocaleTimeString(); const line = document.createElement('div'); line.className = `log-line ${type}`; line.textContent = `[${time}] ${msg}`; logArea.appendChild(line); logArea.scrollTop = logArea.scrollHeight; }

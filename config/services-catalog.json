@@ -1,0 +1,223 @@
+{
+  "version": "2.0",
+  "description": "Service catalog for multi-service provisioning with deduplicated configuration",
+  "providers": [
+    {
+      "id": "oracle",
+      "name": "Oracle Cloud Infrastructure",
+      "regions": [
+        { "id": "ap-hyderabad-1", "name": "Hyderabad (ap-hyderabad-1)", "isHome": true },
+        { "id": "ap-mumbai-1", "name": "Mumbai (ap-mumbai-1)" },
+        { "id": "ap-chennai-1", "name": "Chennai (ap-chennai-1)" },
+        { "id": "ap-delhi-1", "name": "Delhi (ap-delhi-1)" }
+      ],
+      "shapes": [
+        { "id": "VM.Standard.A1.Flex", "name": "A1 Flex (Arm)", "maxOcpus": 4, "maxMemory": 24, "freeTier": true, "arch": "Arm" },
+        { "id": "VM.Standard.E2.1.Micro", "name": "E2.1 Micro (x86)", "maxOcpus": 1, "maxMemory": 1, "freeTier": true, "arch": "x86" },
+        { "id": "VM.Standard.E4.Flex", "name": "E4 Flex (AMD)", "maxOcpus": 64, "maxMemory": 1024, "freeTier": false, "arch": "x86" },
+        { "id": "VM.Standard.A2.Flex", "name": "A2 Flex (Ampere)", "maxOcpus": 80, "maxMemory": 512, "freeTier": false, "arch": "Arm" }
+      ],
+      "authFields": ["tenancyOcid", "userOcid", "fingerprint", "privateKey", "compartmentId"],
+      "regionFields": ["subnetId", "imageId", "ad"]
+    },
+    {
+      "id": "google",
+      "name": "Google Cloud Platform",
+      "regions": [
+        { "id": "asia-south1", "name": "Mumbai (asia-south1)" },
+        { "id": "asia-southeast1", "name": "Singapore (asia-southeast1)" },
+        { "id": "asia-northeast1", "name": "Tokyo (asia-northeast1)" },
+        { "id": "us-central1", "name": "Iowa (us-central1)" }
+      ],
+      "shapes": [
+        { "id": "e2-micro", "name": "e2-micro (Shared)", "maxOcpus": 0.25, "maxMemory": 1, "freeTier": true },
+        { "id": "e2-small", "name": "e2-small (Shared)", "maxOcpus": 0.5, "maxMemory": 2, "freeTier": false },
+        { "id": "e2-medium", "name": "e2-medium", "maxOcpus": 1, "maxMemory": 4, "freeTier": false },
+        { "id": "e2-standard-2", "name": "e2-standard-2", "maxOcpus": 2, "maxMemory": 8, "freeTier": false },
+        { "id": "e2-standard-4", "name": "e2-standard-4", "maxOcpus": 4, "maxMemory": 16, "freeTier": false },
+        { "id": "n2-standard-2", "name": "n2-standard-2 (Intel)", "maxOcpus": 2, "maxMemory": 8, "freeTier": false },
+        { "id": "n2-standard-4", "name": "n2-standard-4 (Intel)", "maxOcpus": 4, "maxMemory": 16, "freeTier": false },
+        { "id": "t2a-standard-1", "name": "t2a-standard-1 (Arm)", "maxOcpus": 1, "maxMemory": 4, "freeTier": false },
+        { "id": "t2a-standard-4", "name": "t2a-standard-4 (Arm)", "maxOcpus": 4, "maxMemory": 16, "freeTier": false }
+      ],
+      "authFields": ["projectId", "serviceAccountKey", "region"],
+      "regionFields": ["zone", "subnetId", "imageId"]
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare Workers/Pages",
+      "regions": [{ "id": "global", "name": "Global (Edge)" }],
+      "shapes": [
+        { "id": "workers", "name": "Workers (Serverless)", "freeTier": true, "limits": "100k req/day, 10ms CPU" },
+        { "id": "pages", "name": "Pages (Static)", "freeTier": true, "limits": "500 builds/mo, unlimited bandwidth" }
+      ],
+      "authFields": ["apiToken", "accountId"],
+      "regionFields": []
+    }
+  ],
+  "services": [
+    {
+      "id": "web-server",
+      "name": "Web Application Server",
+      "description": "Docker-based web apps with Nginx reverse proxy, SSL via Cloudflare, health checks",
+      "icon": "🌐",
+      "category": "compute",
+      "difficulty": "beginner",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 0, "cloudflare": 0 },
+      "requiredPorts": [22, 80, 443],
+      "optionalPorts": [3000, 8000, 8080],
+      "recommendedProviders": ["oracle", "google", "cloudflare"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 2, "min": 1, "max": 4 }, "memoryGb": { "default": 12, "min": 4, "max": 24 }, "diskGb": { "default": 50, "min": 20, "max": 200 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 80, 443, 8080, 3000, 8000] }, "dockerComposeVersion": "v2.27.0" },
+        "postProvision": ["Deploy docker-compose.yml", "Configure Cloudflare DNS + SSL", "Set up health checks"]
+      },
+      "tags": ["web", "docker", "nginx", "cloudflare"]
+    },
+    {
+      "id": "database",
+      "name": "Database Server",
+      "description": "PostgreSQL/MySQL with pgBouncer, automated backups to Object Storage, connection pooling",
+      "icon": "🗄️",
+      "category": "data",
+      "difficulty": "intermediate",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 5 },
+      "requiredPorts": [22, 5432],
+      "optionalPorts": [3306, 6379, 8080],
+      "recommendedProviders": ["oracle", "google"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 4, "min": 2, "max": 4 }, "memoryGb": { "default": 24, "min": 16, "max": 24 }, "diskGb": { "default": 200, "min": 100, "max": 500 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 5432, 3306, 6379, 8080] }, "swapGb": 8 },
+        "extras": [
+          { "id": "engine", "label": "Database Engine", "type": "select", "options": ["PostgreSQL 16", "PostgreSQL 15", "MySQL 8.0"], "default": "PostgreSQL 16" },
+          { "id": "pgbouncer", "label": "Enable pgBouncer", "type": "checkbox", "default": true },
+          { "id": "backupSchedule", "label": "Backup Schedule", "type": "select", "options": ["Daily 02:00", "Daily 03:00", "Weekly Sunday 02:00"], "default": "Daily 02:00" },
+          { "id": "backupRetention", "label": "Backup Retention (days)", "type": "number", "default": 30, "min": 7, "max": 365 },
+          { "id": "replication", "label": "Enable Read Replica", "type": "checkbox", "default": false }
+        ]
+      },
+      "tags": ["postgresql", "mysql", "redis", "backup", "pgbouncer"]
+    },
+    {
+      "id": "ci-cd-runner",
+      "name": "CI/CD Runner",
+      "description": "Self-hosted GitHub Actions/GitLab CI runner with Docker layer caching",
+      "icon": "🔄",
+      "category": "devops",
+      "difficulty": "intermediate",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 0 },
+      "requiredPorts": [22],
+      "optionalPorts": [8080],
+      "recommendedProviders": ["oracle", "google"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 4, "min": 2, "max": 4 }, "memoryGb": { "default": 24, "min": 16, "max": 24 }, "diskGb": { "default": 100, "min": 50, "max": 200 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 8080] }, "dockerComposeVersion": "v2.27.0" },
+        "extras": [
+          { "id": "runnerType", "label": "Runner Type", "type": "select", "options": ["GitHub Actions", "GitLab CI"], "default": "GitHub Actions" },
+          { "id": "runnerLabels", "label": "Runner Labels", "type": "text", "default": "linux, docker, arm64, self-hosted" },
+          { "id": "maxParallel", "label": "Max Parallel Jobs", "type": "number", "default": 2, "min": 1, "max": 4 }
+        ]
+      },
+      "tags": ["github-actions", "gitlab-ci", "docker", "buildkit"]
+    },
+    {
+      "id": "monitoring",
+      "name": "Monitoring Stack",
+      "description": "Prometheus + Grafana + Loki + Alertmanager with node-exporter and cAdvisor",
+      "icon": "📊",
+      "category": "observability",
+      "difficulty": "advanced",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 5 },
+      "requiredPorts": [22, 3000, 9090],
+      "optionalPorts": [9093, 9100, 3100],
+      "recommendedProviders": ["oracle", "google"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 2, "min": 2, "max": 4 }, "memoryGb": { "default": 12, "min": 8, "max": 24 }, "diskGb": { "default": 100, "min": 50, "max": 200 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 3000, 9090, 9093, 9100, 3100] }, "dockerComposeVersion": "v2.27.0" },
+        "extras": [
+          { "id": "retentionDays", "label": "Metrics Retention (days)", "type": "number", "default": 15, "min": 7, "max": 90 },
+          { "id": "logRetentionDays", "label": "Logs Retention (days)", "type": "number", "default": 7, "min": 3, "max": 30 },
+          { "id": "alertChannels", "label": "Alert Channels", "type": "multiselect", "options": ["Slack", "Email", "PagerDuty", "Webhook"], "default": ["Email"] }
+        ]
+      },
+      "tags": ["prometheus", "grafana", "loki", "alertmanager"]
+    },
+    {
+      "id": "ml-inference",
+      "name": "ML Inference Server",
+      "description": "ONNX/TensorFlow/PyTorch model serving with batching and CPU optimization",
+      "icon": "🤖",
+      "category": "ai",
+      "difficulty": "advanced",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 10 },
+      "requiredPorts": [22, 8000],
+      "optionalPorts": [8080, 8081, 8082],
+      "recommendedProviders": ["oracle", "google"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 4, "min": 2, "max": 4 }, "memoryGb": { "default": 24, "min": 16, "max": 24 }, "diskGb": { "default": 100, "min": 50, "max": 200 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 8000, 8080, 8081] }, "dockerComposeVersion": "v2.27.0" },
+        "extras": [
+          { "id": "modelServer", "label": "Model Server", "type": "select", "options": ["BentoML", "Triton Inference Server", "TorchServe", "Custom"], "default": "BentoML" },
+          { "id": "quantization", "label": "Default Quantization", "type": "select", "options": ["INT8", "FP16", "FP32"], "default": "INT8" },
+          { "id": "batchSize", "label": "Max Batch Size", "type": "number", "default": 32, "min": 1, "max": 128 }
+        ]
+      },
+      "tags": ["onnx", "tensorflow", "pytorch", "bentoML", "triton"]
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes Cluster (k3s)",
+      "description": "Lightweight k3s cluster with Traefik ingress, local-path storage, and Helm",
+      "icon": "☸️",
+      "category": "orchestration",
+      "difficulty": "advanced",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 15 },
+      "requiredPorts": [22, 6443, 80, 443],
+      "optionalPorts": [8080, 8443, 10250],
+      "recommendedProviders": ["oracle", "google"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 4, "min": 2, "max": 4 }, "memoryGb": { "default": 24, "min": 16, "max": 24 }, "diskGb": { "default": 100, "min": 50, "max": 200 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 6443, 80, 443, 8080, 8443] }, "dockerComposeVersion": "v2.27.0" },
+        "extras": [
+          { "id": "nodeCount", "label": "Worker Nodes", "type": "number", "default": 1, "min": 1, "max": 3 },
+          { "id": "ingress", "label": "Ingress Controller", "type": "select", "options": ["Traefik", "NGINX"], "default": "Traefik" },
+          { "id": "storageClass", "label": "Storage Class", "type": "select", "options": ["local-path", "OCI Block Volume", "GCP PD"], "default": "local-path" }
+        ]
+      },
+      "tags": ["k3s", "kubernetes", "traefik", "helm"]
+    },
+    {
+      "id": "custom",
+      "name": "Custom Workload",
+      "icon": "⚙️",
+      "category": "custom",
+      "difficulty": "expert",
+      "estimatedMonthlyCost": { "oracle": 0, "google": 0 },
+      "requiredPorts": [22],
+      "optionalPorts": [80, 443, 8080],
+      "recommendedProviders": ["oracle", "google", "cloudflare"],
+      "configSchema": {
+        "instance": { "ocpus": { "default": 2, "min": 1, "max": 4 }, "memoryGb": { "default": 12, "min": 4, "max": 24 }, "diskGb": { "default": 100, "min": 50, "max": 200 } },
+        "cloudInit": { "allowedPorts": { "default": [22, 80, 443, 8080] } },
+        "extras": []
+      },
+      "tags": ["custom"]
+    }
+  ],
+  "sharedConfig": {
+    "credentials": {
+      "oracle": { "fields": ["tenancyOcid", "userOcid", "fingerprint", "privateKey", "compartmentId"], "description": "OCI API signing key from Console → Profile → API Keys" },
+      "google": { "fields": ["projectId", "serviceAccountKey", "region"], "description": "GCP Service Account key with Compute Admin rights" },
+      "cloudflare": { "fields": ["apiToken", "accountId"], "description": "Cloudflare API Token with Zone/Account permissions" }
+    },
+    "common": {
+      "sshPublicKey": { "label": "SSH Public Key (ed25519)", "required": true, "description": "Used for all instances" },
+      "timezone": { "label": "Timezone", "default": "Asia/Kolkata" },
+      "swapGb": { "label": "Swap (GB)", "default": 4, "min": 0, "max": 8 },
+      "enableAuditd": { "label": "Enable auditd (DPDP)", "default": true },
+      "enableFail2ban": { "label": "Enable fail2ban", "default": true },
+      "enableUfw": { "label": "Enable UFW firewall", "default": true },
+      "allowedPorts": { "label": "Additional Allowed Ports", "default": "" }
+    }
+  }
+}

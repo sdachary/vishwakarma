@@ -8,7 +8,7 @@
 import { readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { provisionWithConfig } from './provision-a1-core.mjs';
+import { provisionWithConfig } from './engine/provision-a1-core.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

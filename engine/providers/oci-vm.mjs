@@ -63,6 +63,11 @@ async function oci(creds, region, method, path, body) {
 
 const OCID = (prefix) => new RegExp(`^ocid1\\.${prefix}\\.[A-Za-z0-9.-]+$`);
 
+// Region-aware signed request, exposed for provision-a1-core (dual-region A1
+// provisioner). Same signature as the private oci(): creds {tenancy, user,
+// fingerprint, key}, region, method, path, body.
+export const ociRequest = oci;
+
 export function credentialsFromValues(values) {
   const get = (k) => (typeof values[k] === 'string' ? values[k].trim() : '');
   const tenancy = get('tenancyOcid');
