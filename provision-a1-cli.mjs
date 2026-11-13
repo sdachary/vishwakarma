@@ -8,7 +8,7 @@
 import { readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { provisionWithConfig } from './engine/provision-a1-core.mjs';
+import { provisionWithConfig, deprovisionWithConfig } from './engine/provision-a1-core.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -66,10 +66,19 @@ async function main() {
   console.log('╚══════════════════════════════════════════════════════════════╝');
 
   try {
+    const destruct = process.argv.includes('--destruct');
     const config = await loadConfig();
 
-    // Validate required fields
-    const required = [
+    // Validate required fields — destruct only needs credentials (no subnets,
+    // images or SSH key: it looks instances up by compartment + display name).
+    const required = destruct ? [
+      ['oci', 'tenancyOcid', 'Tenancy OCID'],
+      ['oci', 'userOcid', 'User OCID'],
+      ['oci', 'fingerprint', 'Fingerprint'],
+      ['oci', 'privateKey', 'Private Key'],
+      ['oci', 'compartmentId', 'Compartment ID'],
+      ['instance', 'displayName', 'Instance Display Name']
+    ] : [
       ['oci', 'tenancyOcid', 'Tenancy OCID'],
       ['oci', 'userOcid', 'User OCID'],
       ['oci', 'fingerprint', 'Fingerprint'],
@@ -83,9 +92,11 @@ async function main() {
     ];
 
     const missing = [];
-    for (const [section, field, label] of required) {
-      const obj = config[section];
-      if (!obj || !obj[field]) missing.push(label);
+    for (const req of required) {
+      const label = req[req.length - 1];
+      let val = config;
+      for (const key of req.slice(0, -1)) val = val?.[key];
+      if (!val) missing.push(label);
     }
 
     if (missing.length > 0) {
@@ -99,15 +110,28 @@ async function main() {
 
     console.log('\n✅ Configuration validated');
     console.log(`   Tenancy: ${config.oci.tenancyOcid}`);
-    console.log(`   Primary: ${config.regions?.primary?.region || 'ap-hyderabad-1'}`);
-    console.log(`   Fallback: ${config.regions?.fallback?.region || 'ap-mumbai-1'}`);
-    console.log(`   Shape: ${config.instance?.shape || 'VM.Standard.A1.Flex'} (${config.instance?.ocpus || 4} OCPU / ${config.instance?.memoryGb || 24}GB)`);
+    if (!destruct) {
+      console.log(`   Primary: ${config.regions?.primary?.region || 'ap-hyderabad-1'}`);
+      console.log(`   Fallback: ${config.regions?.fallback?.region || 'ap-mumbai-1'}`);
+      console.log(`   Shape: ${config.instance?.shape || 'VM.Standard.A1.Flex'} (${config.instance?.ocpus || 4} OCPU / ${config.instance?.memoryGb || 24}GB)`);
+    }
 
     // Simple logging for CLI
     const sendLog = (msg) => console.log(msg);
 
-    // Run provisioning
-    const result = await provisionWithConfig(config, {}, sendLog);
+    // Run provisioning or termination
+    const runner = destruct ? deprovisionWithConfig : provisionWithConfig;
+    const result = await runner(config, {}, sendLog);
+
+    if (destruct) {
+      console.log('\n═══════════════════════════════════════════════════════════════');
+      console.log('🧨 TERMINATION COMPLETE');
+      result.terminated.forEach(t => console.log(`   Terminated: ${t.displayName} (${t.id}) in ${t.region}`));
+      if (result.terminated.length === 0) console.log('   No live instances found — nothing to do.');
+      console.log(`   Total time: ${result.totalMinutes} minutes`);
+      console.log('═══════════════════════════════════════════════════════════════');
+      return;
+    }
 
     console.log('\n═══════════════════════════════════════════════════════════════');
     console.log('🎉 PROVISIONING COMPLETE');

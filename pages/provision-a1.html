@@ -394,6 +394,9 @@
           <button class="btn btn-primary" id="btnProvision" onclick="startProvisioning()" style="padding: 14px 32px; font-size: 14px;">
             🚀 Provision Instance
           </button>
+          <button class="btn btn-danger" id="btnDestruct" onclick="startDeprovisioning()" style="padding: 14px 32px; font-size: 14px;">
+            🧨 Terminate Instances
+          </button>
         </div>
       </section>
 
@@ -1021,26 +1024,40 @@
     function showStatus(msg, type) { const el = document.getElementById('configStatus'); el.textContent = msg; el.className = 'help-text ' + type; }
     function toggleSecret(id) { const input = document.getElementById(id); const btn = input.nextElementSibling; if (input.type === 'password' || (input.type === 'text' && input.tagName === 'INPUT')) { input.type = input.type === 'password' ? 'text' : 'password'; btn.textContent = input.type === 'password' ? '👁' : '🙈'; } else if (input.tagName === 'TEXTAREA') { const isHidden = input.style.webkitTextSecurity === 'disc'; input.style.webkitTextSecurity = isHidden ? 'none' : 'disc'; btn.textContent = isHidden ? '🙈' : '👁'; } }
 
-    // ===== PROVISIONING =====
-    async function startProvisioning() {
+    // ===== PROVISIONING / DEPROVISIONING =====
+    async function startProvisioning(action = 'provision') {
       const encrypted = localStorage.getItem(CONFIG_KEY);
       if (!encrypted) { showStatus('❌ No configuration saved. Save first.', 'error'); return; }
       const config = await decrypt(encrypted);
       const logArea = document.getElementById('logArea');
       const logSection = document.getElementById('logSection');
-      const startBtn = document.getElementById('btnProvision');
+      const startBtn = document.getElementById(action === 'destruct' ? 'btnDestruct' : 'btnProvision');
+      const otherBtn = document.getElementById(action === 'destruct' ? 'btnProvision' : 'btnDestruct');
       logSection.style.display = 'block'; logArea.classList.add('visible'); logArea.textContent = '';
-      startBtn.disabled = true; startBtn.textContent = '⏳ Provisioning...';
+      startBtn.disabled = true; otherBtn.disabled = true;
+      startBtn.textContent = action === 'destruct' ? '⏳ Terminating...' : '⏳ Provisioning...';
       provisionAbortController = new AbortController();
-      log('🚀 Starting A1 Flex provisioning...', 'info');
-      log(`Template: ${config.metadata.template} | ${config.instance.ocpus} OCPU / ${config.instance.memoryGb}GB`, 'info');
+      if (action === 'destruct') {
+        log('🧨 Starting A1 Flex deprovisioning (both regions)...', 'warning');
+      } else {
+        log('🚀 Starting A1 Flex provisioning...', 'info');
+        log(`Template: ${config.metadata.template} | ${config.instance.ocpus} OCPU / ${config.instance.memoryGb}GB`, 'info');
+      }
       try {
-        const response = await fetch('/api/provision-a1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config), signal: provisionAbortController.signal });
+        const response = await fetch('/api/provision-a1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...config, action }), signal: provisionAbortController.signal });
         const reader = response.body.getReader(); const decoder = new TextDecoder();
         while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); chunk.split('\n').forEach(line => { if (line.trim()) log(line); }); }
-        if (response.ok) log('🎉 Provisioning completed!', 'success'); else log('❌ Provisioning failed (check log above)', 'error');
+        if (response.ok) log(action === 'destruct' ? '🎉 Termination completed!' : '🎉 Provisioning completed!', 'success'); else log('❌ Failed (check log above)', 'error');
       } catch (e) { if (e.name === 'AbortError') log('⏹ Stopped by user', 'warning'); else log('❌ Error: ' + e.message, 'error'); }
-      finally { startBtn.disabled = false; startBtn.textContent = '🚀 Provision Instance'; }
+      finally {
+        startBtn.disabled = false; otherBtn.disabled = false;
+        startBtn.textContent = action === 'destruct' ? '🧨 Terminate Instances' : '🚀 Provision Instance';
+      }
+    }
+    async function startDeprovisioning() {
+      const name = document.getElementById('displayName')?.value?.trim() || 'this instance prefix';
+      if (!confirm(`🧨 Terminate ALL instances named "${name}-<region>" in BOTH regions?\n\nThis deletes the boot volumes. This cannot be undone.`)) return;
+      startProvisioning('destruct');
     }
     function stopProvisioning() { if (provisionAbortController) provisionAbortController.abort(); }
     function log(msg, type = 'info') { const logArea = document.getElementById('logArea'); const time = new Date().toLocaleTimeString(); const line = document.createElement('div'); line.className = `log-line ${type}`; line.textContent = `[${time}] ${msg}`; logArea.appendChild(line); logArea.scrollTop = logArea.scrollHeight; }

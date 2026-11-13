@@ -2,7 +2,7 @@
  * Core A1 Flex Provisioning Logic
  * Shared between CLI (provision-a1.mjs) and API (pages/api/provision-a1.js)
  */
-import { credentialsFromValues, ociRequest } from './providers/oci-vm.mjs';
+import { credentialsFromValues, ociRequest, listInstances, deleteInstance, getInstance } from './providers/oci-vm.mjs';
 
 const CAPACITY_ERROR_CODES = [
   'OutOfHostCapacity', 'OutOfCapacity', 'InsufficientCapacity', 'CapacityNotAvailable',
@@ -322,4 +322,61 @@ export async function provisionWithConfig(config, env, sendLog) {
     log(`\n✅ PROVISIONED IN FALLBACK REGION!`);
     return { ...instance, strategy: 'fallback', totalMinutes: Math.round((Date.now() - globalStart) / 60000) };
   }
+}
+
+/**
+ * Destruct: terminate every instance this provisioner created, in both
+ * configured regions, then wait for TERMINATED. Names follow the same
+ * `${displayName}-${region}` convention provisionInRegion uses, and the
+ * lookup/delete reuse the provider's list/delete so cleanup can never
+ * diverge from what provisioning actually does.
+ */
+export async function deprovisionWithConfig(config, env, sendLog) {
+  const log = sendLog;
+  const globalStart = Date.now();
+  log('╔══════════════════════════════════════════════════════════════╗');
+  log('║  VISHWAKARMA - Dual-Region A1 Flex Deprovisioner             ║');
+  log('╚══════════════════════════════════════════════════════════════╝');
+
+  const creds = credentialsFromValues({
+    tenancyOcid: config.oci.tenancyOcid,
+    ociUserOcid: config.oci.userOcid,
+    ociFingerprint: config.oci.fingerprint,
+    ociPrivateKey: config.oci.privateKey
+  });
+
+  const base = config.instance.displayName;
+  const compartment = config.oci.compartmentId;
+  const regions = [...new Set([config.regions.primary.region, config.regions.fallback.region].filter(Boolean))];
+  const terminated = [];
+
+  for (const region of regions) {
+    const name = `${base}-${region.replace('ap-', '').replace('-1', '')}`;
+    log(`\n🔎 ${region}: looking for instances named "${name}"...`);
+    let live = [];
+    try {
+      const found = await listInstances(creds, compartment, region, name);
+      live = found.filter(i => !['TERMINATED', 'TERMINATING'].includes(i.lifecycleState));
+    } catch (e) {
+      log(`⚠️  Could not list in ${region}: ${e.message}`);
+      continue;
+    }
+    if (live.length === 0) { log(`✅ Nothing live found.`); continue; }
+
+    for (const inst of live) {
+      log(`🗑️  Terminating ${inst.id} (${inst.lifecycleState})...`);
+      await deleteInstance(creds, compartment, region, inst.id);
+      const start = Date.now();
+      while (Date.now() - start < 180000) {
+        const cur = await getInstance(creds, compartment, region, inst.id).catch(() => null);
+        if (!cur || cur.lifecycleState === 'TERMINATED') { log(`✅ ${inst.id} terminated.`); break; }
+        log(`   state: ${cur.lifecycleState}, waiting...`);
+        await sleep(15000);
+      }
+      terminated.push({ region, id: inst.id, displayName: name });
+    }
+  }
+
+  log(`\n🎉 Deprovision complete — ${terminated.length} instance(s) terminated (boot volumes deleted).`);
+  return { action: 'destruct', terminated, totalMinutes: Math.round((Date.now() - globalStart) / 60000) };
 }
