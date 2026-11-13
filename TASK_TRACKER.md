@@ -166,3 +166,8 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 - **Next**: owner browser-test: wizard → Encrypt & Save → Review → Provision / Terminate (destruct dry-runs safe: no matches → "Nothing live found").
 
 ---
+
+## 📅 2026-11-13 | Order track — live progress after checkout
+
+- **Customer gap**: post-order screen was static text; no way to watch status move. Built stage stepper (Order in → Review → Build → Handover) polling `GET /api/order/:id` (15s), CSS bar + stage/percent, terminal states stop polling, rejected/needs_info repaint red + show operator message. Zero backend change (order.html only). Commit `27a2600`, deployed.
+- **Owner test script**: signup on /login → /order → pick smallest free service → fill form (use guide.html for cloud signup) → place order → watch the track; note where you looked for things, what confused you, where you wanted an example value.
