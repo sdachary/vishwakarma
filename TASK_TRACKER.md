@@ -188,3 +188,14 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 - **Handover email URL fixed**: /register → /login (test expectation updated).
 - Test suite: 234/234 pass. Live auth gates: /api/secrets* 401, /api/orders admin 401.
 - Terraform backend from previous commit also deployed (commit 5b5c36c).
+
+## 📅 2026-11-13 | Frontend premium polish (commit 9d8492b)
+
+- **Light default, dark opt-in**: Removed auto-detection; user preference stored via localStorage only.
+- **Button-in-button pattern**: Trailing icon shell on all primary CTAs — landing hero, order submit, portal retry/decommission, secrets create/rotate.
+- **Scroll reveal observer**: IntersectionObserver with stagger delays (stagger-1…6) on landing, order, portal, secrets. Reduced-motion respected.
+- **Macro whitespace increased**: wrap 160px bottom, section gaps 120px — layout breathes (high-end-visual-design §4.C).
+- **Double-bezel tokens enhanced**: Consistent nested architecture across all cards, steps, proof, choices, price-strip.
+- **Nav theme toggle**: SVG icons (no emoji), smooth rotate/scale on hover.
+- **Auth gates intact**: /api/secrets* 401, /api/debug/kv 404.
+- **Tests**: 234/234 pass. Live all customer pages 200.
