@@ -1099,8 +1099,9 @@ export default {
 
        // ── Multi-Service Provisioning API ───────────────────────────────
        if (method === 'POST' && path === '/api/provision-multi') {
+         if (!(await canAccess(request))) return errorJson('UNAUTHORIZED', 'Admin access required', {}, 401, corsHeaders);
          const { onRequest } = await import('./api/provision-multi.js');
-         return onRequest(request, env);
+         return onRequest({ request, env });
        }
 
        // ── A1 Flex Provisioning API (streams provisioning log) ─────────
