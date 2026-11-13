@@ -142,3 +142,16 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 ---
 
 **Ready to run provisioner once you confirm Mumbai subscription is done or you want to start with Hyderabad-only first?**
+---
+
+## 📅 2026-11-13 | Provisioning engine hardening (commits bba90f5, bc02713)
+
+- **Fixed (blockers for live A1 test)**: `result.data` unwrap bug — `oci()` returns parsed JSON, so `.data` was always undefined → poll loop never saw RUNNING → timeout → relaunch (duplicate-instance risk). Fixed in provision-a1-core (5 sites) + provision-multi-core.
+- **Fixed**: 4-arg GETs into 5-arg `ociRequest(creds, region, method, path, body)` (region='GET' → host `iaas.GET.oraclecloud.com`); raw-object POST bodies (`"[object Object]"`); missing region threading in launch/wait; double `/compute/v1` prefix in GCP paths; auto-subscribe POST now targets home-region host.
+- **provision-multi-core**: deleted 392 lines of duplicate/dead function defs (provisionServiceOnOci/Gcp ×3, launch/wait ×3, buildGcpSpec ×2, generateCloudInit ×2). Engine fixed; portal config-shape still untested live.
+- **_worker.js**: `/api/provision-multi` now canAccess-gated + fixed `onRequest(request, env)` → `onRequest({ request, env })` call shape (was 500 on any request).
+- **Portal (provision-a1.html)**: wizard dead refs/duplicates removed; getFormData collects extras; preflight/review read live form.
+- **Live-verified**: `/api/provision-a1` 401, `/api/secrets` 401, `/api/provision-multi` 401 (unauth), `/provision-a1` 200.
+- **Next**: owner browser-test the wizard with admin session → run provisioner Hyderabad-first (Mumbai subscription still manual Console step).
+
+---
