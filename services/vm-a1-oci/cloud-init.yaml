@@ -1,0 +1,45 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-plugin
+  - curl
+  - fail2ban
+  - earlyoom
+  - git
+  - ufw
+
+write_files:
+  - path: /opt/bootstrap.sh
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      export DEBIAN_FRONTEND=noninteractive
+
+      # Docker
+      apt-get update && apt-get install -y docker.io docker-compose-plugin
+      systemctl enable --now docker
+      usermod -aG docker ubuntu
+
+      # Tailscale
+      curl -fsSL https://tailscale.com/install.sh | sh
+      systemctl enable --now tailscaled
+
+      # Health endpoint for readiness checks
+      mkdir -p /opt/healthz
+      echo 'ok' > /opt/healthz/index.html
+      cd /opt/healthz && nohup python3 -m http.server 8080 > /dev/null 2>&1 &
+
+      # UFW basic rules
+      ufw --force enable
+      ufw allow 22/tcp
+      ufw allow 8080/tcp
+
+      echo "Bootstrap complete at $(date)" >> /var/log/bootstrap.log
+    owner: root:root
+    permissions: "0755"
+
+runcmd:
+  - /opt/bootstrap.sh
+  - echo "Cloud-init complete at $(date)" >> /var/log/cloud-init-complete.log

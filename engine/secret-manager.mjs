@@ -207,34 +207,47 @@ export class SecretManager {
     await this.auditLog(name, 'delete', { version: secret.version, deletedBy });
   }
 
-  // Terraform/OpenTofu integration: export as TF variables
-  async exportForTerraform(prefix = '') {
-    const secrets = await this.listSecrets(prefix);
-    const tfVars = {};
+  // Terraform/OpenTofu integration: export as a ready-to-run set of files.
+  // One variable per secret (sensitive) instead of a generic map, so a stack
+  // can declare exactly the vars it needs; values go to terraform.tfvars.
+  // Every value is read through getSecret() so each export writes a 'read'
+  // audit entry — the DPDP trail follows the data.
+  async terraformExport(prefix = '') {
+    const secrets = (await this.listSecrets(prefix)).filter((s) => !s.metadata.deleted);
+    const hcl = (s) => JSON.stringify(String(s)).slice(1, -1)
+      .replace(/\$\{/g, () => '$${'); // HCL template escape — JSON.stringify already covers \ \n \t "
+    const tfName = (n) => n.replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
+
+    const tfvars = [
+      '# terraform.tfvars — generated from Vishwakarma Secret Manager',
+      `# ${new Date().toISOString()} — sensitive values; do not commit`,
+      '',
+    ];
+    const variables = [
+      '# variables.tf — generated from Vishwakarma Secret Manager',
+      `# ${new Date().toISOString()}`,
+      '',
+    ];
     for (const secret of secrets) {
-      if (!secret.metadata.deleted) {
-        const { value } = await this.getSecret(secret.name);
-        const tfName = secret.name.replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
-        tfVars[tfName] = value;
-      }
+      const name = tfName(secret.name);
+      const { value } = await this.getSecret(secret.name);
+      tfvars.push(`${name} = "${hcl(value)}"`);
+      variables.push(
+        `variable "${name}" {`,
+        `  description = "Secret '${secret.name}' from Vishwakarma Secret Manager"`,
+        '  type        = string',
+        '  sensitive   = true',
+        '}',
+        '',
+      );
     }
-    return tfVars;
-  }
-
-  // Generate Terraform variable definitions
-  generateTerraformVariables(prefix = '') {
-    return `
-# Auto-generated Terraform variables from Vishwakarma Secret Manager
-# Generated at: ${new Date().toISOString()}
-# Source: Vishwakarma Secret Manager
-
-variable "secrets" {
-  description = "Secrets from Vishwakarma Secret Manager"
-  type        = map(string)
-  sensitive   = true
-  default     = {}
-}
-`;
+    return {
+      count: secrets.length,
+      files: {
+        'terraform.tfvars': tfvars.join('\n'),
+        'variables.tf': variables.join('\n'),
+      },
+    };
   }
 
   // Audit logging

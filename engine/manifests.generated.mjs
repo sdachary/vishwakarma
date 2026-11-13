@@ -2142,7 +2142,6 @@ export const MANIFESTS = [
       ],
       "http_port": 8080,
       "health_path": "/healthz",
-      "bootstrap": "terraform/modules/vm_a1_flex/cloud-init.yaml",
       "post_provision_services": {
         "description": "Optional services to install after instance provisioning",
         "type": "multiselect",
@@ -2191,7 +2190,11 @@ export const MANIFESTS = [
           "ollama",
           "n8n"
         ]
-      }
+      },
+      "bootstrap": "#cloud-config\npackage_update: true\npackage_upgrade: true\npackages:\n  - docker.io\n  - docker-compose-plugin\n  - curl\n  - fail2ban\n  - earlyoom\n  - git\n  - ufw\n\nwrite_files:\n  - path: /opt/bootstrap.sh\n    content: |\n      #!/bin/bash\n      set -euo pipefail\n      export DEBIAN_FRONTEND=noninteractive\n\n      # Docker\n      apt-get update && apt-get install -y docker.io docker-compose-plugin\n      systemctl enable --now docker\n      usermod -aG docker ubuntu\n\n      # Tailscale\n      curl -fsSL https://tailscale.com/install.sh | sh\n      systemctl enable --now tailscaled\n\n      # Health endpoint for readiness checks\n      mkdir -p /opt/healthz\n      echo 'ok' > /opt/healthz/index.html\n      cd /opt/healthz && nohup python3 -m http.server 8080 > /dev/null 2>&1 &\n\n      # UFW basic rules\n      ufw --force enable\n      ufw allow 22/tcp\n      ufw allow 8080/tcp\n\n      echo \"Bootstrap complete at $(date)\" >> /var/log/bootstrap.log\n    owner: root:root\n    permissions: \"0755\"\n\nruncmd:\n  - /opt/bootstrap.sh\n  - echo \"Cloud-init complete at $(date)\" >> /var/log/cloud-init-complete.log\n"
+    },
+    "artifacts": {
+      "bootstrap": "cloud-init.yaml"
     }
   },
   {

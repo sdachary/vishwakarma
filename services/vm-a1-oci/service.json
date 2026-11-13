@@ -198,7 +198,6 @@
     ],
     "http_port": 8080,
     "health_path": "/healthz",
-    "bootstrap": "terraform/modules/vm_a1_flex/cloud-init.yaml",
     "post_provision_services": {
       "description": "Optional services to install after instance provisioning",
       "type": "multiselect",
@@ -248,5 +247,8 @@
         "n8n"
       ]
     }
+  },
+  "artifacts": {
+    "bootstrap": "cloud-init.yaml"
   }
 }

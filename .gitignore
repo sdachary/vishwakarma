@@ -17,6 +17,9 @@ out/
 crash.log
 *.tfvars
 *.tfvars.json
+terraform-export/
+# Real provision config carries the OCI private key — example is committed, real is not
+config/provision-a1.json
 override.tf
 override.tf.json
 _override.tf

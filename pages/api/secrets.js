@@ -110,9 +110,8 @@ export async function onRequest(context) {
     // POST /api/secrets/terraform - Export for Terraform
     if (method === 'POST' && path === '/terraform') {
       const body = await request.json().catch(() => ({}));
-      const tfVars = await secretManager.exportForTerraform(body.prefix || '');
-      const tfDefinitions = secretManager.generateTerraformVariables(body.prefix || '');
-      return jsonResponse({ variables: tfVars, definitions: tfDefinitions }, 200, origin);
+      const { count, files } = await secretManager.terraformExport(body.prefix || '');
+      return jsonResponse({ count, files }, 200, origin);
     }
 
     // POST /api/secrets/check-expiry - Check expired secrets
