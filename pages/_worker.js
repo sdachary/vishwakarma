@@ -1133,25 +1133,6 @@ export default {
          return handleDPDPGrievance(request, env, corsHeaders, j);
        }
 
-       // ── DEBUG: KV Check (Temporary) ──────────────────────────────────────────
-      if (method === 'GET' && path === '/api/debug/kv') {
-        try {
-          const list = await env.RESOURCES.list({ limit: 50 });
-          const index = await env.RESOURCES.get('clients_index', 'json');
-          return j({
-            binding: 'RESOURCES',
-            keys_found: list.keys.length,
-            keys: list.keys.map(k => k.name),
-            clients_index: index,
-            timestamp: new Date().toISOString()
-          });
-        } catch (e) {
-          return errorJson('INTERNAL_ERROR', 'KV Access Failed', { message: e.message }, 500, corsHeaders);
-        }
-      }
-
-
-      // ════════════════════════════════════════════════════════════════════════
       // SERVICE CATALOGUE + PAID ORDERS
       // ════════════════════════════════════════════════════════════════════════
       // Storefront (vayalabs) advertises; this engine takes the order. Pricing is
@@ -2069,7 +2050,7 @@ ${free
               html: `<p>Hi ${(values.name || '').trim()},</p>`
                 + `<p>${built ? 'Everything you ordered is up and reachable:' : 'Your order is complete — everything you asked for is below:'}</p><ul>${liveLines}</ul>`
                 + (built ? `<p>Everything you gave us to build with has been deleted from our records.</p>` : '')
-                + `<p>Manage these services any time: create an account at ${url.origin}/register with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>`
+                + `<p>Manage these services any time: create an account at ${url.origin}/login with this same email address, then open <a href="${url.origin}/portal">${url.origin}/portal</a> to see your orders and raise change requests.</p>`
                 + `<hr><p style="font-size:12px;color:#888;">Vaya Labs — via Vishwakarma</p>`,
             }, env).catch((e) => console.warn('Handover email failed:', e));
           }
@@ -2548,11 +2529,6 @@ sudo bash golden-path.sh
         // login.html - PUBLIC
         if (path === '/login' || path === '/login.html') {
           return env.ASSETS.fetch(new Request(new URL('/login', request.url), request));
-        }
-
-        // register.html - PUBLIC
-        if (path === '/register' || path === '/register.html') {
-          return env.ASSETS.fetch(new Request(new URL('/register', request.url), request));
         }
 
         // /provision.html → retired 2026-10-11. The legacy self-serve portal

@@ -162,12 +162,12 @@ describe('POST /api/order/fulfil', () => {
     assert.strictEqual(record().secretsEnc, null, 'secrets are wiped once the build succeeds')
 
     // The handover email is the account invitation: no magic link is ever
-    // minted (retired pattern — clients sign in), just a pointer to register
+    // minted (retired pattern — clients sign in), just a pointer to login
     // with the order email and open the portal.
     const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your services are live'))
     assert.ok(handoverMail, 'a handover email goes out')
     assert.ok(String(handoverMail.body).includes('/portal'), 'it points at the customer portal')
-    assert.ok(String(handoverMail.body).includes('/register'), 'it says to register with the order email')
+    assert.ok(String(handoverMail.body).includes('/login'), 'it says to sign in with the order email')
     assert.ok(String(handoverMail.body).includes('n8n-selfhosted'), 'it names the live service')
 
     // The customer learns what to do with the URL, not just that it exists:
