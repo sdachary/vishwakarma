@@ -40,13 +40,18 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="hero variant-marketing" aria-label="Introduction">
+    <section class="hero variant-marketing reveal stagger-1" aria-label="Introduction">
       <div>
         <p class="eyebrow variant-marketing">Self-hosted infrastructure, handed over</p>
         <h1>Your cloud, set up and handed over.</h1>
         <p class="lede variant-marketing">We build self-hosted services in your own cloud account, then delete every credential we held. Everything stays yours.</p>
         <div class="cta-row variant-marketing">
-          <a class="btn btn-primary" href="/order">Start an order</a>
+          <a class="btn btn-primary" href="/order">
+            Start an order
+            <span class="btn-icon-shell" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </span>
+          </a>
           <a class="btn btn-ghost" href="#services">See what you can order</a>
         </div>
       </div>
@@ -125,6 +130,23 @@
 
 <script type="module">
 import { $, el, money, api } from '/shared/ui.js';
+
+// ============================================================================
+// SCROLL REVEAL OBSERVER — shared across all customer pages
+// ============================================================================
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!prefersReduced && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in-view');
+      io.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
+} else {
+  document.querySelectorAll('.reveal').forEach((n) => n.classList.add('in-view'));
+}
 
 // Whole-rupee amounts read as ₹4,999, not ₹4,999.00. Page-local: money() is
 // shared with the pages that show the exact figure.

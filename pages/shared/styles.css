@@ -1,12 +1,15 @@
 :root {
+  /* === COLOUR SYSTEM ===
+     Teal-led, warm off-white base. Distinctive, not generic blue.
+     Light is the true default — dark is opt-in via .dark class only. */
   --bg: #fafafa;
   --bg2: #f4f4f5;
   --bg3: #e4e4e7;
   --surface: #ffffff;
   --surface2: #f4f4f5;
   --surface-card: #fefefe;
-  --border: #71717a;  /* 4.5:1 on surface — AA for UI borders & text */
-  --border2: #52525b; /* 5.2:1 on surface — AA for text */
+  --border: #71717a;   /* 4.5:1 on surface — AA for UI borders */
+  --border2: #52525b;  /* 5.2:1 on surface — AA for text */
   --teal: #087a6e;
   --teal-ink: #0a6b60;
   --teal-lt: #f0fdfa;
@@ -21,7 +24,7 @@
   --ink3: #52525b;
   --ink4: #52525b;
   --ink5: #71717a;
-  --red: #b91c1c;     /* darker for AA on red-lo */
+  --red: #b91c1c;      /* darker for AA on red-lo */
   --red-lo: #fef2f2;
   --blue: #2563eb;
   --blue-lt: #eff6ff;
@@ -56,6 +59,9 @@
   --shell-radius: 24px;
   --core-radius: calc(var(--shell-radius) - var(--shell-padding));
   --core-highlight: inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(0,0,0,0.03);
+  /* Button-in-button trailing icon wrapper — high-end-visual-design §4.B */
+  --icon-shell-bg: color-mix(in oklch, var(--surface) 90%, transparent);
+  --icon-shell-border: color-mix(in oklch, var(--border) 50%, transparent);
 }
 
 html.dark {
@@ -391,9 +397,71 @@ p { color: var(--ink); }
   html { scroll-behavior: auto; }
 }
 
-/* ============================================================
-   DIALOG / MODAL
-   ============================================================ */
+/* === PREMIUM MOTION TOKENS (shared with components.css) === */
+:root {
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --ease-gentle: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 500ms;
+  --dur-enter: 700ms;
+}
+
+/* === BUTTON-IN-BUTTON PATTERN ===
+   Trailing icon lives in its own circular shell, flush with button padding. */
+.btn-icon-shell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-pill);
+  background: var(--icon-shell-bg);
+  border: 1px solid var(--icon-shell-border);
+  transition: transform var(--dur-base) var(--ease-spring), background var(--dur-base) var(--ease-spring);
+  flex-shrink: 0;
+}
+.btn-primary:hover .btn-icon-shell {
+  transform: translateX(2px) scale(1.05);
+  background: color-mix(in oklch, var(--surface) 70%, transparent);
+}
+.btn-primary:active .btn-icon-shell {
+  transform: translateX(1px) scale(0.98);
+}
+html.dark {
+  --icon-shell-bg: color-mix(in oklch, var(--surface2) 80%, transparent);
+  --icon-shell-border: color-mix(in oklch, var(--border) 40%, transparent);
+}
+
+/* === SCROLL REVEAL BASE ===
+   Elements start hidden, animate in on IntersectionObserver. */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  filter: blur(6px);
+  transition: opacity var(--dur-enter) var(--ease-gentle),
+              transform var(--dur-enter) var(--ease-gentle),
+              filter var(--dur-enter) var(--ease-gentle);
+}
+.reveal.in-view {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; filter: none; transition: none; }
+}
+
+/* Stagger delays for children */
+.reveal.stagger-1 { transition-delay: 0ms; }
+.reveal.stagger-2 { transition-delay: 80ms; }
+.reveal.stagger-3 { transition-delay: 160ms; }
+.reveal.stagger-4 { transition-delay: 240ms; }
+.reveal.stagger-5 { transition-delay: 320ms; }
+.reveal.stagger-6 { transition-delay: 400ms; }
+
+/* === DIALOG / MODAL === */
 .dialog-overlay {
   position: fixed;
   inset: 0;

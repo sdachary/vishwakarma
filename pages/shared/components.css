@@ -30,6 +30,9 @@
   --r-xl: 20px;
   --r-2xl: 28px;
   --r-pill: 9999px;
+  /* Button-in-button trailing icon shell */
+  --icon-shell-bg: color-mix(in oklch, var(--surface) 90%, transparent);
+  --icon-shell-border: color-mix(in oklch, var(--border) 50%, transparent);
 }
 
 /* Dark-mode shadow adjustments */
@@ -39,15 +42,31 @@ html.dark {
   --sh-raised: 0 20px 48px rgba(0,0,0,.55), 0 8px 16px rgba(0,0,0,.4);
   --sh-inner: inset 0 1px 1px rgba(255,255,255,.08), inset 0 -1px 1px rgba(0,0,0,.2);
   --sh-focus: 0 0 0 3px color-mix(in oklch, var(--teal) 35%, transparent);
+  --icon-shell-bg: color-mix(in oklch, var(--surface2) 80%, transparent);
+  --icon-shell-border: color-mix(in oklch, var(--border) 40%, transparent);
 }
 
 /* ── PAGE SHELL ───────────────────────────────────────────────────────────
-   One measure for every customer page: 1080px of reading width, 20px gutters,
+   One measure for every customer page: 1080px of reading width, 24px gutters,
    and generous bottom padding so the last card never sits on the viewport edge. */
 .wrap {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 0 24px 120px;
+  padding: 0 24px 160px;
+}
+
+/* Marketing sections — massive vertical rhythm (high-end-visual-design §4.C) */
+.section.variant-marketing {
+  padding-block: 0;
+  margin-bottom: 120px;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.section.variant-marketing.in-view {
+  animation: sectionEnter var(--dur-enter) var(--ease-gentle) forwards;
+}
+@keyframes sectionEnter {
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Landing and order both lead with the same three-part opening: a mono
