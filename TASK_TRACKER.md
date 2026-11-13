@@ -171,3 +171,12 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 
 - **Customer gap**: post-order screen was static text; no way to watch status move. Built stage stepper (Order in → Review → Build → Handover) polling `GET /api/order/:id` (15s), CSS bar + stage/percent, terminal states stop polling, rejected/needs_info repaint red + show operator message. Zero backend change (order.html only). Commit `27a2600`, deployed.
 - **Owner test script**: signup on /login → /order → pick smallest free service → fill form (use guide.html for cloud signup) → place order → watch the track; note where you looked for things, what confused you, where you wanted an example value.
+
+## 📅 2026-11-13 | Terraform backend — coherent export flow
+
+- **Contract bug fixed**: services/vm-a1-oci/service.json pointed provision.bootstrap at a repo-root path (`terraform/modules/vm_a1_flex/cloud-init.yaml`) that never existed — would have emitted the literal path as the startup script. Real cloud-init now lives in `services/vm-a1-oci/cloud-init.yaml` and rides the standard `artifacts.bootstrap` inline; build verified.
+- **Secret→TF export made coherent**: `exportForTerraform` + `generateTerraformVariables` (generic map var) replaced by `terraformExport()` — one sensitive `variable` block per secret + HCL-escaped `terraform.tfvars` (`${` → `$${`, quotes/backslashes/newlines via JSON grammar). Route `POST /api/secrets/terraform` → `{count, files}`. Per-secret read audit trail kept. Route auth unchanged (router-gated).
+- **CLI bridge**: `provision-a1-cli.mjs --terraform` → `terraform-export/` (tfvars for the vm_a1_flex contract + `oci_api_key.pem` 0600). Root-cause fix in `loadConfig`: it read `config/` **outside the repo** (`join(__dirname,'..')`) — every prior "no config file" message was that bug; env vars were the workaround. Real `config/provision-a1.json` now gitignored (carries the OCI private key).
+- **New**: `terraform/examples/vcn_network/` (VCN + IGW + public route/subnet + NSG 22/8080 — unblocks the Mumbai-VCN step) and `terraform/README.md` (both paths, capacity-retry notes, module caps, rules).
+- **Tests**: `__tests__/terraform-export.test.mjs` (per-var shape, HCL escaping incl `${`, deleted-skip, prefix). Suite 235 pass. Live: `/api/secrets*` 401. Commit `5b5c36c`, deployed.
+- **Owner next**: first real `terraform validate` on `vcn_network` + `vm_a1_flex` (no terraform binary locally); wizard + customer-path UX test feeds the form-UX card.
