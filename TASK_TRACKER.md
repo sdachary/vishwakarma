@@ -155,3 +155,14 @@ export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"
 - **Next**: owner browser-test the wizard with admin session → run provisioner Hyderabad-first (Mumbai subscription still manual Console step).
 
 ---
+
+## 📅 2026-11-13 | Consolidation: one provisioner, provision + destruct (commit dfa8b2c)
+
+- **Why**: three parallel provisioning systems existed (order/fulfil engine, provision-a1, provision-multi) plus a mirror layer with a stale orphan. User decision: delete provision-multi.
+- **Deleted (−2,388 lines, +190)**: provision-multi entirely (engine core + pages copy + API + wizard + services-catalog.json — overlapped order engine's multi-service lifecycle AND provision-a1's OCI mechanics; untested); orphans `pages/engine/oci-vm.mjs` (no importers) and `config/provision-templates.json` (read by nobody). `_worker.js` route block removed; portal nav "Provision" → `/provision-a1`. Order engine untouched.
+- **Destruct added to the one provisioner** (provision-a1): `deprovisionWithConfig()` terminates instances named `<displayName>-<region>` (e.g. oradev-a1-hyderabad / oradev-a1-mumbai) in both regions via the provider's own `listInstances`/`deleteInstance`/`getInstance`, waits TERMINATED. Same creds/naming as provisioning → cleanup can't diverge.
+- **Surfaces**: API takes `{action: 'provision'|'destruct'}` (destruct validates creds+compartment+displayName only); wizard gets 🧨 Terminate button (confirm-gated, both buttons disable during run); CLI `--destruct` (validation loop also fixed to walk nested paths — region subnet/image checks were previously checking the wrong depth and printing wrong labels).
+- **Live-verified**: `/api/provision-multi` 404, `/provision-multi.html` 404, `/api/provision-a1` 401, `/provision-a1.html` 308→200, portal nav → `/provision-a1`. Deployed 9e9a6507.vishwakarma.pages.dev.
+- **Next**: owner browser-test: wizard → Encrypt & Save → Review → Provision / Terminate (destruct dry-runs safe: no matches → "Nothing live found").
+
+---
