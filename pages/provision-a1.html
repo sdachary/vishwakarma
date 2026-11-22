@@ -138,7 +138,7 @@
     </div>
 
     <!-- Template Selector (Step 0) -->
-    <section class="section" id="step-template" data-step="template" class="active">
+    <section class="section active" id="step-template" data-step="template">
       <h2>🎯 Choose a Template</h2>
       <p class="help-text">Select a pre-configured workflow. Each template includes recommended settings, cloud-init, and post-provision steps. You can customize any value.</p>
       
@@ -738,11 +738,12 @@
       const workflow = currentTemplate.workflow || STEPS.map(s => s.id);
       const stepId = workflow[index];
       
-      // Hide all steps, show current (CSS .section[data-step]/.active rules handle visibility)
-      document.querySelectorAll('[data-step]').forEach(el => el.classList.remove('active'));
-      
+      // Only sections carry the .active visibility rule. The wizard-header chips
+      // also carry data-step — matching them here left every section hidden.
+      document.querySelectorAll('section[data-step]').forEach(el => el.classList.remove('active'));
+
       // Show current step
-      const stepEl = document.querySelector(`[data-step="${stepId}"]`);
+      const stepEl = document.querySelector(`section[data-step="${stepId}"]`);
       if (stepEl) stepEl.classList.add('active');
       
       // Update nav buttons: on the last step (review) Next is hidden — the
@@ -1064,8 +1065,10 @@
     function downloadLog() { const text = document.getElementById('logArea').textContent; const blob = new Blob([text], { type: 'text/plain' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `provision-log-${Date.now()}.txt`; a.click(); URL.revokeObjectURL(url); }
     function clearLog() { document.getElementById('logArea').textContent = ''; }
 
-    // Load schema
-    fetch('/config/provision-a1.schema.json').then(r => r.json()).then(schema => { document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2); });
+    // Load schema — called from the DOMContentLoaded init above.
+    function loadSchema() {
+      fetch('/config/provision-a1.schema.json').then(r => r.json()).then(schema => { document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2); });
+    }
   </script>
 </body>
 </html>

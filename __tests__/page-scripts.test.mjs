@@ -67,3 +67,31 @@ describe('page interaction markup', () => {
     }
   })
 })
+
+describe('A1 wizard boots and navigates', () => {
+  // Three defects made the wizard unusable while every API and syntax test
+  // stayed green: an undefined loadSchema() in the init handler, a duplicate
+  // class attribute that hid the template step, and showStep() activating the
+  // header chip (also data-step) instead of the section. A page that parses is
+  // not a page that renders.
+  const html = readFileSync(join(root, 'pages', 'provision-a1.html'), 'utf8')
+
+  it('defines loadSchema before the init calls it', () => {
+    assert.match(html, /function loadSchema\(\)/, 'loadSchema must be defined (it is called from the init handler)')
+    assert.match(html, /loadTemplates\(\);\s*loadSchema\(\);/, 'init calls loadSchema')
+  })
+
+  it('shows the template step on load', () => {
+    const tag = html.match(/<section[^>]*id="step-template"[^>]*>/)?.[0]
+    assert.ok(tag, 'template section exists')
+    assert.strictEqual((tag.match(/\bclass=/g) || []).length, 1, 'one class attribute — a duplicate is ignored by the browser')
+    assert.match(tag, /class="[^"]*\bactive\b/, 'template step is active so the wizard is usable on first load')
+  })
+
+  it('activates sections, not header chips, on navigation', () => {
+    assert.ok(
+      html.includes("document.querySelectorAll('section[data-step]')"),
+      'showStep must scope to sections — [data-step] also matches the wizard header'
+    )
+  })
+})
