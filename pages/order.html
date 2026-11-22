@@ -792,9 +792,9 @@ async function main() {
     } else if (input.type === 'checkbox') {
       control = el('input', { type: 'checkbox', id, name: input.key, required: input.required, checked: input.default === true });
     } else if (input.type === 'textarea') {
-      control = el('textarea', { id, name: input.key, required: input.required, class: input.type === 'secret' ? 'mono' : '', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', minHeight: '100px' });
+      control = el('textarea', { id, name: input.key, required: input.required, placeholder: input.example || null, class: input.type === 'secret' ? 'mono' : '', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', minHeight: '100px' });
     } else {
-      control = el('input', { type: input.type === 'secret' ? 'password' : input.type, id, name: input.key, required: input.required, pattern: input.pattern || null, class: input.type === 'secret' ? 'mono' : '', autocomplete: input.type === 'email' ? 'email' : 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+      control = el('input', { type: input.type === 'secret' ? 'password' : input.type, id, name: input.key, required: input.required, placeholder: input.example || null, pattern: input.pattern || null, class: input.type === 'secret' ? 'mono' : '', autocomplete: input.type === 'email' ? 'email' : 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
     }
     if (input.type === 'secret') {
       const toggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false', text: 'Show', onclick: (e) => { e.preventDefault(); const inp = control; inp.type = inp.type === 'password' ? 'text' : 'password'; toggle.textContent = inp.type === 'password' ? 'Show' : 'Hide'; toggle.setAttribute('aria-pressed', inp.type === 'text'); } });
@@ -808,6 +808,9 @@ async function main() {
     const hint = input.hint ? el('p', { class: 'hint', text: input.hint }) : null;
     const err = el('span', { class: 'err', role: 'alert' });
     if (hint) wrap.append(hint);
+    // The manifest's guide anchor is per field; the prerequisite cards only cover
+    // whole services. Put the link where the customer is actually stuck.
+    if (input.guide) wrap.append(el('a', { class: 'field-guide', href: `/guide#${input.guide}`, target: '_blank', rel: 'noopener', text: 'How to find this →' }));
     wrap.append(err);
     return wrap;
   }

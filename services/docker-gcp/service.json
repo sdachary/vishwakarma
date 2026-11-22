@@ -23,6 +23,7 @@
       "label": "GCP project ID",
       "group": "Your GCP project",
       "hint": "6-30 characters, lowercase. Use a dedicated project for your Docker host, so deleting it later removes everything.",
+      "example": "my-n8n-project-2026",
       "guide": "gcp-project",
       "steps": [
         "Create a project at console.cloud.google.com — one per service, so deleting it later removes everything.",
@@ -37,6 +38,7 @@
       "label": "Zone",
       "group": "Your GCP project",
       "hint": "Google's free tier covers us-east1, us-west1 and us-central1 only — any other region is billed to your card. We will still build it; you just need to know the cost is yours.",
+      "example": "us-east1-b",
       "required": true,
       "pattern": "^([a-z]+-[a-z]+\\d+)-[a-z]$"
     },
@@ -70,6 +72,7 @@
       "label": "SSH public key",
       "group": "Getting in",
       "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+      "example": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample you@laptop",
       "guide": "ssh-public-key",
       "steps": [
         "If you have no key yet, generate one with the command below, accepting all defaults.",
@@ -88,6 +91,7 @@
       "label": "GCP service account email",
       "group": "Your GCP project",
       "hint": "The Compute Engine admin on the project above, e.g. vm@your-project.iam.gserviceaccount.com",
+      "example": "n8n@my-n8n-project-2026.iam.gserviceaccount.com",
       "guide": "gcp-service-account-key",
       "steps": [
         "In your project: IAM & Admin → Service Accounts → Create, grant Compute Admin, then Keys → Add key → JSON.",

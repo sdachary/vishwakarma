@@ -23,6 +23,7 @@
       "label": "Compartment OCID",
       "group": "Your Oracle Cloud",
       "hint": "ocid1.compartment.… — use your tenancy root or a dedicated compartment for your VM.",
+      "example": "ocid1.compartment.oc1..aaaaaaaaexample",
       "guide": "oci-network",
       "steps": [
         "In the OCI console, open Identity → Compartments and copy the OCID.",
@@ -55,6 +56,7 @@
       "label": "Availability domain",
       "group": "Your Oracle Cloud",
       "hint": "e.g. Uocm:AP-HYDERABAD-1-AD-1 — listed under the region in the console.",
+      "example": "Uocm:AP-HYDERABAD-1-AD-1",
       "guide": "oci-network",
       "steps": [
         "In the console header, open the region menu — availability domains are listed there.",
@@ -69,6 +71,7 @@
       "label": "Subnet OCID",
       "group": "Your Oracle Cloud",
       "hint": "ocid1.subnet.… — a public subnet you own. Its security list is yours to manage; we never touch it, so it must already allow TCP 22 (SSH) and TCP 8080 (readiness) inbound.",
+      "example": "ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaaexample",
       "guide": "oci-network",
       "steps": [
         "Networking → Virtual cloud networks → your VCN → Subnets, and copy a subnet OCID.",
@@ -84,6 +87,7 @@
       "label": "Tenancy OCID",
       "group": "Your Oracle Cloud",
       "hint": "ocid1.tenancy.… — Profile menu → Tenancy in the console.",
+      "example": "ocid1.tenancy.oc1..aaaaaaaaexample",
       "guide": "oci-credentials",
       "steps": [
         "Click your profile icon (top right) → Tenancy, and copy the OCID.",
@@ -98,6 +102,7 @@
       "label": "User OCID",
       "group": "Your Oracle Cloud",
       "hint": "ocid1.user.… — Identity → Users → your user.",
+      "example": "ocid1.user.oc1..aaaaaaaaexample",
       "guide": "oci-credentials",
       "steps": [
         "Identity → Users, open your user, and copy its OCID.",
@@ -112,6 +117,7 @@
       "label": "API key fingerprint",
       "group": "Your Oracle Cloud",
       "hint": "aa:bb:cc:… — shown when you add the API key to your user.",
+      "example": "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99",
       "guide": "oci-credentials",
       "steps": [
         "On your user page: API keys → Add API key → Generate, then download the private key.",
@@ -141,6 +147,7 @@
       "label": "SSH public key",
       "group": "Getting in",
       "hint": "Paste the full \"ssh-ed25519 AAAA...\" line from ~/.ssh/id_*.pub",
+      "example": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample you@laptop",
       "guide": "ssh-public-key",
       "steps": [
         "If you have no key yet, generate one with the command below, accepting all defaults.",

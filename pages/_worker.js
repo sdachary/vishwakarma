@@ -1127,8 +1127,11 @@ export default {
           // A human approves anything that costs money. Surfacing this lets the
           // storefront promise "verified before build" without hard-coding it.
           autoApprovable: !!m.auto_approvable,
+          // The order page renders this list (renderForm), so the help metadata
+          // has to travel here too — not only in orderForm below.
           inputs: m.inputs.map((i) => ({
             key: i.key, type: i.type, label: i.label, required: !!i.required, hint: i.hint || null,
+            example: i.example || null, guide: i.guide || null,
           })),
           // The full form — order-level fields (name, payment reference, consent)
           // merged with this service's own — so the order page renders from the
@@ -1144,9 +1147,10 @@ export default {
             optionPrices: i.option_prices || null,
             optionNotes: i.option_notes || null,
             optionDetails: i.option_details || null,
-            // Help affordances: guide anchor + inline steps + runnable command.
-            // Same trust model as the pricing tables — manifest data the page
-            // renders verbatim, never anything the request supplies.
+            // Help affordances: an example placeholder, the guide anchor, inline
+            // steps and a runnable command. Same trust model as the pricing tables
+            // — manifest data the page renders verbatim, never request input.
+            example: i.example || null,
             guide: i.guide || null,
             steps: i.steps || null,
             command: i.command || null,

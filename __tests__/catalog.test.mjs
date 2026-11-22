@@ -274,6 +274,22 @@ describe('option pricing', () => {
     assert.match(validateManifest(badCommand).errors.join(' '), /command\.run/);
   });
 
+  it('keeps field examples short and on fields that can show them', () => {
+    // An example is rendered as an input placeholder. A radio card cannot show
+    // one, and a paragraph-long "example" is a hint that failed to become help.
+    const badType = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'machine' ? { ...i, example: 'e2-micro' } : i)),
+    };
+    assert.match(validateManifest(badType).errors.join(' '), /example: only plain text fields/);
+
+    const badValue = {
+      ...n8n,
+      inputs: n8n.inputs.map((i) => (i.key === 'name' ? { ...i, example: 'x'.repeat(121) } : i)),
+    };
+    assert.match(validateManifest(badValue).errors.join(' '), /example: one short example value/);
+  });
+
   it('links every manifest guide anchor to a real guide section', () => {
     // validateManifest checks the anchor is a slug; this checks it lands
     // somewhere. A section renamed without updating the manifest is a "How to

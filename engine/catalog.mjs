@@ -19,15 +19,18 @@ export const INPUT_TYPES = [
 // Order-level inputs live here, once, so a field shared by several services is
 // collected exactly once and a service cannot weaken it.
 export const ORDER_INPUTS = [
-  { key: 'name', type: 'text', label: 'Your name', group: 'You', required: true },
+  { key: 'name', type: 'text', label: 'Your name', group: 'You', required: true,
+    example: 'Asha Rao' },
   { key: 'email', type: 'email', label: 'Email', group: 'You', required: true,
+    example: 'asha@example.com',
     pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$' },
   { key: 'paymentRef', type: 'text', label: 'UPI / bank reference', group: 'Payment',
     hint: 'UTR or transaction id, so we can match your payment.',
-    required: true, pattern: '^[\\s\\S]{4,80}$' },
+    example: 'UTR123456789', required: true, pattern: '^[\\s\\S]{4,80}$' },
   { key: 'contactPref', type: 'select', label: 'Contact preference', group: 'You',
     options: ['auto', 'call'], required: true, default: 'auto' },
-  { key: 'notes', type: 'textarea', label: 'Notes', group: 'You', required: false },
+  { key: 'notes', type: 'textarea', label: 'Notes', group: 'You', required: false,
+    example: 'Need SSH access from my laptop and a backup repository.' },
   // DPDP: the order record itself must carry proof consent was given, so this is
   // enforced server-side. A client-side checkbox we trust would be theatre.
   // The wording also carries the provider-cost disclosure. We do not collect Google's
@@ -114,6 +117,14 @@ export function validateManifest(m, opts = {}) {
     // thing worse than no help. The order page trusts this anchor blindly.
     if (i.guide !== undefined && !/^[a-z0-9-]+$/.test(i.guide)) {
       e.push(`inputs.${i.key}.guide: anchor slug (lowercase, digits, hyphens), matching a section in pages/guide.html`);
+    }
+    // An example becomes an input placeholder, so it has to be one short value on
+    // a field that can actually show one — never a hint masquerading as a sample.
+    if (i.example !== undefined) {
+      if (!['text', 'textarea', 'email'].includes(i.type)) e.push(`inputs.${i.key}.example: only plain text fields can show an example`);
+      else if (typeof i.example !== 'string' || !i.example.trim() || i.example.length > 120) {
+        e.push(`inputs.${i.key}.example: one short example value (120 chars), or omit it`);
+      }
     }
     for (const [n, step] of (i.steps || []).entries()) {
       if (typeof step !== 'string' || !step.trim()) e.push(`inputs.${i.key}.steps[${n}]: one sentence, or omit it`);

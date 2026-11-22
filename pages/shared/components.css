@@ -824,6 +824,16 @@ fieldset > legend {
 }
 .err { font-size: 13px; line-height: 1.55; color: var(--red); font-weight: 500; }
 .err:empty { display: none; }
+.field-guide {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--teal-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.field-guide:hover { color: var(--teal); }
 
 /* Password-style fields: masked by default, revealed by the button beside
    them. The input flexes, the toggle never shrinks. */

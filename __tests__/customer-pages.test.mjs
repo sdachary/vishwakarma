@@ -66,6 +66,43 @@ describe('customer pages', () => {
     )
   })
 
+  it('shows each field example and guide link on the order form', () => {
+    // The manifest's `example` and `guide` only help if the renderer uses them.
+    // The form used to render the hint as plain text and neither value reached
+    // the customer, while the tests only checked that the anchor existed.
+    const order = read('order.html')
+    assert.ok(
+      order.includes('placeholder: input.example'),
+      'field() must render manifest examples as input placeholders'
+    )
+    assert.ok(
+      order.includes('href: `/guide#${input.guide}`'),
+      'field() must link each field to its own guide anchor'
+    )
+
+    const servicesDir = join(root, 'services')
+    let withExample = 0
+    for (const dir of readdirSync(servicesDir)) {
+      const manifestPath = join(servicesDir, dir, 'service.json')
+      let manifest
+      try {
+        manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+      } catch {
+        continue
+      }
+      for (const input of manifest.inputs ?? []) {
+        if (input.example === undefined) continue
+        withExample++
+        assert.ok(
+          ['text', 'textarea', 'email'].includes(input.type),
+          `${dir}/${input.key}: example on a field that cannot show a placeholder`
+        )
+        assert.ok(input.example.trim() && input.example.length <= 120, `${dir}/${input.key}: example must be one short value`)
+      }
+    }
+    assert.ok(withExample >= 10, 'customer fields carry example values')
+  })
+
   it('keeps the customer guide free of the retired console manual', () => {
     // "Provision New Client" and friends described a client-centric console that
     // the order pipeline replaced. Relocating that text into /admin would have

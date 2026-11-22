@@ -127,6 +127,23 @@ describe('GET /api/catalog', () => {
     }
   })
 
+  it('forwards field examples so the form can show a placeholder', async () => {
+    // renderForm reads service.inputs; field() reads input.example. Both lists
+    // are mapped in the Worker, and either one dropping the field leaves a
+    // permanently blank placeholder — invisible to source-level tests.
+    const svc = await catalog()
+    for (const list of ['inputs', 'orderForm']) {
+      const name = svc[list].find((i) => i.key === 'name')
+      assert.ok(name?.example, `${list}: name input carries an example in /api/catalog`)
+    }
+    for (const i of svc.inputs) {
+      if (['text', 'textarea', 'email'].includes(i.type) && i.example) {
+        assert.ok(i.example.trim() && i.example.length <= 120, `${i.key}: short example`)
+      }
+      if (i.guide) assert.match(i.guide, /^[a-z0-9-]+$/, `${i.key}: guide anchor`)
+    }
+  })
+
   it('groups n8n variants under one product for the picker', async () => {
     // Product-first UX: the page asks product, then cloud. If the two n8n
     // services ever drift to different product ids, the picker shows two
