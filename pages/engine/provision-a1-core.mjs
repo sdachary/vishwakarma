@@ -25,11 +25,6 @@ const FATAL_ERROR_PATTERNS = [
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-function jitter(baseMs, maxMs) {
-  const jitterMs = Math.random() * 30000;
-  return Math.min(baseMs + jitterMs, maxMs);
-}
-
 function isCapacityError(error) {
   const code = error?.code || error?.opcRequestId || '';
   const message = (error?.message || error?.errorMessage || '').toLowerCase();
@@ -99,13 +94,6 @@ async function waitForInstance(creds, region, instanceId, targetState = 'RUNNING
     }
   }
   throw new Error(`Timeout waiting for instance ${instanceId}`);
-}
-
-function getRegionConfig(config, region) {
-  if (region === config.regions.primary.region) {
-    return { ...config.regions.primary, region };
-  }
-  return { ...config.regions.fallback, region };
 }
 
 function buildLaunchSpec(config, creds, region, regionConfig) {
@@ -353,7 +341,7 @@ export async function deprovisionWithConfig(config, env, sendLog) {
   for (const region of regions) {
     const name = `${base}-${region.replace('ap-', '').replace('-1', '')}`;
     log(`\n🔎 ${region}: looking for instances named "${name}"...`);
-    let live = [];
+    let live;
     try {
       const found = await listInstances(creds, compartment, region, name);
       live = found.filter(i => !['TERMINATED', 'TERMINATING'].includes(i.lifecycleState));

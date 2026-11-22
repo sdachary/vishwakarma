@@ -129,36 +129,6 @@ function errorJson(code, message, details = {}, status = 400, extraHeaders = {})
   return json({ error: { code, message, details } }, status, extraHeaders);
 }
 
-function generateRandomPassword(length = 16) {
-  const charsets = [
-    "abcdefghijklmnopqrstuvwxyz",
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "0123456789",
-    "!@#$^*()"
-  ];
-  let retVal = "";
-  charsets.forEach(cs => retVal += cs.charAt(Math.floor(Math.random() * cs.length)));
-  const fullCharset = charsets.join("");
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  for (let i = retVal.length; i < length; ++i) {
-    retVal += fullCharset[bytes[i] % fullCharset.length];
-  }
-  return retVal.split('').sort(() => 0.5 - Math.random()).join('');
-}
-
-function generateUUID() {
-  return crypto.randomUUID();
-}
-
-function generateSecureToken(length = 32) {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  let token = '';
-  for (let i = 0; i < length; i++) {
-    token += chars[bytes[i] % chars.length];
-  }
-  return token;
-}
 
 // ═══════════════════════════════════════════════════════════════
 // SECURITY HELPERS (constant-time compare, Cloudflare Access JWT)

@@ -39,7 +39,7 @@ export async function onRequest(context) {
 
     // Start provisioning/deprovisioning in background
     const runner = action === 'destruct' ? deprovisionWithConfig : provisionWithConfig;
-    const provisionPromise = runner(config, env, sendLog)
+    runner(config, env, sendLog)
       .then(result => {
         sendLog(`RESULT: ${JSON.stringify(result)}`);
         writer.close();

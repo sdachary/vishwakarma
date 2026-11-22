@@ -41,11 +41,15 @@ export default [
         connect: 'readonly',
         // Loaded from CDN in HTML
         supabase: 'readonly',
+        // Node.js globals available in Cloudflare Workers
+        Buffer: 'readonly',
+        TransformStream: 'readonly',
       },
     },
     rules: {
       'no-unused-vars': 'warn',
       'no-console': 'off',
+      'no-useless-escape': 'off',
     },
   },
 ];
