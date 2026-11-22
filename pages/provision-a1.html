@@ -1067,7 +1067,13 @@
 
     // Load schema — called from the DOMContentLoaded init above.
     function loadSchema() {
-      fetch('/config/provision-a1.schema.json').then(r => r.json()).then(schema => { document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2); });
+      // The schema lives at the repo root, outside CF Pages' published `pages/`
+      // directory, so this 404s in production. Never leave an unhandled rejection;
+      // the reference accordion is a convenience, not part of the wizard.
+      fetch('/config/provision-a1.schema.json')
+        .then(r => { if (!r.ok) throw new Error('not published'); return r.json(); })
+        .then(schema => { document.getElementById('schemaDisplay').textContent = JSON.stringify(schema, null, 2); })
+        .catch(() => { document.getElementById('schemaDisplay').textContent = 'Schema reference is not published in the hosted build.'; });
     }
   </script>
 </body>
