@@ -9,9 +9,13 @@ import { readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { provisionWithConfig, deprovisionWithConfig } from './engine/provision-a1-core.mjs';
+import Ajv from 'ajv';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+// Initialize AJV for schema validation
+const ajv = new Ajv({ allErrors: true, strict: false });
 
 async function loadConfig() {
   // Priority: 1. Config file 2. Environment variables 3. Defaults
@@ -124,6 +128,30 @@ async function main() {
     const destruct = process.argv.includes('--destruct');
     const terraform = process.argv.includes('--terraform');
     const config = await loadConfig();
+
+    // --- Schema Validation with AJV ---
+    const schemaPath = join(__dirname, 'config', 'provision-a1.schema.json');
+    let schema;
+    try {
+      const schemaContent = await readFile(schemaPath, 'utf-8');
+      schema = JSON.parse(schemaContent);
+    } catch (e) {
+      console.error(`❌ Failed to load schema: ${schemaPath}`);
+      process.exit(1);
+    }
+
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    const validate = ajv.compile(schema);
+    const valid = validate(config);
+    if (!valid) {
+      console.error('\n❌ Configuration validation failed:');
+      validate.errors.forEach(err => {
+        const path = err.instancePath || err.schemaPath;
+        console.error(`   ${path}: ${err.message} (${err.params?.additionalProperty || err.params?.missingProperty || ''})`);
+      });
+      process.exit(1);
+    }
+    console.log('✅ Schema validation passed');
 
     // Validate required fields — destruct only needs credentials (no subnets,
     // images or SSH key: it looks instances up by compartment + display name).

@@ -18,15 +18,123 @@ const API_VERSION = '20160918';
 
 const host = (region) => `iaas.${region}.oraclecloud.com`;
 
-/**
- * Always-Free shapes and their ceilings. Anything outside these is provider
- * billing on the customer's card — the manifest's option notes say so, and
- * shape_config bounds below are the enforcement.
- */
-export const FREE_SHAPES = {
-  'VM.Standard.E2.1.Micro': { describe: 'x86, 1 OCPU, 1GB — Always Free, up to 2 instances per tenancy' },
-  'VM.Standard.A1.Flex': { maxOcpus: 2, maxMemoryGbs: 12, describe: 'ARM, Always Free within 2 OCPU + 12GB per tenancy (one 2/12 or two 1/6 instances)' },
-};
+// Retry configuration
+const MAX_RETRIES = 3;
+const BASE_RETRY_DELAY = 1000; // 1 second
+const MAX_RETRY_DELAY = 30000; // 30 seconds
+
+// Circuit breaker implementation
+const circuitBreakers = new Map();
+
+class CircuitBreaker {
+  constructor(options = {}) {
+    this.failureThreshold = options.failureThreshold || 5;
+    this.resetTimeout = options.resetTimeout || 60000; // 1 minute
+    this.halfOpenRequests = options.halfOpenRequests || 3;
+    this.failures = 0;
+    this.successes = 0;
+    this.lastFailure = 0;
+    this.state = 'closed'; // closed, open, half-open
+    this.halfOpenSuccesses = 0;
+  }
+
+  getState() {
+    return this.state;
+  }
+
+  isAvailable() {
+    if (this.state === 'closed') return true;
+    if (this.state === 'open') {
+      if (Date.now() - this.lastFailure > this.resetTimeout) {
+        this.state = 'half-open';
+        this.halfOpenSuccesses = 0;
+        return true;
+      }
+      return false;
+    }
+    // half-open: allow limited requests
+    return this.halfOpenSuccesses < 3;
+  }
+
+  async execute(fn) {
+    if (!this.isAvailable()) {
+      throw new Error(`Circuit breaker OPEN - failing fast`);
+    }
+
+    try {
+      const result = await fn();
+      this.onSuccess();
+      return result;
+    } catch (error) {
+      this.onFailure();
+      throw error;
+    }
+  }
+
+  onSuccess() {
+    this.failures = 0;
+    if (this.state === 'half-open') {
+      this.halfOpenSuccesses++;
+      if (this.halfOpenSuccesses >= 3) {
+        this.state = 'closed';
+        this.halfOpenSuccesses = 0;
+      }
+    } else {
+      this.state = 'closed';
+    }
+  }
+
+  onFailure() {
+    this.failures++;
+    this.lastFailure = Date.now();
+    if (this.state === 'half-open') {
+      this.state = 'open';
+    } else if (this.failures >= 5) {
+      this.state = 'open';
+    }
+  }
+
+  reset() {
+    this.failures = 0;
+    this.successes = 0;
+    this.state = 'closed';
+    this.halfOpenSuccesses = 0;
+  }
+}
+
+function getCircuitBreaker(region) {
+  if (!circuitBreakers.has(region)) {
+    circuitBreakers.set(region, new CircuitBreaker());
+  }
+  return circuitBreakers.get(region);
+}
+
+// Error classification
+function isRetryableError(error, status) {
+  // Retry on: 429 (rate limit), 503 (service unavailable), 502 (bad gateway), 504 (gateway timeout)
+  // Also retry on network errors
+  if (status === 429 || status === 503 || status === 502 || status === 504) return true;
+  if (error?.code === 'ECONNRESET' || error?.code === 'ETIMEDOUT' || error?.code === 'ENOTFOUND') return true;
+  if (error?.message?.includes('network') || error?.message?.includes('timeout')) return true;
+  return false;
+}
+
+function getRetryDelay(attempt, retryAfterHeader) {
+  // Honor Retry-After header if present
+  if (retryAfterHeader) {
+    const retryAfter = parseInt(retryAfterHeader, 10);
+    if (!isNaN(retryAfter)) {
+      // Retry-After can be seconds or HTTP-date
+      return retryAfter > 10000 ? retryAfter : retryAfter * 1000; // seconds to ms
+    }
+  }
+  // Exponential backoff with jitter: 1s, 2s, 4s, 8s... max 30s
+  const baseDelay = 1000 * Math.pow(2, attempt);
+  const jitter = Math.random() * 1000;
+  return Math.min(baseDelay + jitter, 30000);
+}
+
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 const sha256 = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 
@@ -53,15 +161,55 @@ async function sign(oci, method, path, hostHeader, body) {
 }
 
 async function oci(creds, region, method, path, body) {
-  const h = host(region);
-  const headers = await sign(creds, method, path, h, body);
-  const res = await fetch(`https://${h}${path}`, { method, headers, body });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`oci ${method} ${path}: ${res.status} ${text.slice(0, 400)}`);
-  return text ? JSON.parse(text) : {};
+  const cb = getCircuitBreaker(region);
+  
+  return await cb.execute(async () => {
+    let attempt = 0;
+    const maxRetries = 3;
+    
+    while (true) {
+      attempt++;
+      const h = host(region);
+      const headers = await sign(creds, method, path, h, body);
+      
+      let res;
+      try {
+        res = await fetch(`https://${h}${path}`, { method, headers, body });
+      } catch (fetchError) {
+        // Network error - retryable
+        if (attempt < 3 && isRetryableError(fetchError, 0)) {
+          const delay = getRetryDelay(attempt);
+          console.log(`  Network error, retrying in ${Math.round(delay/1000)}s... (attempt ${attempt + 1}/4)`);
+          await sleep(delay);
+          continue;
+        }
+        throw fetchError;
+      }
+      
+      // Check for Retry-After header on 429/503
+      const retryAfter = res.headers.get('Retry-After');
+      
+      if (!res.ok) {
+        const text = await res.text();
+        const status = res.status;
+        
+        // Check if we should retry
+        if (attempt < 3 && isRetryableError(null, status)) {
+          const delay = getRetryDelay(attempt, res.headers.get('Retry-After'));
+          console.log(`  HTTP ${status}, retrying in ${Math.round(delay/1000)}s... (attempt ${attempt + 1}/4)`);
+          await sleep(delay);
+          continue;
+        }
+        
+        // Non-retryable or max retries exceeded
+        throw new Error(`oci ${method} ${path}: ${status} ${text.slice(0, 400)}`);
+      }
+      
+      const text = await res.text();
+      return text ? JSON.parse(text) : {};
+    }
+  });
 }
-
-const OCID = (prefix) => new RegExp(`^ocid1\\.${prefix}\\.[A-Za-z0-9.-]+$`);
 
 // Region-aware signed request, exposed for provision-a1-core (dual-region A1
 // provisioner). Same signature as the private oci(): creds {tenancy, user,
@@ -122,7 +270,7 @@ export async function resolveImage(creds, compartment, region, image) {
     sortOrder: 'DESC',
     limit: '20',
   });
-  const found = await oci(creds, region, 'GET', `/${API_VERSION}/images?${q}`);
+  const found = await ociRequest(creds, region, 'GET', `/${API_VERSION}/images?${q}`);
   const usable = (found.items || []).find((i) => i.lifecycleState === 'AVAILABLE');
   if (!usable) throw new Error(`provision.image: no AVAILABLE image for ${image.os} ${image.version || ''} in ${region}`.trim());
   return usable.id;
@@ -151,16 +299,16 @@ export function buildLaunchBody(provision, spec, imageId) {
 
 export async function launchInstance(creds, provision, spec) {
   const imageId = await resolveImage(creds, spec.compartment, spec.region, provision.image);
-  return oci(creds, spec.region, 'POST', `/${API_VERSION}/instances`, JSON.stringify(buildLaunchBody(provision, spec, imageId)));
+  return ociRequest(creds, spec.region, 'POST', `/${API_VERSION}/instances`, JSON.stringify(buildLaunchBody(provision, spec, imageId)));
 }
 
 export async function getInstance(creds, compartment, region, ocid) {
-  return oci(creds, region, 'GET', `/${API_VERSION}/instances/${encodeURIComponent(ocid)}`);
+  return ociRequest(creds, region, 'GET', `/${API_VERSION}/instances/${encodeURIComponent(ocid)}`);
 }
 
 export async function listInstances(creds, compartment, region, displayName) {
   const q = new URLSearchParams({ compartmentId: compartment, displayName, limit: '10' });
-  const found = await oci(creds, region, 'GET', `/${API_VERSION}/instances?${q}`);
+  const found = await ociRequest(creds, region, 'GET', `/${API_VERSION}/instances?${q}`);
   return found.items || [];
 }
 
@@ -194,7 +342,7 @@ export async function ensureFirewall() {
  */
 export async function deleteInstance(creds, compartment, region, ocid) {
   try {
-    await oci(creds, region, 'DELETE', `/${API_VERSION}/instances/${encodeURIComponent(ocid)}?preserveBootVolume=false`);
+    await ociRequest(creds, region, 'DELETE', `/${API_VERSION}/instances/${encodeURIComponent(ocid)}?preserveBootVolume=false`);
     return { deleted: true, alreadyGone: false };
   } catch (e) {
     if (/\b404\b/.test(String(e)) || String(e).includes('NotFound') || String(e).includes('not found')) {
@@ -221,10 +369,10 @@ export async function externalIp(creds, target) {
   if (target?.instance?.publicIp) return target.instance.publicIp;
   try {
     const q = new URLSearchParams({ compartmentId: target.project, instanceId: target.providerRef, limit: '5' });
-    const atts = await oci(creds, target.region, 'GET', `/${API_VERSION}/vnicAttachments?${q}`);
+    const atts = await ociRequest(creds, target.region, 'GET', `/${API_VERSION}/vnicAttachments?${q}`);
     const vnicId = (atts.items || [])[0]?.vnicId;
     if (!vnicId) return null;
-    const vnic = await oci(creds, target.region, 'GET', `/${API_VERSION}/vnics/${encodeURIComponent(vnicId)}`);
+    const vnic = await ociRequest(creds, target.region, 'GET', `/${API_VERSION}/vnics/${encodeURIComponent(vnicId)}`);
     return vnic.publicIp || null;
   } catch {
     return null;
@@ -232,3 +380,10 @@ export async function externalIp(creds, target) {
 }
 
 export const id = 'oci-vm';
+
+const OCID = (prefix) => new RegExp(`^ocid1\\.${prefix}\\.[A-Za-z0-9.-]+$`);
+
+export const FREE_SHAPES = {
+  'VM.Standard.E2.1.Micro': { describe: 'x86, 1 OCPU, 1GB — Always Free, up to 2 instances per tenancy' },
+  'VM.Standard.A1.Flex': { maxOcpus: 2, maxMemoryGbs: 12, describe: 'ARM, Always Free within 2 OCPU + 12GB per tenancy (one 2/12 or two 1/6 instances)' },
+};

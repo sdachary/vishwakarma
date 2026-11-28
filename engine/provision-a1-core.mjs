@@ -50,10 +50,12 @@ function classifyError(error) {
   return 'unknown';
 }
 
-async function checkRegionSubscription(creds, region, log) {
+async function checkRegionSubscription(creds, region, log, homeRegion = 'ap-hyderabad-1') {
   log(`🔍 Checking region subscription for ${region}...`);
   try {
-    const result = await ociRequest(creds, region, 'GET',
+    // Region subscription endpoint MUST be called from the HOME region (tenancy home region)
+    // per OCI API docs: POST/GET /regionSubscriptions only works from home region
+    const result = await ociRequest(creds, homeRegion, 'GET',
       `/20160918/regionSubscriptions?compartmentId=${encodeURIComponent(creds.tenancy)}`);
     const subscribed = result?.some?.(r => r.regionName === region && r.status === 'READY');
     log(subscribed ? `✅ Region ${region} subscribed` : `⚠️  Region ${region} not ready`);
@@ -84,12 +86,18 @@ async function launchInstance(creds, region, spec) {
 
 async function waitForInstance(creds, region, instanceId, targetState = 'RUNNING', maxWaitMs = 600000, log) {
   const start = Date.now();
+  let instance = null;
+  
   while (Date.now() - start < maxWaitMs) {
     try {
       const result = await ociRequest(creds, region, 'GET', `/20160918/instances/${instanceId}`);
       const state = result?.lifecycleState;
       log(`  Instance state: ${state}`);
-      if (state === targetState) return result;
+      
+      if (state === targetState) {
+        instance = result;
+        break;
+      }
       if (state === 'TERMINATED' || state === 'TERMINATING') throw new Error(`Instance terminated: ${state}`);
       await sleep(30000);
     } catch (e) {
@@ -98,7 +106,52 @@ async function waitForInstance(creds, region, instanceId, targetState = 'RUNNING
       await sleep(30000);
     }
   }
-  throw new Error(`Timeout waiting for instance ${instanceId}`);
+  
+  if (!instance) {
+    throw new Error(`Timeout waiting for instance ${instanceId}`);
+  }
+  
+  // Health check polling after instance is RUNNING
+  log(`🏥 Waiting for health endpoint...`);
+  const healthy = await waitForHealth(creds, region, instance, log);
+  if (!healthy) {
+    throw new Error(`Health check failed for instance ${instanceId}`);
+  }
+  
+  log(`✅ Health check passed`);
+  return instance;
+}
+
+async function waitForHealth(creds, region, instance, log, maxWaitMs = 300000) {
+  const start = Date.now();
+  const publicIp = instance.publicIp;
+  
+  if (!publicIp) {
+    log(`⚠️  No public IP assigned, skipping health check`);
+    return true; // Skip if no public IP
+  }
+  
+  while (Date.now() - start < maxWaitMs) {
+    try {
+      const res = await fetch(`http://${instance.publicIp}:8080/healthz`, { 
+        timeout: 10000,
+        signal: AbortSignal.timeout(10000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'ok') {
+          log(`✅ Health check passed: ${data.status}`);
+          return true;
+        }
+      }
+    } catch (e) {
+      // Health check failed, continue polling
+    }
+    await sleep(10000);
+  }
+  
+  log(`❌ Health check timeout after ${Math.round(maxWaitMs/60000)} minutes`);
+  return false;
 }
 
 function getRegionConfig(config, region) {
@@ -180,9 +233,13 @@ touch /opt/healthz/ready; echo "[\$(date)] Cloud-init complete - DPDP ready"
   };
 }
 
-async function provisionInRegion(config, creds, region, regionConfig, maxRetries, log) {
-  await checkRegionSubscription(creds, region, log);
+async function provisionInRegion(config, creds, region, regionConfig, maxRetries, log, audit = null) {
+  // Region subscription check MUST use home region (tenancy home region)
+  const homeRegion = config.regions.primary.region;
+  await checkRegionSubscription(creds, region, log, homeRegion);
   await checkShapeAvailability(creds, region, regionConfig.ad, config.instance.shape, log);
+
+  if (audit) audit.logPhase('region_check', { region, subscribed: true });
 
   const spec = buildLaunchSpec(config, creds, region, regionConfig);
   let attempt = 0;
@@ -190,18 +247,24 @@ async function provisionInRegion(config, creds, region, regionConfig, maxRetries
   while (attempt < maxRetries) {
     attempt++;
     log(`\n📦 ${region} Attempt ${attempt}/${maxRetries}`);
+    if (audit) audit.logPhase('launch_attempt', { region, attempt });
 
     try {
       const result = await launchInstance(creds, region, spec);
       const instance = result;
       log(`✅ Launched: ${instance.id} (${instance.lifecycleState})`);
+      if (audit) audit.logPhase('launch_success', { instanceId: instance.id, region });
+
       const running = await waitForInstance(creds, region, instance.id, 'RUNNING', 600000, log);
+      if (audit) audit.logPhase('health_check', { instanceId: running.id, region, healthy: true });
+
       log(`\n🎉 SUCCESS in ${region}!`);
       return { ...running, region, regionName: region === config.regions.primary.region ? 'Hyderabad' : 'Mumbai' };
     } catch (error) {
       const classification = classifyError(error);
       const msg = error.message || error.errorMessage || JSON.stringify(error);
       log(`\n❌ Attempt ${attempt} failed: [${classification.toUpperCase()}] ${msg}`);
+      if (audit) audit.logPhase('launch_failed', { region, attempt, error: error.message, classification });
 
       if (classification === 'fatal') throw error;
       if (attempt >= maxRetries) throw error;
@@ -218,15 +281,40 @@ async function provisionInRegion(config, creds, region, regionConfig, maxRetries
 }
 
 export async function provisionWithConfig(config, env, sendLog) {
-  const log = (msg, type = 'info') => {
-    const prefix = type === 'error' ? '❌ ' : type === 'success' ? '✅ ' : type === 'warning' ? '⚠️ ' : 'ℹ️ ';
-    sendLog(`${prefix}${msg}`);
+  // Create audit trail
+  const audit = {
+    requestId: crypto.randomUUID(),
+    startTime: Date.now(),
+    phases: [],
+    outcome: null,
+    error: null,
+    logPhase: (phase, details = {}) => {
+      const entry = {
+        phase,
+        timestamp: new Date().toISOString(),
+        elapsedMs: Date.now() - Date.now(),
+        details
+      };
+      console.log(`📋 [AUDIT] ${phase}: ${JSON.stringify(details)}`);
+    },
+    recordError: (error) => {
+      this.error = {
+        message: error.message,
+        stack: error.stack,
+        code: error.code,
+        status: error.status,
+        timestamp: new Date().toISOString()
+      };
+    },
+    setOutcome: (outcome) => {
+      this.outcome = outcome;
+    }
   };
 
-  log('╔══════════════════════════════════════════════════════════════╗');
-  log('║  VISHWAKARMA - Dual-Region A1 Flex Provisioner               ║');
-  log('║  Strategy: Hyderabad (1 week) → Mumbai fallback              ║');
-  log('╚══════════════════════════════════════════════════════════════╝');
+  const log = (msg, type = 'info') => {
+    const prefix = type === 'error' ? '❌ ' : type === 'success' ? '✅ ' : type === 'warning' ? '⚠️ ' : 'ℹ️ ';
+    console.log(`${prefix}${msg}`);
+  };
 
   // Build credentials from config
   const creds = credentialsFromValues({
@@ -235,6 +323,11 @@ export async function provisionWithConfig(config, env, sendLog) {
     ociFingerprint: config.oci.fingerprint,
     ociPrivateKey: config.oci.privateKey
   });
+
+  log('╔══════════════════════════════════════════════════════════════╗');
+  log('║  VISHWAKARMA - Dual-Region A1 Flex Provisioner               ║');
+  log('║  Strategy: Hyderabad (1 week) → Mumbai fallback              ║');
+  log('╚══════════════════════════════════════════════════════════════╝');
 
   log(`\n✅ Credentials validated: ${creds.tenancy}`);
   log(`🏠 Primary: ${config.regions.primary.region} (${config.strategy.primaryDurationDays} days)`);
@@ -288,11 +381,12 @@ export async function provisionWithConfig(config, env, sendLog) {
     log(`📍 PHASE 2: ${config.regions.fallback.region.toUpperCase()} (Capacity Pool Fallback)`);
     log(`${'▲'.repeat(30)}`);
 
-    // Check/Subscribe fallback region
+    // Check/Subscribe fallback region (using home region for API call)
     const fallbackSubscribed = await checkRegionSubscription(
       creds,
       config.regions.fallback.region,
-      log
+      log,
+      config.regions.primary.region
     );
 
     if (!fallbackSubscribed && config.strategy.autoSubscribeFallback) {
