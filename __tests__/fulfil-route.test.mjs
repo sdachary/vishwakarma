@@ -164,7 +164,7 @@ describe('POST /api/order/fulfil', () => {
     // The handover email is the account invitation: no magic link is ever
     // minted (retired pattern — clients sign in), just a pointer to login
     // with the order email and open the portal.
-    const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your services are live'))
+    const handoverMail = net.find((c) => c.href.includes('api.resend.com/emails') && String(c.body).includes('Your services are live'))
     assert.ok(handoverMail, 'a handover email goes out')
     assert.ok(String(handoverMail.body).includes('/portal'), 'it points at the customer portal')
     assert.ok(String(handoverMail.body).includes('/login'), 'it says to sign in with the order email')
@@ -213,10 +213,10 @@ describe('POST /api/order/fulfil', () => {
     assert.ok(!record.provisioned.some((r) => r.instance), 'nothing was built')
     assert.strictEqual(createsInstance().length, 0, 'Google is never called')
 
-    const receipt = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Order received'))
+    const receipt = net.find((c) => c.href.includes('api.resend.com/emails') && String(c.body).includes('Order received'))
     assert.ok(receipt, 'the receipt goes out')
     assert.ok(!String(receipt.body).includes('Order received (free)'), 'the fee was paid — it does not read "free"')
-    const handoverMail = net.find((c) => c.href.endsWith('/mail/send') && String(c.body).includes('Your guides are ready'))
+    const handoverMail = net.find((c) => c.href.includes('api.resend.com/emails') && String(c.body).includes('Your guides are ready'))
     assert.ok(handoverMail, 'the guide handover email goes out')
     assert.ok(String(handoverMail.body).includes('/serverless-guides#nextdns'), 'it links the guide')
     assert.ok(!String(handoverMail.body).includes('owner account'), 'nothing was built, so no owner-account first run')

@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import { generateKeyPairSync } from 'node:crypto'
 import worker from '../pages/_worker.js'
+import { sessionCookie, localUserResponse, isLocalUserLookup } from './local-auth-helper.mjs'
 
 // POST /api/order/decommission tears down a handed-over machine.
 //
@@ -80,10 +81,7 @@ function stubNetwork({ gone = false } = {}) {
   globalThis.fetch = async (url, init = {}) => {
     const href = String(url)
     calls.push({ href, method: init.method || 'GET', body: init.body })
-    if (href.includes('/api/auth/session')) {
-      return new Response(JSON.stringify({ user: { id: 'u-test', email: stubNetwork.sessionEmail, name: 'Test' } }),
-        { headers: { 'content-type': 'application/json' } })
-    }
+    if (isLocalUserLookup(href)) return localUserResponse(stubNetwork.sessionEmail)
     if (href.startsWith('https://oauth2.googleapis.com/token')) {
       return new Response(JSON.stringify({ access_token: 'stub-token' }), { headers: { 'content-type': 'application/json' } })
     }
@@ -128,10 +126,10 @@ const decomBody = (orderId, patch = {}) => ({
   orderId, saEmail: VALUES.saEmail, saKey: SA_PEM, ...patch,
 })
 
-const sessionPost = (path, body, env) =>
+const sessionPost = async (path, body, env) =>
   worker.fetch(new Request(`https://vishwakarma.test${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: 'better-auth.session_token=sess-test' },
+    headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(stubNetwork.sessionEmail) },
     body: JSON.stringify(body),
   }), env)
 

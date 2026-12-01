@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import worker from '../pages/_worker.js'
+import { sessionCookie, localUserResponse, isLocalUserLookup } from './local-auth-helper.mjs'
 import { MANIFESTS } from '../engine/manifests.generated.mjs'
 
 // The new /api/order route is the customer-facing P1 surface. The existing
@@ -558,28 +559,26 @@ describe('POST /api/order/reject and /api/order/request-info', () => {
 })
 
 describe('customer portal: own orders and change requests', () => {
-  // verifyCookieSession phones the Better-Auth session endpoint. Stub the
-  // network: session calls answer as the given email, everything else (mail
-  // relay) keeps failing exactly as it does in the other tests.
+  // Local auth: a signed session cookie plus a PostgREST `clients` lookup
+  // resolves the user. Everything else (mail relay) keeps failing as elsewhere.
+  let currentEmail = ''
   const withSession = async (email, fn) => {
     const real = globalThis.fetch
+    currentEmail = email
     globalThis.fetch = async (url) => {
-      if (String(url).includes('/api/auth/session')) {
-        return new Response(JSON.stringify({ user: { id: 'u-test', email, name: 'Test User' } }),
-          { headers: { 'content-type': 'application/json' } })
-      }
+      if (isLocalUserLookup(url)) return localUserResponse(email)
       return new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } })
     }
-    try { return await fn() } finally { globalThis.fetch = real }
+    try { return await fn() } finally { globalThis.fetch = real; currentEmail = '' }
   }
-  const sessionGet = (path, env, email) =>
+  const sessionGet = async (path, env) =>
     worker.fetch(new Request(`https://vishwakarma.test${path}`, {
-      headers: { Cookie: 'better-auth.session_token=sess-test' },
+      headers: { Cookie: await sessionCookie(currentEmail) },
     }), env)
-  const sessionPost = (path, body, env) =>
+  const sessionPost = async (path, body, env) =>
     worker.fetch(new Request(`https://vishwakarma.test${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: 'better-auth.session_token=sess-test' },
+      headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(currentEmail) },
       body: JSON.stringify(body),
     }), env)
 

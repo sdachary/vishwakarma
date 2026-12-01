@@ -274,14 +274,15 @@ function validateProvisionRequest(body) {
 }
 
 async function sendEmail(options, env) {
-  // Email via the shared mail-relay (Gmail SMTP) on oradb — replaces Resend.
-  const res = await fetch('https://api.vayalabs.in/mail/send', {
+  // Email via Resend directly (mail relay retired).
+  const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Mail-Relay-Token': env.MAIL_RELAY_TOKEN || '',
+      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
     },
     body: JSON.stringify({
+      from: 'Vishwakarma <noreply@vayalabs.in>',
       to: Array.isArray(options.to) ? options.to : [options.to],
       subject: options.subject,
       html: options.html,
@@ -290,7 +291,7 @@ async function sendEmail(options, env) {
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Mail relay error: ${res.status} — ${err}`);
+    throw new Error(`Resend error: ${res.status} — ${err}`);
   }
   return await res.json();
 }
@@ -403,42 +404,7 @@ function getClientIP(request) {
   return request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 }
 
-async function verifyAuth(request, env) {
-  const auth = request.headers.get('Authorization');
-  if (!auth?.startsWith('Bearer ')) return null;
-  const token = auth.slice(7);
-  try {
-    const baUrl = betterAuthUrl(env);
-    const resp = await fetch(`${baUrl}/verify`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    if (!data.valid) return null;
-    if (data.user?.app && data.user.app !== APP_NAME) return null; // cross-app session → deny
-    return { id: data.user.id, sub: data.user.id, email: data.user.email, name: data.user.name };
-  } catch { return null; }
-}
-
-// Cookie-session twin of verifyAuth: resolves the browser's better-auth
-// session cookie to a user (udhyam pattern). Powers admin visibility +
-// session-based data access for logged-in admins.
-async function verifyCookieSession(request, env) {
-  const cookie = request.headers.get('Cookie') || '';
-  const m = cookie.match(/better-auth\.session_token=([^;]+)/);
-  if (!m) return null;
-  try {
-    const res = await fetch(`${betterAuthUrl(env)}/session`, {
-      headers: { Cookie: `better-auth.session_token=${m[1]}` },
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const user = data?.user || data?.data?.user || null;
-    if (!user) return null;
-    if (user.app && user.app !== APP_NAME) return null;
-    return { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified === true || user.email_verified === true };
-  } catch { return null; }
-}
+// verifyAuth and verifyCookieSession are now imported from ./auth.mjs
 
 function adminEmails(env) {
   return (env.ADMIN_EMAIL || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
@@ -456,33 +422,11 @@ async function sessionIsAdmin(request, env) {
   return allow.includes(me.email.toLowerCase());
 }
 
-const BETTER_AUTH_FALLBACK = 'https://api.vayalabs.in';
-function betterAuthUrl(env) {
-  // Production uses the env BETTER_AUTH_URL secret; the fallback below is
-  // local-dev only and now also points at the TLS origin.
-  const base = env.BETTER_AUTH_URL?.replace(/\/auth\/v2\/?$/, '').replace(/\/api\/auth\/?$/, '') || BETTER_AUTH_FALLBACK;
-  return `${base}/api/auth`;
-}
+// Worker-native auth (Better-Auth decommissioned 2026-12-01)
+import { verifyAuth, verifyCookieSession, handleAuth } from './auth.mjs';
 
-// App isolation (ACHA-264 pattern): the shared Better-Auth instance serves many
-// apps; `user.app` tags which app an account belongs to. Sign-up must send `app`
-// top-level, and every authed request must reject cross-app accounts.
+// App isolation: the local auth module enforces app isolation
 const APP_NAME = 'vishwakarma';
-
-async function betterAuthFetch(path, env, options = {}) {
-  const url = `${betterAuthUrl(env)}${path}`;
-  const res = await fetch(url, {
-    method: options.method || 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-app-name': APP_NAME,
-      ...(options.headers || {}),
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
 
 async function pgQuery(env, table, options = {}) {
   const { method = 'GET', body, params, single, schema = 'vishwakarma' } = options;
@@ -517,83 +461,6 @@ async function logPIIAudit(env, userId, action, entityType, entityId, request) {
       metadata: {}
     }
   });
-}
-
-// ════════════════════════════════════════════════════════════════
-// BETTER-AUTH PROXY HANDLER
-// ════════════════════════════════════════════════════════════════
-
-async function handleBetterAuthProxy(request, env, corsHeaders, j) {
-  const url = new URL(request.url);
-  const path = url.pathname.replace('/api/auth', '');
-  const method = request.method;
-
-  if (method === 'GET' && path === '/session') {
-    return await proxyBetterAuth('GET', `/session`, request, env, corsHeaders, j);
-  }
-
-  const body = await request.json().catch(() => ({}));
-  // ACHA-264: server requires `app` top-level on sign-up. Inject it so every
-  // sign-up flow (register/provision/login, all via /api/auth/sign-up) is tagged.
-  if (path === '/sign-up') body.app = APP_NAME;
-  const { ok, status, data } = await betterAuthFetch(path, env, {
-    method: 'POST',
-    body,
-    headers: method === 'POST' && request.headers.get('Authorization')
-      ? { 'Authorization': request.headers.get('Authorization') }
-      : undefined,
-  });
-
-  if (path === '/sign-up' && ok && data?.user?.id) {
-    const email = data.user.email || body.email;
-    const name = body.name || email?.split('@')[0] || 'User';
-    try {
-      await pgQuery(env, 'clients', {
-        method: 'POST',
-        body: { id: data.user.id, email, name, company_name: body.companyName || name },
-        single: true
-      });
-      await pgQuery(env, 'consent_records', {
-        method: 'POST',
-        body: { user_id: data.user.id, feature: 'credential_storage', granted: true, ip_address: getClientIP(request), user_agent: request.headers.get('user-agent') || '' }
-      });
-    } catch (_) { /* ponytail: non-fatal consent-record failure */ }
-  }
-
-  // ACHA-264: reject cross-app sign-ins. Only enforced when the account exists
-  // (data.user present); failed credential attempts fall through to the generic
-  // error return below.
-  if (path === '/sign-in' && data?.user?.app && data.user.app !== APP_NAME) {
-    return errorJson('UNAUTHORIZED', `Access denied: this account is not registered with ${APP_NAME}.`, {}, 401, corsHeaders);
-  }
-
-  if (path === '/sign-in' && ok && data.token) {
-    return j({ user: data.user, session: data.session, token: data.token }, status);
-  }
-
-  return j(data, status);
-}
-
-async function proxyBetterAuth(httpMethod, path, request, env, corsHeaders, j) {
-  const url = `${betterAuthUrl(env)}${path}`;
-  const headers = { 'Content-Type': 'application/json' };
-  const auth = request.headers.get('Authorization');
-  if (auth) headers['Authorization'] = auth;
-  // Forward Origin for Better-Auth app derivation (via hostname map)
-  const origin = request.headers.get('Origin');
-  if (origin) headers['Origin'] = origin;
-  // Explicitly set x-app-name so Better-Auth knows which app this request is for
-  headers['x-app-name'] = APP_NAME;
-  try {
-    const res = await fetch(url, { method: httpMethod, headers });
-    const data = await res.json().catch(() => ({}));
-    if (data?.user?.app && data.user.app !== APP_NAME) {
-      return errorJson('UNAUTHORIZED', `Access denied: this account is not registered with ${APP_NAME}.`, {}, 401, corsHeaders);
-    }
-    return j(data, res.status);
-  } catch (e) {
-    return errorJson('PROXY_ERROR', 'Auth proxy failed', {}, 502, corsHeaders);
-  }
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1040,27 +907,12 @@ export default {
          });
        }
 
-       // ── Better-Auth Proxy ─────────────────────────────────────────────
-       if (method === 'POST' && path.startsWith('/api/auth/sign-in')) {
-         return handleBetterAuthProxy(request, env, corsHeaders, j);
-       }
-       if (method === 'POST' && path.startsWith('/api/auth/sign-up')) {
-         return handleBetterAuthProxy(request, env, corsHeaders, j);
-       }
-       if (method === 'POST' && path.startsWith('/api/auth/forget-password')) {
-         return handleBetterAuthProxy(request, env, corsHeaders, j);
-       }
-       if (method === 'POST' && path.startsWith('/api/auth/reset-password')) {
-         return handleBetterAuthProxy(request, env, corsHeaders, j);
-       }
-       if (method === 'POST' && path.startsWith('/api/auth/sign-out')) {
-         return handleBetterAuthProxy(request, env, corsHeaders, j);
-       }
-       if (method === 'GET' && path.startsWith('/api/auth/session')) {
-         return handleBetterAuthProxy(request, env, corsHeaders, j);
-       }
+        // ── Worker-native Auth (Better-Auth decommissioned 2026-12-01) ──────
+        if (path.startsWith('/api/auth/')) {
+          return handleAuth(request, env);
+        }
 
-       // ── Admin visibility check (udhyam-style gate): session email must be
+        // ── Admin visibility check
        // in ADMIN_EMAIL. Used by the console to hide itself from non-admins;
        // data routes stay independently gated by canAccess below.
        if (method === 'GET' && path === '/api/auth/check-admin') {
@@ -2059,7 +1911,7 @@ ${free
           if (!me?.email) {
             // No credential at all is 401; a signed-in stranger is 404, so one
             // customer's order ids are not enumerable by another's session.
-            const presented = (request.headers.get('Cookie') || '').includes('better-auth.session_token');
+            const presented = (request.headers.get('Cookie') || '').includes('__Host-vishwakarma-session');
             return presented
               ? errorJson('NOT_FOUND', 'Order not found', {}, 404, corsHeaders)
               : errorJson('UNAUTHORIZED', 'Sign in to decommission', {}, 401, corsHeaders);
@@ -2404,18 +2256,13 @@ ${free
         if (method === 'GET' && path === '/supabase-config.js') {
           const js = `const SUPABASE_URL = ${JSON.stringify(env.SUPABASE_URL || 'https://api.vayalabs.in')};
 const SUPABASE_ANON = ${JSON.stringify(env.SUPABASE_ANON_KEY || '')};
-const BETTER_AUTH_URL = ${JSON.stringify(betterAuthUrl(env))};
 const SCHEMA = 'vishwakarma';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 window.DB = {
   from: (table) => _supabase.schema(SCHEMA).from(table),
   rpc: (fn, params) => _supabase.schema(SCHEMA).rpc(fn, params),
-  _config: { url: SUPABASE_URL, betterAuthUrl: BETTER_AUTH_URL }
+  _config: { url: SUPABASE_URL }
 };
-async function betterAuth(path, options) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
-  return res.json();
-}
 window.auth = {
   signIn: (email, password) => fetch('/api/auth/sign-in', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }).then(r=>r.json()),
   signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name,app:'vishwakarma'}) }).then(r=>r.json()),
@@ -2424,7 +2271,7 @@ window.auth = {
   resetPassword: (token, password) => fetch('/api/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token,password}) }).then(r=>r.json()),
   getSession: (token) => fetch('/api/auth/session', { method:'GET', headers:{'Authorization':'Bearer '+token} }).then(r=>r.json()),
 };
-console.log('✅ Vishwakarma → Better-Auth configured');`;
+console.log('✅ Vishwakarma → Local auth configured');`;
           return new Response(js, {
             headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' }
           });
@@ -2435,7 +2282,6 @@ console.log('✅ Vishwakarma → Better-Auth configured');`;
           return json({
             supabaseUrl: env.SUPABASE_URL || 'https://api.vayalabs.in',
             supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
-            betterAuthUrl: betterAuthUrl(env)
           }, 200, corsHeaders);
         }
 
