@@ -908,13 +908,15 @@ export default {
        }
 
         // ── Worker-native Auth (Better-Auth decommissioned 2026-12-01) ──────
-        if (path.startsWith('/api/auth/')) {
+        if (path.startsWith('/api/auth/') && path !== '/api/auth/check-admin') {
           return handleAuth(request, env);
         }
 
         // ── Admin visibility check
        // in ADMIN_EMAIL. Used by the console to hide itself from non-admins;
        // data routes stay independently gated by canAccess below.
+       // The /api/auth/* catch-all above skips this path — otherwise this
+       // route was swallowed by it and always answered 404.
        if (method === 'GET' && path === '/api/auth/check-admin') {
          return j({ is_admin: await sessionIsAdmin(request, env) });
        }
@@ -2265,9 +2267,9 @@ window.DB = {
 };
 window.auth = {
   signIn: (email, password) => fetch('/api/auth/sign-in', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }).then(r=>r.json()),
-  signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name,app:'vishwakarma'}) }).then(r=>r.json()),
+  signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name}) }).then(r=>r.json()),
   signOut: (token) => fetch('/api/auth/sign-out', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token} }).then(r=>r.json()),
-  forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email, app: 'vishwakarma'}) }).then(r=>r.json()),
+  forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email}) }).then(r=>r.json()),
   resetPassword: (token, password) => fetch('/api/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token,password}) }).then(r=>r.json()),
   getSession: (token) => fetch('/api/auth/session', { method:'GET', headers:{'Authorization':'Bearer '+token} }).then(r=>r.json()),
 };

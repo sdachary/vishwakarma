@@ -301,7 +301,7 @@
   errorEl.style.display = 'none';
 
   const res = await window.auth.signIn(email, password);
-  if (res.token) {
+  if (res.user) {
     setAuthed();
     window.location.href = '/portal';
   } else {
@@ -320,7 +320,7 @@
    const res = await window.auth.forgotPassword(email);
    setLoading(false, btn, 'Send Reset Link');
    if (res.error || res.message) {
-     showError(res.error || res.message);
+     showError(res.message || res.error);
    } else {
      showInfo('Reset link sent! Check your inbox.');
      toggleForm('login');
@@ -345,16 +345,17 @@
   errorEl.style.display = 'none';
 
   const res = await window.auth.signUp(email, password, name);
-  if (res.error) {
-    if (res.error.toLowerCase().includes('already')) {
+  const reason = res.error || res.message || '';
+  if (reason) {
+    if (reason.toLowerCase().includes('already')) {
       toggleForm('login', email);
       showInfo('You already have an account — sign in.');
       setLoading(false, btn, 'Create Account');
       return;
     }
-    showError(res.error);
+    showError(reason);
     setLoading(false, btn, 'Create Account');
-  } else if (res.token) {
+  } else if (res.user) {
     setAuthed();
     window.location.href = '/portal';
   } else {

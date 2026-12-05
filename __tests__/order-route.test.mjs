@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import worker from '../pages/_worker.js'
-import { sessionCookie, localUserResponse, isLocalUserLookup } from './local-auth-helper.mjs'
+import { sessionCookie, localUserResponse, isLocalUserLookup, TEST_JWT_SECRET } from './local-auth-helper.mjs'
 import { MANIFESTS } from '../engine/manifests.generated.mjs'
 
 // The new /api/order route is the customer-facing P1 surface. The existing
@@ -51,7 +51,7 @@ function kv() {
 // Needed because the order route encrypts secret inputs before storing them.
 const ENCRYPTION_KEY = Buffer.from('v'.repeat(32), 'utf8').toString('base64')
 
-const ENV = () => ({ RESOURCES: kv(), ADMIN_PASSWORD: 'test-admin-pw', ENCRYPTION_KEY })
+const ENV = () => ({ RESOURCES: kv(), ADMIN_PASSWORD: 'test-admin-pw', ENCRYPTION_KEY, JWT_SECRET: TEST_JWT_SECRET })
 
 /**
  * A complete, valid submission for the single shipped service. Every value

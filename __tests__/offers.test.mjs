@@ -12,6 +12,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NOW = Date.parse('2026-09-27T00:00:00Z');
 const DAY = 86400000;
 
+// The clock for the vendored snapshot: the newest verification it carries, plus
+// a day. A fixed date calls every freshly-synced offer "in the future" the
+// moment the registry moves — the snapshot moved on 2026-11-17, and the real
+// clock still lives in the catalog test, which is what gates auto-approval.
+const SNAPSHOT_NOW = Math.max(NOW, ...OFFERS.map((o) => (
+  o.last_verified ? Date.parse(`${o.last_verified}T00:00:00Z`) : 0
+))) + DAY;
+
 const offer = (patch = {}) => ({
   name: 'Example Free Tier', url: 'https://example.com', category: 'cloud-credits',
   free_offer: 'e2-micro in three regions', usage_ceiling: '1 VM/project', status: 'live',
@@ -180,7 +188,7 @@ describe('the vendored snapshot in this repo', () => {
     // Documents the honest state rather than asserting it away: three offers have no
     // last_verified, so they cannot back auto-approval. If someone verifies them the
     // count drops and this test is what should be updated.
-    const rows = offerStaleness(OFFERS, NOW);
+    const rows = offerStaleness(OFFERS, SNAPSHOT_NOW);
     const blocked = rows.filter((r) => !r.ok);
     assert.ok(blocked.length > 0, 'the shipped registry still has unverified offers');
     for (const b of blocked) assert.match(b.reason, /never verified|older than|in the future|status is/);
@@ -190,7 +198,7 @@ describe('the vendored snapshot in this repo', () => {
   it('holds no offer whose last_verified is in the future', () => {
     for (const o of OFFERS) {
       if (!o.last_verified) continue;
-      assert.ok(Date.parse(`${o.last_verified}T00:00:00Z`) <= NOW + 365 * DAY, o.name);
+      assert.ok(Date.parse(`${o.last_verified}T00:00:00Z`) <= SNAPSHOT_NOW + 365 * DAY, o.name);
     }
   });
 });

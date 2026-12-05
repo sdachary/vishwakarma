@@ -11,7 +11,7 @@ export const OFFERS = [
     "usage_ceiling": "free plan, no credit card",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Cloudflare Workers",
@@ -21,7 +21,7 @@ export const OFFERS = [
     "usage_ceiling": "requests/day",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "GitHub Actions",
@@ -31,7 +31,7 @@ export const OFFERS = [
     "usage_ceiling": "minutes/month",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Vercel",
@@ -41,7 +41,7 @@ export const OFFERS = [
     "usage_ceiling": "bandwidth + function exec/mo",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Supabase",
@@ -51,7 +51,7 @@ export const OFFERS = [
     "usage_ceiling": "pauses when idle 7 days",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Neon",
@@ -59,9 +59,10 @@ export const OFFERS = [
     "category": "database",
     "free_offer": "Branching Postgres, 0.5GB storage, 190 compute hrs/mo, autosuspend",
     "usage_ceiling": "compute hours/month",
-    "status": "live",
+    "status": "flagged",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-09-25",
+    "missing_streak": 2
   },
   {
     "name": "Fly.io",
@@ -80,7 +81,7 @@ export const OFFERS = [
     "usage_ceiling": "storage + operations",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Render",
@@ -90,7 +91,7 @@ export const OFFERS = [
     "usage_ceiling": "idle spin-down + monthly hours",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Oracle Cloud Always Free",
@@ -100,7 +101,7 @@ export const OFFERS = [
     "usage_ceiling": "fixed resource caps",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-11-09"
+    "last_verified": "2026-12-05"
   },
   {
     "name": "Google Cloud free tier",
@@ -119,7 +120,7 @@ export const OFFERS = [
     "usage_ceiling": "12-month credits + always-free",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Uptime Kuma",
@@ -129,7 +130,7 @@ export const OFFERS = [
     "usage_ceiling": "your own hardware",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Grafana",
@@ -139,7 +140,7 @@ export const OFFERS = [
     "usage_ceiling": "series/GB per month",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
   },
   {
     "name": "Gitea",
@@ -149,6 +150,71 @@ export const OFFERS = [
     "usage_ceiling": "storage/repos",
     "status": "live",
     "added": "2026-09-25",
-    "last_verified": "2026-09-25"
+    "last_verified": "2026-11-17"
+  },
+  {
+    "name": "SweetUptime",
+    "url": "https://dicloud.net/sweetuptime-server-uptime-monitoring/",
+    "category": "observability",
+    "free_offer": "SweetUptime — free tier available (verify limits at provider)",
+    "usage_ceiling": "check provider pricing page",
+    "status": "live",
+    "added": "2026-11-17",
+    "last_verified": "2026-11-17",
+    "auto_promoted": true,
+    "promotion_source": "free-for-dev",
+    "promotion_weeks_observed": 7
+  },
+  {
+    "name": "anon.li Alias",
+    "url": "https://anon.li/alias",
+    "category": "email",
+    "free_offer": "Open-source self-hosted anon.li Alias, run on your own hardware",
+    "usage_ceiling": "your own hardware",
+    "status": "live",
+    "added": "2026-11-17",
+    "last_verified": "2026-11-17",
+    "auto_promoted": true,
+    "promotion_source": "free-for-dev",
+    "promotion_weeks_observed": 7
+  },
+  {
+    "name": "Proton Mail",
+    "url": "https://proton.me/mail",
+    "category": "email",
+    "free_offer": "Proton Mail — free tier available (verify limits at provider)",
+    "usage_ceiling": "check provider pricing page",
+    "status": "live",
+    "added": "2026-11-17",
+    "last_verified": "2026-11-17",
+    "auto_promoted": true,
+    "promotion_source": "free-for-dev",
+    "promotion_weeks_observed": 7
+  },
+  {
+    "name": "Choreo",
+    "url": "https://wso2.com/choreo/",
+    "category": "paas",
+    "free_offer": "Choreo — free tier available (verify limits at provider)",
+    "usage_ceiling": "check provider pricing page",
+    "status": "live",
+    "added": "2026-11-17",
+    "last_verified": "2026-11-17",
+    "auto_promoted": true,
+    "promotion_source": "free-for-dev",
+    "promotion_weeks_observed": 7
+  },
+  {
+    "name": "namecheap.com",
+    "url": "https://www.namecheap.com/domains/freedns/",
+    "category": "dns",
+    "free_offer": "namecheap.com — free tier available (verify limits at provider)",
+    "usage_ceiling": "check provider pricing page",
+    "status": "live",
+    "added": "2026-11-17",
+    "last_verified": "2026-11-17",
+    "auto_promoted": true,
+    "promotion_source": "free-for-dev",
+    "promotion_weeks_observed": 7
   }
 ];

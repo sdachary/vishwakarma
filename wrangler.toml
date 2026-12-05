@@ -17,9 +17,13 @@ ADMIN_EMAIL       = "sdachary@gmail.com"
 # SUPABASE_SERVICE_ROLE_KEY — set via: wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 
 # ── Secrets required for the 2026-09-16 secops hardening ───────────────────────
+# JWT_SECRET              — HS256 key for vishwakarma session cookies (required;
+#                           pages/auth.mjs fails closed with a 500 without it).
 # ENCRYPTION_KEY          — base64 32-byte AES-256 key (present). Now also encrypts
 #                           adminPassword/pihole/nextcloud/ssh creds at rest in KV.
 # RESEND_API_KEY          — Resend API key for transactional email (replaces mail relay).
+#                           Required for password reset; without it /api/auth/forget-password
+#                           answers 501 rather than pretending a mail was sent.
 # (MAIL_RELAY_TOKEN / MAIL_RELAY_URL retired 2026-12-01 — mail relay decommissioned.)
 # (WORKFLOW_CALLBACK_TOKEN retired 2026-10-01 with the CI dispatch flow —
 # no callback surface remains, so the secret is dead. Remove it from the
