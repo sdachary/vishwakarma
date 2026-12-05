@@ -193,12 +193,29 @@ async function verifyCfAccessJwt(jwt, env) {
 
 const RATE_LIMIT_WINDOW = 60;
 const RATE_LIMIT_MAX = {
-  '/api/recovery': 5
+  '/api/recovery': 5,
+  // Auth: a password oracle and a mail burner, both per IP.
+  '/api/auth/sign-in': 20,
+  '/api/auth/sign-up': 10,
+  '/api/auth/forget-password': 5,
+  '/api/auth/reset-password': 10,
 };
+// Only the credential routes are limited — the session read has to stay free,
+// or a portal that reloads would lock its own user out.
+const AUTH_RATE_LIMITED = new Set([
+  '/api/auth/sign-in',
+  '/api/auth/sign-up',
+  '/api/auth/forget-password',
+  '/api/auth/reset-password',
+]);
 
 async function checkRateLimit(env, path, identifier, j, corsHeaders) {
   const key = `ratelimit:${path}:${identifier}`;
-  const count = (await env.RESOURCES.get(key, 'number')) || 0;
+  // KV holds strings, and the Workers KV API knows only four types — text,
+  // json, arrayBuffer and stream. Asking for 'number' is not "parse it for
+  // me": it throws "Unknown response type" the moment the key exists, which
+  // made every repeat request a 500 instead of a rate limit.
+  const count = Number(await env.RESOURCES.get(key, 'text')) || 0;
   const limit = RATE_LIMIT_MAX[path] || 10;
 
   if (count >= limit) {
@@ -909,6 +926,15 @@ export default {
 
         // ── Worker-native Auth (Better-Auth decommissioned 2026-12-01) ──────
         if (path.startsWith('/api/auth/') && path !== '/api/auth/check-admin') {
+          // The credential routes are rate limited per IP: without it, sign-in
+          // is an unlimited password oracle and forget-password is a way to
+          // spend the mail quota.
+          if (AUTH_RATE_LIMITED.has(path)) {
+            const limited = await checkRateLimit(env, path, getClientIP(request), j, corsHeaders);
+            if (!limited.allowed) {
+              return errorJson('RATE_LIMITED', 'Too many attempts. Try again shortly.', {}, 429, corsHeaders);
+            }
+          }
           return handleAuth(request, env);
         }
 
@@ -2267,11 +2293,14 @@ window.DB = {
 };
 window.auth = {
   signIn: (email, password) => fetch('/api/auth/sign-in', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }).then(r=>r.json()),
-  signUp: (email, password, name) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name}) }).then(r=>r.json()),
-  signOut: (token) => fetch('/api/auth/sign-out', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token} }).then(r=>r.json()),
+  signUp: (email, password, name, company) => fetch('/api/auth/sign-up', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,name,company}) }).then(r=>r.json()),
+  // No token means no Authorization header: 'Bearer undefined' is a truthy
+  // string, and it would be preferred over the cookie, so the sign-out would
+  // revoke a session that does not exist and the cookie would stay alive.
+  signOut: (token) => fetch('/api/auth/sign-out', { method:'POST', headers: token ? {'Content-Type':'application/json','Authorization':'Bearer '+token} : {'Content-Type':'application/json'} }).then(r=>r.json()),
   forgotPassword: (email) => fetch('/api/auth/forget-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email}) }).then(r=>r.json()),
   resetPassword: (token, password) => fetch('/api/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token,password}) }).then(r=>r.json()),
-  getSession: (token) => fetch('/api/auth/session', { method:'GET', headers:{'Authorization':'Bearer '+token} }).then(r=>r.json()),
+  getSession: (token) => fetch('/api/auth/session', { method:'GET', headers: token ? {'Authorization':'Bearer '+token} : {} }).then(r=>r.json()),
 };
 console.log('✅ Vishwakarma → Local auth configured');`;
           return new Response(js, {

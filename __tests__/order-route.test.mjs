@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import worker from '../pages/_worker.js'
-import { sessionCookie, localUserResponse, isLocalUserLookup, TEST_JWT_SECRET } from './local-auth-helper.mjs'
+import { sessionCookie, localUserResponse, localSessionResponse, isLocalUserLookup, isLocalSessionLookup, TEST_JWT_SECRET } from './local-auth-helper.mjs'
 import { MANIFESTS } from '../engine/manifests.generated.mjs'
 
 // The new /api/order route is the customer-facing P1 surface. The existing
@@ -21,13 +21,13 @@ import { MANIFESTS } from '../engine/manifests.generated.mjs'
 /**
  * In-memory stand-in for the KV binding — only the surface the order route uses.
  *
- * get(key, 'number') deliberately THROWS when the stored value is not a string,
- * because that is what the real Workers KV does. The first version of this mock
- * coerced with Number(raw) and accepted a number in put(), which hid a live P0:
- * checkRateLimit wrote its counter as a number, so the first /api/order from an
- * IP worked and every one after it threw a TypeError and returned a bare 500
- * instead of an order. Production was doing exactly this — a permissive test
- * double is worse than no test, because it reports green on broken code.
+ * The Workers KV knows four types — text, json, arrayBuffer and stream — and
+ * throws "Unknown response type" for anything else. The first version of this
+ * mock invented a 'number' type and accepted a number in put(), which hid two
+ * live P0s: checkRateLimit wrote its counter as a number, and then read it
+ * back with get(key, 'number') — a type the real KV does not have, so every
+ * repeat request threw and returned a bare 500. A permissive test double is
+ * worse than no test, because it reports green on broken code.
  */
 function kv() {
   const store = new Map()
@@ -35,11 +35,10 @@ function kv() {
     async get(key, type) {
       if (!store.has(key)) return null
       const raw = store.get(key)
-      if (type && type !== 'text' && typeof raw !== 'string') {
+      if (type && !['text', 'json', 'arrayBuffer', 'stream'].includes(type)) {
         throw new TypeError('Unknown response type. Possible types are "text", "arrayBuffer", "json", and "stream".')
       }
       if (type === 'json') return JSON.parse(raw)
-      if (type === 'number') return Number(raw)
       return raw
     },
     async put(key, value) { store.set(key, value) },
@@ -567,6 +566,7 @@ describe('customer portal: own orders and change requests', () => {
     currentEmail = email
     globalThis.fetch = async (url) => {
       if (isLocalUserLookup(url)) return localUserResponse(email)
+      if (isLocalSessionLookup(url)) return localSessionResponse()
       return new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } })
     }
     try { return await fn() } finally { globalThis.fetch = real; currentEmail = '' }

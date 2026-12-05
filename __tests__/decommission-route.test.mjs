@@ -2,7 +2,7 @@ import assert from 'node:assert'
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import { generateKeyPairSync } from 'node:crypto'
 import worker from '../pages/_worker.js'
-import { sessionCookie, localUserResponse, isLocalUserLookup, TEST_JWT_SECRET } from './local-auth-helper.mjs'
+import { sessionCookie, localUserResponse, localSessionResponse, isLocalUserLookup, isLocalSessionLookup, TEST_JWT_SECRET } from './local-auth-helper.mjs'
 
 // POST /api/order/decommission tears down a handed-over machine.
 //
@@ -28,8 +28,13 @@ function kv() {
     async get(key, type) {
       if (!store.has(key)) return null
       const raw = store.get(key)
+      // The Workers KV knows four types: text, json, arrayBuffer and stream.
+      // Anything else throws — inventing a 'number' type here is what let a
+      // live 500 through the suite.
+      if (type && !['text', 'json', 'arrayBuffer', 'stream'].includes(type)) {
+        throw new TypeError('Unknown response type. Possible types are "text", "arrayBuffer", "json", and "stream".')
+      }
       if (type === 'json') return JSON.parse(raw)
-      if (type === 'number') return Number(raw)
       return raw
     },
     async put(key, value) { store.set(key, value) },
@@ -82,6 +87,7 @@ function stubNetwork({ gone = false } = {}) {
     const href = String(url)
     calls.push({ href, method: init.method || 'GET', body: init.body })
     if (isLocalUserLookup(href)) return localUserResponse(stubNetwork.sessionEmail)
+    if (isLocalSessionLookup(href)) return localSessionResponse()
     if (href.startsWith('https://oauth2.googleapis.com/token')) {
       return new Response(JSON.stringify({ access_token: 'stub-token' }), { headers: { 'content-type': 'application/json' } })
     }

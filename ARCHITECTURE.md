@@ -28,3 +28,8 @@ User → static page → Worker (`/api/auth/*`, `pages/auth.mjs`) → PostgREST 
 - `clients` has no `app` column; the `vishwakarma` schema is the app isolation
 - WebCrypto only (`crypto.randomUUID`, `crypto.getRandomValues`) — no `node:crypto`
 - Password reset needs `RESEND_API_KEY`. Without it the endpoint answers **501** instead of pretending the mail was sent
+- **The `sessions` row is the authority on a session.** A signed JWT is not enough: the row has to exist, has to belong to that user and has to be unexpired. So a sign-out and a password reset really revoke the cookie — the signature alone never grants access
+- Every token carries a `jti`, so two sessions minted in the same second are different tokens (`sessions.token_hash` is UNIQUE)
+- The credential routes (`sign-in`, `sign-up`, `forget-password`, `reset-password`) are rate limited per IP; the session read is not
+- A password is 8–200 characters, checked on the server. A sign-in for an unknown email still runs one PBKDF2, so the answer takes the same time either way
+- PostgREST is asked for a **list**, never a single object: a single-object GET answers **406** when it matches no row, which is not "the database is broken"
