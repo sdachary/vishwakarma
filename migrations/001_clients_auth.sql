@@ -1,5 +1,12 @@
 -- Migration: Add Supabase Auth + Client Management for vishwakarma
 
+-- pgcrypto: 002_dpdp_compliance.sql uses gen_random_bytes() for the
+-- deletion-request tokens. The live database already has the extension, so
+-- this line is a no-op there; it is here because the chain has to apply from
+-- an empty database too (P3, KAN-183), where it failed with
+-- `function gen_random_bytes(integer) does not exist`.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- Create schema if not exists
 CREATE SCHEMA IF NOT EXISTS vishwakarma;
 
