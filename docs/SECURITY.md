@@ -23,8 +23,11 @@ We take security seriously. If you discover a security vulnerability, please rep
 
 ## Security Practices
 - All traffic encrypted with TLS 1.3
-- Authentication via Better-Auth (self-hosted, email/password)
-- Row-Level Security (RLS) enforces data isolation
+- Worker-native authentication (`pages/auth.mjs`, email/password) — Better-Auth was retired 2026-12-01
+- Sessions are HS256 JWTs in an `HttpOnly`, `Secure`, `__Host-` cookie, signed with the `JWT_SECRET` Pages secret. No secret is in the repo, and no secret is in the browser
+- Passwords are PBKDF2-SHA256 (100k iterations) in `clients.password_hash`; the hash never leaves the database
+- A failed auth write answers 500 — never 200 with a session that does not exist
+- Row-Level Security (RLS) enforces data isolation: the `vishwakarma` schema is default-deny, service-role only
 - Rate limiting on auth and API endpoints
 - Regular dependency updates
 - Content Security Policy headers enforced

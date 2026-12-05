@@ -2,7 +2,7 @@ import assert from 'node:assert'
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import { generateKeyPairSync } from 'node:crypto'
 import worker from '../pages/_worker.js'
-import { sessionCookie, localUserResponse, isLocalUserLookup } from './local-auth-helper.mjs'
+import { sessionCookie, localUserResponse, isLocalUserLookup, TEST_JWT_SECRET } from './local-auth-helper.mjs'
 
 // POST /api/order/decommission tears down a handed-over machine.
 //
@@ -37,7 +37,7 @@ function kv() {
   }
 }
 
-const ENV = () => ({ RESOURCES: kv(), ADMIN_PASSWORD: 'test-admin-pw', ENCRYPTION_KEY, HEALTH_BUDGET_MS: 1 })
+const ENV = () => ({ RESOURCES: kv(), ADMIN_PASSWORD: 'test-admin-pw', ENCRYPTION_KEY, HEALTH_BUDGET_MS: 1, JWT_SECRET: TEST_JWT_SECRET })
 
 const VALUES = {
   name: 'Asha Rao',

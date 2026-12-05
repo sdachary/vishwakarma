@@ -1,12 +1,10 @@
 // Vishwakarma Worker-native auth — replaces Better-Auth proxy (decommissioned 2026-12-01).
 // Uses Supabase (PostgREST) for user storage, JWT for sessions.
 
-import { createHash, randomBytes } from 'crypto';
-
 const APP = 'vishwakarma';
-const JWT_SECRET = 'change-me-in-production'; // Should come from env in production
 const JWT_EXPIRY = 7 * 86400; // 7 days
 const COOKIE_NAME = '__Host-vishwakarma-session';
+const PBKDF2_ITERATIONS = 100_000;
 
 const enc = new TextEncoder();
 const nowIso = () => new Date().toISOString();
@@ -21,27 +19,45 @@ function base64urlDecode(input) {
   return Buffer.from(padded.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 }
 
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function randomHex(bytes) {
+  const raw = crypto.getRandomValues(new Uint8Array(bytes));
+  return [...raw].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function hash(value) {
   const digest = await crypto.subtle.digest('SHA-256', enc.encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function hashPassword(password, salt = randomBytes(16).toString('hex'), iterations = 100_000) {
+// One self-describing string in clients.password_hash:
+// pbkdf2$<iterations>$<salt>$<hash>
+async function hashPassword(password, salt = randomHex(16), iterations = PBKDF2_ITERATIONS) {
   const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', salt: enc.encode(salt), iterations, hash: 'SHA-256' }, key, 256
   );
-  return {
-    salt,
-    iterations,
-    hash: [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join(''),
-  };
+  const digest = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `pbkdf2$${iterations}$${salt}$${digest}`;
 }
 
 async function verifyPassword(row, password) {
-  if (!row || !row.password_hash || !row.salt) return false;
-  const computed = await hashPassword(password, row.salt, row.iterations || 100_000);
-  return computed.hash === row.password_hash;
+  const stored = row?.password_hash;
+  if (!stored || typeof password !== 'string') return false;
+  const parts = stored.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = Number(parts[1]);
+  const salt = parts[2];
+  const expected = parts[3];
+  if (!Number.isInteger(iterations) || iterations < 1 || !salt || !expected) return false;
+  const computed = await hashPassword(password, salt, iterations);
+  return constantTimeEqual(computed.split('$')[3], expected);
 }
 
 function newToken(bytes = 32) {
@@ -51,50 +67,56 @@ function newToken(bytes = 32) {
   return base64url(s);
 }
 
-async function createLocalToken(payload) {
+// The signing secret lives in the Pages environment. There is no fallback:
+// a hardcoded secret lets anyone who reads the repo forge a session cookie.
+function jwtSecret(env) {
+  const secret = env?.JWT_SECRET;
+  if (!secret || typeof secret !== 'string' || !secret.trim()) {
+    throw new Error('JWT_SECRET is not configured');
+  }
+  return secret;
+}
+
+async function createLocalToken(payload, secret) {
   const header = { alg: 'HS256', typ: 'JWT' };
   const now = Math.floor(Date.now() / 1000);
   const fullPayload = { ...payload, exp: now + JWT_EXPIRY, iat: now };
-  
+
   const encodedHeader = base64url(JSON.stringify(header));
   const encodedPayload = base64url(JSON.stringify(fullPayload));
   const data = `${encodedHeader}.${encodedPayload}`;
-  
+
   const signature = await crypto.subtle.sign(
     'HMAC',
-    await crypto.subtle.importKey('raw', enc.encode(JWT_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
+    await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
     enc.encode(data)
   );
   const encodedSignature = base64url(signature);
-  
+
   return `${data}.${encodedSignature}`;
 }
 
-async function verifyLocalToken(token) {
+async function verifyLocalToken(token, secret) {
   try {
+    if (!token || !secret) return null;
     const parts = token.split('.');
     if (parts.length !== 3) return null;
-    
+
     const [encodedHeader, encodedPayload, encodedSignature] = parts;
     const data = `${encodedHeader}.${encodedPayload}`;
-    
+
     const expectedSignature = await crypto.subtle.sign(
       'HMAC',
-      await crypto.subtle.importKey('raw', enc.encode(JWT_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
+      await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
       enc.encode(data)
     );
     const expectedEncoded = base64url(expectedSignature);
-    
-    if (encodedSignature.length !== expectedEncoded.length) return null;
-    let diff = 0;
-    for (let i = 0; i < encodedSignature.length; i++) {
-      diff |= encodedSignature.charCodeAt(i) ^ expectedEncoded.charCodeAt(i);
-    }
-    if (diff !== 0) return null;
-    
+
+    if (!constantTimeEqual(encodedSignature, expectedEncoded)) return null;
+
     const payload = JSON.parse(base64urlDecode(encodedPayload).toString());
     if (payload.exp < Math.floor(Date.now() / 1000)) return null;
-    
+
     return payload;
   } catch {
     return null;
@@ -118,6 +140,37 @@ function readSessionCookie(request) {
   const name = `${cookieName()}=`;
   const found = raw.split(';').map((x) => x.trim()).find((x) => x.startsWith(name));
   return found ? found.slice(name.length) : null;
+}
+
+function bearerToken(request) {
+  const auth = request.headers.get('Authorization');
+  return auth?.startsWith('Bearer ') ? auth.slice(7) : null;
+}
+
+function requestToken(request) {
+  return bearerToken(request) || readSessionCookie(request);
+}
+
+// PostgREST answers a single-object GET for a missing row with 404 (PGRST116).
+// That is "no such row", not a broken database.
+function isMissing(result) {
+  return result.status === 404;
+}
+
+function hasRow(data) {
+  if (Array.isArray(data)) return data.length > 0;
+  return Boolean(data);
+}
+
+// Never hand the password hash (or any other column) to the browser.
+function publicUser(row) {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    company_name: row.company_name,
+    emailVerified: row.email_verified === true,
+  };
 }
 
 // Supabase queries using service role
@@ -157,38 +210,58 @@ export async function getUserById(env, id) {
 
 export async function createUser(env, { email, name, password }) {
   const existing = await getUserByEmail(env, email);
+  if (!isMissing(existing) && !existing.ok) throw new Error(`clients lookup failed (${existing.status})`);
   if (existing.ok && existing.data) return null;
-  
-  const id = newToken(16);
-  const pw = await hashPassword(password);
+
+  const id = crypto.randomUUID();
+  const passwordHash = await hashPassword(password);
   const created = nowIso();
-  
-  await pgQuery(env, 'clients', {
+  const displayName = name || email.split('@')[0];
+
+  const inserted = await pgQuery(env, 'clients', {
     method: 'POST',
-    body: { id, email, name: name || email.split('@')[0], company_name: name || email.split('@')[0], created_at: created, updated_at: created },
+    body: {
+      id,
+      email,
+      name: displayName,
+      company_name: displayName,
+      password_hash: passwordHash,
+      created_at: created,
+      updated_at: created,
+    },
     single: true
   });
-  
-  // Store password hash in a separate table or in the clients table
-  await pgQuery(env, 'client_credentials', {
-    method: 'POST',
-    body: { client_id: id, password_hash: pw.hash, salt: pw.salt, iterations: pw.iterations, created_at: created }
-  });
-  
-  return { id, email, name: name || email.split('@')[0] };
+  if (!inserted.ok) {
+    if (inserted.status === 409) return null;
+    throw new Error(`client insert failed (${inserted.status})`);
+  }
+  if (!hasRow(inserted.data)) throw new Error('client insert returned no row');
+
+  return { id, email, name: displayName };
 }
 
 export async function createSession(env, userId) {
-  const token = newToken();
+  // The cookie is a signed JWT; the sessions row stores its hash so the
+  // session can be expired and revoked.
+  const token = await createLocalToken({ sub: userId }, jwtSecret(env));
   const created = nowIso();
   const expires = new Date(Date.now() + JWT_EXPIRY * 1000).toISOString();
-  
-  await pgQuery(env, 'sessions', {
+
+  const inserted = await pgQuery(env, 'sessions', {
     method: 'POST',
-    body: { id: newToken(16), user_id: userId, token_hash: await hash(token), created_at: created, expires_at: expires },
+    body: {
+      id: crypto.randomUUID(),
+      client_id: userId,
+      token_hash: await hash(token),
+      created_at: created,
+      expires_at: expires,
+      last_seen_at: created,
+    },
     single: true
   });
-  
+  if (!inserted.ok) throw new Error(`session insert failed (${inserted.status})`);
+  if (!hasRow(inserted.data)) throw new Error('session insert returned no row');
+
   return token;
 }
 
@@ -199,28 +272,46 @@ export async function getSession(env, token) {
     single: true
   });
   if (!row.ok || !row.data) return null;
-  return { userId: row.data.user_id };
+  return { userId: row.data.client_id, expiresAt: row.data.expires_at };
 }
 
 export async function deleteSession(env, token) {
   if (!token) return;
-  await pgQuery(env, 'sessions', {
+  const deleted = await pgQuery(env, 'sessions', {
     method: 'DELETE',
     params: { 'token_hash': `eq.${await hash(token)}` }
   });
+  if (!deleted.ok) throw new Error(`session delete failed (${deleted.status})`);
+}
+
+async function deleteUserSessions(env, clientId) {
+  const deleted = await pgQuery(env, 'sessions', {
+    method: 'DELETE',
+    params: { 'client_id': `eq.${clientId}` }
+  });
+  if (!deleted.ok) throw new Error(`session delete failed (${deleted.status})`);
 }
 
 export async function issueMagicLink(env, email, purpose = 'verify', ttlMs = 10 * 60 * 1000) {
   const token = newToken();
   const created = nowIso();
   const expires = new Date(Date.now() + ttlMs).toISOString();
-  
-  await pgQuery(env, 'magic_links', {
+
+  const inserted = await pgQuery(env, 'magic_links', {
     method: 'POST',
-    body: { id: newToken(16), email, purpose, token_hash: await hash(token), created_at: created, expires_at: expires },
+    body: {
+      id: crypto.randomUUID(),
+      email,
+      purpose,
+      token_hash: await hash(token),
+      created_at: created,
+      expires_at: expires,
+    },
     single: true
   });
-  
+  if (!inserted.ok) throw new Error(`magic link insert failed (${inserted.status})`);
+  if (!hasRow(inserted.data)) throw new Error('magic link insert returned no row');
+
   return token;
 }
 
@@ -231,59 +322,56 @@ export async function verifyMagicLink(env, token, purpose = 'verify') {
     single: true
   });
   if (!row.ok || !row.data) return null;
-  
+
+  // Claim it atomically: the filter still says unused, so only one request wins.
   const claimed = await pgQuery(env, 'magic_links', {
     method: 'PATCH',
     body: { used_at: nowIso() },
-    params: { 'id': `eq.${row.data.id}` }
+    params: { 'id': `eq.${row.data.id}`, 'used_at': 'is.null' },
+    single: true
   });
-  if (!claimed.ok || claimed.data === 0) return null;
-  
+  if (!claimed.ok || !hasRow(claimed.data)) return null;
+
   return row.data.email;
 }
 
 export async function verifyAuth(request, env) {
-  // Try Authorization header first
-  const auth = request.headers.get('Authorization');
-  if (auth?.startsWith('Bearer ')) {
-    const token = auth.slice(7);
-    const payload = await verifyLocalToken(token);
-    if (payload) {
-      const user = await getUserById(env, payload.sub);
-      if (user.ok && user.data && user.data.app === APP) {
-        return { id: user.data.id, sub: user.data.id, email: user.data.email, name: user.data.name };
-      }
-    }
-  }
-  
-  // Fallback to cookie
-  const cookieToken = readSessionCookie(request);
-  if (cookieToken) {
-    const payload = await verifyLocalToken(cookieToken);
-    if (payload) {
-      const user = await getUserById(env, payload.sub);
-      if (user.ok && user.data && user.data.app === APP) {
-        return { id: user.data.id, sub: user.data.id, email: user.data.email, name: user.data.name };
-      }
-    }
-  }
-  
-  return null;
+  const token = requestToken(request);
+  if (!token || !env?.JWT_SECRET) return null;
+  const payload = await verifyLocalToken(token, env.JWT_SECRET);
+  if (!payload?.sub) return null;
+  const user = await getUserById(env, payload.sub);
+  if (!user.ok || !user.data) return null;
+  // The vishwakarma schema is the app isolation; clients has no app column.
+  return { id: user.data.id, sub: user.data.id, email: user.data.email, name: user.data.name, emailVerified: user.data.email_verified === true };
 }
 
 export async function verifyCookieSession(request, env) {
-  const cookie = request.headers.get('Cookie') || '';
-  const m = cookie.match(new RegExp(`${cookieName()}=([^;]+)`));
-  if (!m) return null;
-  
-  const payload = await verifyLocalToken(m[1]);
-  if (!payload) return null;
-  
+  const cookieToken = readSessionCookie(request);
+  if (!cookieToken || !env?.JWT_SECRET) return null;
+  const payload = await verifyLocalToken(cookieToken, env.JWT_SECRET);
+  if (!payload?.sub) return null;
   const user = await getUserById(env, payload.sub);
   if (!user.ok || !user.data) return null;
-  if (user.data.app && user.data.app !== APP) return null;
-  
-  return { id: user.data.id, email: user.data.email, name: user.data.name, emailVerified: user.data.email_verified === true };
+  return publicUser(user.data);
+}
+
+async function sendAuthEmail(env, { to, subject, html }) {
+  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not configured');
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+    },
+    body: JSON.stringify({
+      from: 'Vishwakarma <noreply@vayalabs.in>',
+      to: [to],
+      subject,
+      html,
+    }),
+  });
+  if (!res.ok) throw new Error(`email delivery failed (${res.status})`);
 }
 
 export async function handleAuth(request, env) {
@@ -291,28 +379,32 @@ export async function handleAuth(request, env) {
   const path = url.pathname.replace('/api/auth', '');
   const method = request.method;
   const origin = env.APP_URL || 'https://vishwakarma.vayalabs.in';
-  
+
   const corsHeaders = {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Credentials': 'true',
     Vary: 'Origin',
   };
-  
+
   function j(body, status = 200, extra = {}) {
     return new Response(JSON.stringify(body), {
       status,
       headers: { ...corsHeaders, 'Content-Type': 'application/json', ...extra }
     });
   }
-  
+
   if (method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: { ...corsHeaders, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' }
     });
   }
-  
+
   try {
+    // Fail closed: without a signing secret there are no sessions, and saying so
+    // is better than handing out a cookie nobody can verify.
+    jwtSecret(env);
+
     // Sign up
     if (path === '/sign-up' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
@@ -320,147 +412,158 @@ export async function handleAuth(request, env) {
       if (!body.email || !body.password || !body.name) {
         return j({ message: 'email, password and name are required', code: 'VALIDATION_ERROR' }, 400);
       }
-      
-      const result = await createUser(env, { email: body.email, name: body.name, password: body.password });
+
+      const email = String(body.email).trim().toLowerCase();
+      const result = await createUser(env, { email, name: body.name, password: body.password });
       if (!result) return j({ message: 'Email already registered', code: 'CONFLICT' }, 409);
-      
+
       const token = await createSession(env, result.id);
       const headers = new Headers();
       setSessionCookie(headers, token);
-      
-      return j({ user: result, session: { token: '' } }, 200, { 'Set-Cookie': headers.get('Set-Cookie') });
+
+      return j({ user: result, session: { expiresIn: JWT_EXPIRY } }, 200, { 'Set-Cookie': headers.get('Set-Cookie') });
     }
-    
+
     // Sign in
     if (path === '/sign-in' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      const user = await getUserByEmail(env, body.email || '');
-      const cred = user.ok && user.data ? await pgQuery(env, 'client_credentials', { params: { 'client_id': `eq.${user.data.id}`, 'limit': '1' }, single: true }) : null;
-      
-      if (!user.ok || !user.data || !cred.ok || !cred.data || !(await verifyPassword(cred.data, body.password || ''))) {
+      const email = String(body.email || '').trim().toLowerCase();
+      const user = await getUserByEmail(env, email);
+
+      if (!isMissing(user) && !user.ok) throw new Error(`clients lookup failed (${user.status})`);
+      if (!user.ok || !user.data || !(await verifyPassword(user.data, body.password || ''))) {
         return j({ message: 'Invalid email or password', code: 'INVALID_CREDENTIALS' }, 401);
       }
-      
+
       const token = await createSession(env, user.data.id);
       const headers = new Headers();
       setSessionCookie(headers, token);
-      
-      return j({ user: { id: user.data.id, email: user.data.email, name: user.data.name, app: APP }, session: { token: '' } }, 200, { 'Set-Cookie': headers.get('Set-Cookie') });
+
+      return j({ user: publicUser(user.data), session: { expiresIn: JWT_EXPIRY } }, 200, { 'Set-Cookie': headers.get('Set-Cookie') });
     }
-    
+
     // Session
     if (path === '/session' && method === 'GET') {
-      const cookieToken = readSessionCookie(request);
-      const session = await getSession(env, cookieToken);
+      const token = requestToken(request);
+      const session = await getSession(env, token);
       if (!session) return j({ session: null, user: null, app: APP });
-      
+
       const user = await getUserById(env, session.userId);
-      return j({ session: { token: cookieToken || '' }, user: user.data, app: APP });
+      if (!user.ok || !user.data) return j({ session: null, user: null, app: APP });
+
+      return j({ session: { expiresAt: session.expiresAt }, user: publicUser(user.data), app: APP });
     }
-    
+
     // Sign out
     if (path === '/sign-out' && method === 'POST') {
-      await deleteSession(env, readSessionCookie(request));
+      await deleteSession(env, requestToken(request));
       const headers = new Headers();
       clearSessionCookie(headers);
       return j({ success: true }, 200, { 'Set-Cookie': headers.get('Set-Cookie') });
     }
-    
-    // Forgot password
+
+    // Forgot password — the reset link is only useful if it is actually sent.
     if (path === '/forget-password' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      const user = await getUserByEmail(env, body.email || '');
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!email) return j({ message: 'email is required', code: 'VALIDATION_ERROR' }, 400);
+      if (!env.RESEND_API_KEY) {
+        return j({ error: 'EMAIL_NOT_CONFIGURED', message: 'Password reset email is not configured' }, 501);
+      }
+
+      const user = await getUserByEmail(env, email);
+      if (!isMissing(user) && !user.ok) throw new Error(`clients lookup failed (${user.status})`);
       if (user.ok && user.data) {
         const token = await issueMagicLink(env, user.data.email, 'reset');
-        // TODO: Send reset email
+        await sendAuthEmail(env, {
+          to: user.data.email,
+          subject: 'Reset your Vishwakarma password',
+          html: `<p>Use the link below to choose a new password. It expires in 10 minutes.</p><p><a href="${origin}/reset-password?token=${encodeURIComponent(token)}">Reset your password</a></p>`,
+        });
       }
       return j({ status: true });
     }
-    
+
     // Reset password
     if (path === '/reset-password' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      if (!body.token || !body.newPassword) return j({ message: 'token and newPassword required' }, 400);
-      
+      const newPassword = body.newPassword || body.password;
+      if (!body.token || !newPassword) return j({ message: 'token and newPassword required' }, 400);
+
       const email = await verifyMagicLink(env, body.token, 'reset');
       const user = email ? await getUserByEmail(env, email) : null;
-      if (!user.ok || !user.data) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
-      
-      const pw = await hashPassword(body.newPassword);
-      await pgQuery(env, 'client_credentials', {
+      if (!user || !user.ok || !user.data) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
+
+      const passwordHash = await hashPassword(newPassword);
+      const updated = await pgQuery(env, 'clients', {
         method: 'PATCH',
-        body: { password_hash: pw.hash, salt: pw.salt, iterations: pw.iterations, updated_at: nowIso() },
-        params: { 'client_id': `eq.${user.data.id}` }
+        body: { password_hash: passwordHash, updated_at: nowIso() },
+        params: { 'id': `eq.${user.data.id}` },
+        single: true
       });
-      
+      if (!updated.ok || !hasRow(updated.data)) throw new Error(`password update failed (${updated.status})`);
+
+      // A reset invalidates every session that existed before it.
+      await deleteUserSessions(env, user.data.id);
+
       return j({ status: true });
     }
-    
-    // Magic link request
+
+    // Magic link request — there is no page that consumes a magic link, so this
+    // says so instead of issuing a token nobody can use.
     if (path === '/magic-link/request' && method === 'POST') {
-      const body = await request.json().catch(() => ({}));
-      const user = await getUserByEmail(env, body.email || '');
-      if (user.ok && user.data) {
-        const token = await issueMagicLink(env, user.data.email, 'login');
-        // TODO: Send magic link email
-      }
-      return j({ status: true });
+      return j({ error: 'NOT_AVAILABLE', message: 'Magic-link sign-in is not available; use email and password.' }, 501);
     }
-    
+
     // Magic link verify
     if (path === '/magic-link/verify' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const token = body?.token;
       const email = token ? await verifyMagicLink(env, token, 'login') : null;
       const user = email ? await getUserByEmail(env, email) : null;
-      if (!user.ok || !user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
-      
+      if (!user || !user.ok || !user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
+
       const sessionToken = await createSession(env, user.data.id);
       const h = new Headers();
       setSessionCookie(h, sessionToken);
-      return j({ status: true, user: user.data }, 200, { 'Set-Cookie': h.get('Set-Cookie') });
+      return j({ status: true, user: publicUser(user.data) }, 200, { 'Set-Cookie': h.get('Set-Cookie') });
     }
-    
+
     // GET must never consume a single-use token
     if (path === '/magic-link/verify' && method === 'GET') {
       return j({ error: 'USE_POST', message: 'Magic link verification requires POST. GET is refused so link prefetch cannot consume the token.' }, 405);
     }
-    
+
     // Verify email
     if (path === '/verify-email' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const email = body?.token ? await verifyMagicLink(env, body.token, 'verify') : null;
       if (!email) return j({ status: false, message: 'Invalid or expired token' }, 400);
-      
-      // Update email_verified on client
+
       const user = await getUserByEmail(env, email);
-      if (user.ok && user.data) {
-        await pgQuery(env, 'clients', {
-          method: 'PATCH',
-          body: { email_verified: true, email_verified_at: nowIso(), updated_at: nowIso() },
-          params: { 'id': `eq.${user.data.id}` }
-        });
-      }
-      
+      if (!user || !user.ok || !user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
+
+      const updated = await pgQuery(env, 'clients', {
+        method: 'PATCH',
+        body: { email_verified: true, email_verified_at: nowIso(), updated_at: nowIso() },
+        params: { 'id': `eq.${user.data.id}` },
+        single: true
+      });
+      if (!updated.ok || !hasRow(updated.data)) throw new Error(`email verification update failed (${updated.status})`);
+
       return j({ status: true });
     }
-    
+
     if (path === '/verify-email' && method === 'GET') {
       return j({ error: 'USE_POST', message: 'Email verification requires POST. GET is refused so link prefetch cannot consume the token.' }, 405);
     }
-    
-    // Send verification
+
+    // Send verification — same story as magic links: no page consumes the link,
+    // so this refuses loudly instead of pretending the mail was sent.
     if (path === '/send-verification' && method === 'POST') {
-      const session = await getSession(env, readSessionCookie(request));
-      const user = session ? await getUserById(env, session.userId) : null;
-      if (!user.ok || !user.data) return j({ error: 'UNAUTHORIZED' }, 401);
-      
-      const vt = await issueMagicLink(env, user.data.email, 'verify');
-      // TODO: Send verification email
-      
-      return j({ status: true });
+      return j({ error: 'NOT_AVAILABLE', message: 'Verification email is not available yet.' }, 501);
     }
-    
+
     return j({ error: 'NOT_FOUND', path }, 404);
   } catch (err) {
     console.error('[auth]', err);
