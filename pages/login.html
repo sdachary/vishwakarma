@@ -300,7 +300,12 @@
   setLoading(true, btn, 'Login');
   errorEl.style.display = 'none';
 
-  const res = await window.auth.signIn(email, password);
+  let res;
+  try {
+    res = await window.auth.signIn(email, password);
+  } catch (e) {
+    res = { message: 'Could not reach the server. Please try again.' };
+  }
   if (res.user) {
     setAuthed();
     window.location.href = '/portal';
@@ -317,7 +322,7 @@
    setLoading(true, btn, 'Send Reset Link');
    errorEl.style.display = 'none';
 
-   const res = await window.auth.forgotPassword(email);
+   const res = await window.auth.forgotPassword(email).catch(() => ({ message: 'Could not reach the server. Please try again.' }));
    setLoading(false, btn, 'Send Reset Link');
    if (res.error || res.message) {
      showError(res.message || res.error);
@@ -344,7 +349,7 @@
   setLoading(true, btn, 'Create Account');
   errorEl.style.display = 'none';
 
-  const res = await window.auth.signUp(email, password, name);
+  const res = await window.auth.signUp(email, password, name, company).catch(() => ({ message: 'Could not reach the server. Please try again.' }));
   const reason = res.error || res.message || '';
   if (reason) {
     if (reason.toLowerCase().includes('already')) {

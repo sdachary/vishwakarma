@@ -186,8 +186,11 @@ describe('n8n-oci order lifecycle', () => {
       async get(key, type) {
         if (!store.has(key)) return null
         const raw = store.get(key)
+        // The Workers KV knows four types: text, json, arrayBuffer and stream.
+        if (type && !['text', 'json', 'arrayBuffer', 'stream'].includes(type)) {
+          throw new TypeError('Unknown response type. Possible types are "text", "arrayBuffer", "json", and "stream".')
+        }
         if (type === 'json') return JSON.parse(raw)
-        if (type === 'number') return Number(raw)
         return raw
       },
       async put(key, value) { store.set(key, value) },

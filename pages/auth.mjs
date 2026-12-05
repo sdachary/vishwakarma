@@ -5,6 +5,13 @@ const APP = 'vishwakarma';
 const JWT_EXPIRY = 7 * 86400; // 7 days
 const COOKIE_NAME = '__Host-vishwakarma-session';
 const PBKDF2_ITERATIONS = 100_000;
+const MAX_PBKDF2_ITERATIONS = 1_000_000;
+// A well-formed hash that no password matches. A sign-in for an unknown email
+// still runs one PBKDF2 against it, so the answer takes the same time whether
+// or not the account exists.
+const DUMMY_PASSWORD_HASH = 'pbkdf2$100000$0000000000000000000000000000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000';
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 200;
 
 const enc = new TextEncoder();
 const nowIso = () => new Date().toISOString();
@@ -31,6 +38,15 @@ function randomHex(bytes) {
   return [...raw].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// The browser's own check is not a check. A password that is not a string
+// (a number, say) would register and then never verify — the account would be
+// locked the moment it was created.
+function validPassword(password) {
+  return typeof password === 'string'
+    && password.length >= MIN_PASSWORD_LENGTH
+    && password.length <= MAX_PASSWORD_LENGTH;
+}
+
 async function hash(value) {
   const digest = await crypto.subtle.digest('SHA-256', enc.encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -55,16 +71,17 @@ async function verifyPassword(row, password) {
   const iterations = Number(parts[1]);
   const salt = parts[2];
   const expected = parts[3];
-  if (!Number.isInteger(iterations) || iterations < 1 || !salt || !expected) return false;
+  // The iteration count comes out of the database, so it gets a ceiling: a
+  // hand-edited row must not be able to pin the Worker on a long KDF.
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > MAX_PBKDF2_ITERATIONS) return false;
+  if (!salt || !expected) return false;
   const computed = await hashPassword(password, salt, iterations);
   return constantTimeEqual(computed.split('$')[3], expected);
 }
 
 function newToken(bytes = 32) {
   const raw = crypto.getRandomValues(new Uint8Array(bytes));
-  let s = '';
-  for (const b of raw) s += String.fromCharCode(b);
-  return base64url(s);
+  return base64url(raw);
 }
 
 // The signing secret lives in the Pages environment. There is no fallback:
@@ -80,7 +97,10 @@ function jwtSecret(env) {
 async function createLocalToken(payload, secret) {
   const header = { alg: 'HS256', typ: 'JWT' };
   const now = Math.floor(Date.now() / 1000);
-  const fullPayload = { ...payload, exp: now + JWT_EXPIRY, iat: now };
+  // The jti makes every token unique. Without it, two sessions for the same
+  // user inside one clock second are byte-identical — and sessions.token_hash
+  // is UNIQUE, so the second sign-in died with a 409 and answered 500.
+  const fullPayload = { ...payload, jti: crypto.randomUUID(), exp: now + JWT_EXPIRY, iat: now };
 
   const encodedHeader = base64url(JSON.stringify(header));
   const encodedPayload = base64url(JSON.stringify(fullPayload));
@@ -213,7 +233,7 @@ export async function getUserById(env, id) {
   return { ...res, data: firstRow(res.data) };
 }
 
-export async function createUser(env, { email, name, password }) {
+export async function createUser(env, { email, name, company, password }) {
   const existing = await getUserByEmail(env, email);
   if (!existing.ok) throw new Error(`clients lookup failed (${existing.status})`);
   if (existing.data) return null;
@@ -229,7 +249,9 @@ export async function createUser(env, { email, name, password }) {
       id,
       email,
       name: displayName,
-      company_name: displayName,
+      // The column is the company's, so it holds the company. The person's
+      // name goes in `name`; putting it here too was a lie in the data.
+      company_name: company ? String(company).trim() : null,
       password_hash: passwordHash,
       created_at: created,
       updated_at: created,
@@ -270,14 +292,20 @@ export async function createSession(env, userId) {
   return token;
 }
 
+// The sessions row is the authority on a session: it carries the expiry and it
+// is what a sign-out or a password reset deletes. A signed JWT alone is not a
+// session — otherwise a stolen cookie stays valid for its full 7 days after
+// the user signs out.
 export async function getSession(env, token) {
   if (!token) return null;
-  const row = await pgQuery(env, 'sessions', {
+  const res = await pgQuery(env, 'sessions', {
     params: { 'token_hash': `eq.${await hash(token)}`, 'expires_at': `gt.${nowIso()}`, 'limit': '1' },
     single: true
   });
-  if (!row.ok) return null;
-  const session = firstRow(row.data);
+  // A read that failed is not "no session". Silently treating it as one logs
+  // everybody out on a database blip; it has to be loud.
+  if (!res.ok) throw new Error(`session lookup failed (${res.status})`);
+  const session = firstRow(res.data);
   if (!session) return null;
   return { userId: session.client_id, expiresAt: session.expires_at };
 }
@@ -322,14 +350,36 @@ export async function issueMagicLink(env, email, purpose = 'verify', ttlMs = 10 
   return token;
 }
 
+// A token whose mail never went out is a row nobody can use. Delete it, so the
+// table holds only links that really reached somebody.
+export async function deleteMagicLink(env, token) {
+  const deleted = await pgQuery(env, 'magic_links', {
+    method: 'DELETE',
+    params: { 'token_hash': `eq.${await hash(token)}` }
+  });
+  if (!deleted.ok) throw new Error(`magic link delete failed (${deleted.status})`);
+}
+
+// Give a claimed token back when the thing it was supposed to unlock failed,
+// so the user can retry with the same link instead of asking for another.
+export async function releaseMagicLink(env, id) {
+  const released = await pgQuery(env, 'magic_links', {
+    method: 'PATCH',
+    body: { used_at: null },
+    params: { 'id': `eq.${id}` },
+    single: true
+  });
+  if (!released.ok) throw new Error(`magic link release failed (${released.status})`);
+}
+
 export async function verifyMagicLink(env, token, purpose = 'verify') {
   const tokenHash = await hash(token);
-  const row = await pgQuery(env, 'magic_links', {
+  const res = await pgQuery(env, 'magic_links', {
     params: { 'token_hash': `eq.${tokenHash}`, 'purpose': `eq.${purpose}`, 'used_at': 'is.null', 'expires_at': `gt.${nowIso()}`, 'limit': '1' },
     single: true
   });
-  if (!row.ok) return null;
-  const link = firstRow(row.data);
+  if (!res.ok) throw new Error(`magic link lookup failed (${res.status})`);
+  const link = firstRow(res.data);
   if (!link) return null;
 
   // Claim it atomically: the filter still says unused, so only one request wins.
@@ -341,7 +391,7 @@ export async function verifyMagicLink(env, token, purpose = 'verify') {
   });
   if (!claimed.ok || !hasRow(claimed.data)) return null;
 
-  return link.email;
+  return { email: link.email, id: link.id };
 }
 
 export async function verifyAuth(request, env) {
@@ -349,8 +399,13 @@ export async function verifyAuth(request, env) {
   if (!token || !env?.JWT_SECRET) return null;
   const payload = await verifyLocalToken(token, env.JWT_SECRET);
   if (!payload?.sub) return null;
+  // The signature is not enough: the session has to exist and have to belong to
+  // this user. A revoked session (sign-out, password reset) resolves to nobody.
+  const session = await getSession(env, token);
+  if (!session || session.userId !== payload.sub) return null;
   const user = await getUserById(env, payload.sub);
-  if (!user.ok || !user.data) return null;
+  if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+  if (!user.data) return null;
   // The vishwakarma schema is the app isolation; clients has no app column.
   return { id: user.data.id, sub: user.data.id, email: user.data.email, name: user.data.name, emailVerified: user.data.email_verified === true };
 }
@@ -360,8 +415,11 @@ export async function verifyCookieSession(request, env) {
   if (!cookieToken || !env?.JWT_SECRET) return null;
   const payload = await verifyLocalToken(cookieToken, env.JWT_SECRET);
   if (!payload?.sub) return null;
+  const session = await getSession(env, cookieToken);
+  if (!session || session.userId !== payload.sub) return null;
   const user = await getUserById(env, payload.sub);
-  if (!user.ok || !user.data) return null;
+  if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+  if (!user.data) return null;
   return publicUser(user.data);
 }
 
@@ -421,9 +479,12 @@ export async function handleAuth(request, env) {
       if (!body.email || !body.password || !body.name) {
         return j({ message: 'email, password and name are required', code: 'VALIDATION_ERROR' }, 400);
       }
+      if (!validPassword(body.password)) {
+        return j({ message: `password must be at least ${MIN_PASSWORD_LENGTH} characters`, code: 'VALIDATION_ERROR' }, 400);
+      }
 
       const email = String(body.email).trim().toLowerCase();
-      const result = await createUser(env, { email, name: body.name, password: body.password });
+      const result = await createUser(env, { email, name: body.name, company: body.company, password: body.password });
       if (!result) return j({ message: 'Email already registered', code: 'CONFLICT' }, 409);
 
       const token = await createSession(env, result.id);
@@ -440,7 +501,13 @@ export async function handleAuth(request, env) {
       const user = await getUserByEmail(env, email);
 
       if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
-      if (!user.data || !(await verifyPassword(user.data, body.password || ''))) {
+      // One PBKDF2 either way: an unknown email must not answer faster than a
+      // wrong password, or the response time says which addresses exist.
+      const passwordOk = await verifyPassword(
+        { password_hash: user.data?.password_hash || DUMMY_PASSWORD_HASH },
+        typeof body.password === 'string' ? body.password : ''
+      );
+      if (!user.data || !passwordOk) {
         return j({ message: 'Invalid email or password', code: 'INVALID_CREDENTIALS' }, 401);
       }
 
@@ -465,6 +532,7 @@ export async function handleAuth(request, env) {
 
     // Sign out
     if (path === '/sign-out' && method === 'POST') {
+      // The cookie is the credential, so the cookie is what gets revoked.
       await deleteSession(env, requestToken(request));
       const headers = new Headers();
       clearSessionCookie(headers);
@@ -484,11 +552,18 @@ export async function handleAuth(request, env) {
       if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
       if (user.data) {
         const token = await issueMagicLink(env, user.data.email, 'reset');
-        await sendAuthEmail(env, {
-          to: user.data.email,
-          subject: 'Reset your Vishwakarma password',
-          html: `<p>Use the link below to choose a new password. It expires in 10 minutes.</p><p><a href="${origin}/reset-password?token=${encodeURIComponent(token)}">Reset your password</a></p>`,
-        });
+        try {
+          await sendAuthEmail(env, {
+            to: user.data.email,
+            subject: 'Reset your Vishwakarma password',
+            html: `<p>Use the link below to choose a new password. It expires in 10 minutes.</p><p><a href="${origin}/reset-password?token=${encodeURIComponent(token)}">Reset your password</a></p>`,
+          });
+        } catch (err) {
+          // No mail, no token row: a link nobody received must not sit in the
+          // table waiting to be used.
+          await deleteMagicLink(env, token);
+          throw err;
+        }
       }
       return j({ status: true });
     }
@@ -498,12 +573,20 @@ export async function handleAuth(request, env) {
       const body = await request.json().catch(() => ({}));
       const newPassword = body.newPassword || body.password;
       if (!body.token || !newPassword) return j({ message: 'token and newPassword required' }, 400);
+      if (!validPassword(newPassword)) {
+        return j({ message: `password must be at least ${MIN_PASSWORD_LENGTH} characters` }, 400);
+      }
 
-      const email = await verifyMagicLink(env, body.token, 'reset');
-      if (!email) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
-      const user = await getUserByEmail(env, email);
+      const link = await verifyMagicLink(env, body.token, 'reset');
+      if (!link) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
+      const user = await getUserByEmail(env, link.email);
       if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
       if (!user.data) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
+
+      // Order matters: the old sessions die first, then the password changes.
+      // If the password write fails, the link is handed back so the user can
+      // retry with the same one.
+      await deleteUserSessions(env, user.data.id);
 
       const passwordHash = await hashPassword(newPassword);
       const updated = await pgQuery(env, 'clients', {
@@ -512,10 +595,10 @@ export async function handleAuth(request, env) {
         params: { 'id': `eq.${user.data.id}` },
         single: true
       });
-      if (!updated.ok || !hasRow(updated.data)) throw new Error(`password update failed (${updated.status})`);
-
-      // A reset invalidates every session that existed before it.
-      await deleteUserSessions(env, user.data.id);
+      if (!updated.ok || !hasRow(updated.data)) {
+        await releaseMagicLink(env, link.id);
+        throw new Error(`password update failed (${updated.status})`);
+      }
 
       return j({ status: true });
     }
@@ -530,9 +613,9 @@ export async function handleAuth(request, env) {
     if (path === '/magic-link/verify' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const token = body?.token;
-      const email = token ? await verifyMagicLink(env, token, 'login') : null;
-      if (!email) return j({ status: false, message: 'Invalid or expired token' }, 400);
-      const user = await getUserByEmail(env, email);
+      const link = token ? await verifyMagicLink(env, token, 'login') : null;
+      if (!link) return j({ status: false, message: 'Invalid or expired token' }, 400);
+      const user = await getUserByEmail(env, link.email);
       if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
       if (!user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
 
@@ -550,10 +633,10 @@ export async function handleAuth(request, env) {
     // Verify email
     if (path === '/verify-email' && method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      const email = body?.token ? await verifyMagicLink(env, body.token, 'verify') : null;
-      if (!email) return j({ status: false, message: 'Invalid or expired token' }, 400);
+      const link = body?.token ? await verifyMagicLink(env, body.token, 'verify') : null;
+      if (!link) return j({ status: false, message: 'Invalid or expired token' }, 400);
 
-      const user = await getUserByEmail(env, email);
+      const user = await getUserByEmail(env, link.email);
       if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
       if (!user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
 
@@ -580,7 +663,10 @@ export async function handleAuth(request, env) {
 
     return j({ error: 'NOT_FOUND', path }, 404);
   } catch (err) {
+    // The detail goes to the log, not to the caller: "JWT_SECRET is not
+    // configured" or "session insert failed (409)" tells an unauthenticated
+    // caller more about this deployment than it needs to know.
     console.error('[auth]', err);
-    return j({ error: 'INTERNAL_ERROR', message: err.message }, 500);
+    return j({ error: 'INTERNAL_ERROR', message: 'Authentication service error' }, 500);
   }
 }

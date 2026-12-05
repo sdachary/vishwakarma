@@ -196,9 +196,12 @@ describe('the vendored snapshot in this repo', () => {
   });
 
   it('holds no offer whose last_verified is in the future', () => {
+    // The real clock, not the snapshot's own: a date that lies about the future
+    // has to fail against today, whatever the newest entry in the file is.
+    const now = Date.now();
     for (const o of OFFERS) {
       if (!o.last_verified) continue;
-      assert.ok(Date.parse(`${o.last_verified}T00:00:00Z`) <= SNAPSHOT_NOW + 365 * DAY, o.name);
+      assert.ok(Date.parse(`${o.last_verified}T00:00:00Z`) <= now + 365 * DAY, o.name);
     }
   });
 });
