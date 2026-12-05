@@ -19,8 +19,10 @@ jobs:
         with:
           node-version: '20'
 
+      # Pinned: the CLI's flag surface changed and the old flags (--reporter,
+      # --output) are gone, which killed this job before it scanned anything.
       - name: Install axe-core CLI
-        run: npm install -g @axe-core/cli
+        run: npm install -g @axe-core/cli@4.14.1
 
       - name: Start preview server
         run: |
@@ -43,14 +45,14 @@ jobs:
           curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
+      # --save <file> is the current CLI's JSON output flag; --exit makes the
+      # job fail on a violation, so the gate blocks.
       - name: Run axe-core scan
         run: |
-          npx @axe-core/cli http://localhost:3000 \
-            --save \
+          axe http://localhost:3000 \
+            --save axe-report-vishwakarma.json \
             --exit \
-            --tags wcag2aa,wcag21aa \
-            --reporter json \
-            --output axe-report-vishwakarma.json
+            --tags wcag2aa,wcag21aa
 
       - name: Upload axe report
         uses: actions/upload-artifact@v4
