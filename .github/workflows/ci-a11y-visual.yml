@@ -19,10 +19,16 @@ jobs:
         with:
           node-version: '20'
 
-      # Pinned: the CLI's flag surface changed and the old flags (--reporter,
-      # --output) are gone, which killed this job before it scanned anything.
-      - name: Install axe-core CLI
-        run: npm install -g @axe-core/cli@4.14.1
+      # The axe CLI drives Chrome through chromedriver, and the runner's Chrome
+      # and the driver's idea of it drift apart (driver 154, Chrome 158) — the
+      # job died before it scanned a page. The scan runs on the Playwright
+      # chromium the repo already installs: its version is pinned by the
+      # lockfile, so there is no driver to drift.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
 
       - name: Start preview server
         run: |
@@ -45,14 +51,9 @@ jobs:
           curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
-      # --save <file> is the current CLI's JSON output flag; --exit makes the
-      # job fail on a violation, so the gate blocks.
+      # The script exits 1 on a violation, so the gate blocks.
       - name: Run axe-core scan
-        run: |
-          axe http://localhost:3000 \
-            --save axe-report-vishwakarma.json \
-            --exit \
-            --tags wcag2aa,wcag21aa
+        run: node scripts/axe-a11y.mjs http://localhost:3000 --out axe-report-vishwakarma.json
 
       - name: Upload axe report
         uses: actions/upload-artifact@v4
