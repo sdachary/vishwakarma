@@ -44,3 +44,9 @@ REVOKE ALL PRIVILEGES ON vishwakarma.magic_links FROM anon;
 
 GRANT ALL PRIVILEGES ON vishwakarma.sessions TO service_role;
 GRANT ALL PRIVILEGES ON vishwakarma.magic_links TO service_role;
+
+-- PostgREST caches its schema, so a new table is invisible until the cache is
+-- reloaded. Without this, /rest/v1/sessions answered 404 PGRST205 right after
+-- this migration ran on the live instance.
+NOTIFY pgrst, 'reload schema';
+NOTIFY pgrst, 'reload config';
