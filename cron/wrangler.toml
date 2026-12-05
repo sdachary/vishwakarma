@@ -1,0 +1,16 @@
+name = "vishwakarma-provider-scheduler"
+main = "provider-scheduler.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Cloudflare Cron Triggers (UTC). Pages projects cannot have these — that is
+# the whole reason this is a Worker and not the Pages project.
+# Runs every 5 minutes to detect stale resources and reassign jobs.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Non-sensitive. Secrets (SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET) are set with
+# `wrangler secret put` — never in this file.
+[vars]
+SUPABASE_URL = "https://api.vayalabs.in"
+SUPABASE_SCHEMA = "vishwakarma"
