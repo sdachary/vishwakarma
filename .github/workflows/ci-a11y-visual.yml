@@ -51,9 +51,11 @@ jobs:
           curl -v http://localhost:3000 2>&1 | head -20
           curl -s -o /dev/null http://localhost:3000 || (echo "Server failed to start" && exit 1)
 
-      # The script exits 1 on a violation, so the gate blocks.
+      # The script scans every page in pages/ (none listed = all of them),
+      # writes the report and exits 1 on a violation or an unscannable page,
+      # so the gate blocks.
       - name: Run axe-core scan
-        run: node scripts/axe-a11y.mjs http://localhost:3000 --out axe-report-vishwakarma.json
+        run: node scripts/axe-a11y.mjs --out axe-report-vishwakarma.json --base http://localhost:3000
 
       - name: Upload axe report
         uses: actions/upload-artifact@v4
