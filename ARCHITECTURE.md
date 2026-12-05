@@ -2,6 +2,7 @@
 
 ## Key Decisions
 - Static site (no build step), CF Pages + Supabase
+- **The engine has one source: the top-level `engine/`.** The Pages worker and the API routes import it (`../../engine/…` from `pages/api/`); there is no copy under `pages/`. A duplicate there once drifted — the copy lost the OCI home-region fix, so the live provision route could not read the region subscription from the tenancy's home region and the Mumbai fallback broke while the CLI worked (KAN-214). `__tests__/engine-single-source.test.mjs` fails if a copy comes back
 - Worker-native auth in `pages/auth.mjs` (email/password) — replaced Better-Auth (retired 2026-12-01), GoTrue, DEV_AUTH and KV portal tokens
 - Sessions: HS256 JWT in an `__Host-` cookie, signed with `env.JWT_SECRET`. The token's SHA-256 lives in `vishwakarma.sessions`, so a session can expire or be revoked
 - Passwords: PBKDF2-SHA256, 100k iterations, one self-describing `pbkdf2$<iterations>$<salt>$<hash>` string in `clients.password_hash`

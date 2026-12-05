@@ -2,7 +2,7 @@
  * A1 Flex Provisioning API Endpoint
  * Receives encrypted config from portal, runs provisioner, streams logs
  */
-import { provisionWithConfig, deprovisionWithConfig } from '../engine/provision-a1-core.mjs';
+import { provisionWithConfig, deprovisionWithConfig } from '../../engine/provision-a1-core.mjs';
 
 export async function onRequest(context) {
   const { request, env } = context;

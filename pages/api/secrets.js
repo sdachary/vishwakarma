@@ -13,7 +13,7 @@
  * POST   /api/secrets/check-expiry - Check expired secrets
  */
 
-import { SecretManager } from '../engine/secret-manager.mjs';
+import { SecretManager } from '../../engine/secret-manager.mjs';
 
 let secretManager = null;
 
