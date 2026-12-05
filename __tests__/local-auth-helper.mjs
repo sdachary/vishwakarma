@@ -11,7 +11,11 @@ const b64u = (v) => Buffer.from(v).toString('base64url')
 // the same value through their ENV, so the cookie and the worker agree.
 export const TEST_JWT_SECRET = 'test-only-jwt-secret-vishwakarma'
 
-export async function sessionCookie(email, id = 'u-test') {
+// clients.id is a uuid column — the id in the cookie has to look like one,
+// or the test never exercises the real `id=eq.<uuid>` lookup.
+const TEST_CLIENT_ID = '11111111-2222-4333-8444-555555555555'
+
+export async function sessionCookie(email, id = TEST_CLIENT_ID) {
   const header = { alg: 'HS256', typ: 'JWT' }
   const now = Math.floor(Date.now() / 1000)
   const payload = { sub: id, email, exp: now + 3600, iat: now }
@@ -21,9 +25,20 @@ export async function sessionCookie(email, id = 'u-test') {
   return `__Host-vishwakarma-session=${data}.${sig}`
 }
 
-export function localUserResponse(email, id = 'u-test') {
+export function localUserResponse(email, id = TEST_CLIENT_ID) {
   return new Response(JSON.stringify({ id, email, email_verified: true }),
     { headers: { 'content-type': 'application/json' } })
 }
 
+// The session row. Since the session is signed, the worker resolves it to a
+// user only if the row exists — so a test that wants an authenticated caller
+// has to answer this lookup too.
+export function localSessionResponse(id = TEST_CLIENT_ID) {
+  return new Response(JSON.stringify([{
+    client_id: id,
+    expires_at: new Date(Date.now() + 3600_000).toISOString(),
+  }]), { headers: { 'content-type': 'application/json' } })
+}
+
 export const isLocalUserLookup = (url) => String(url).includes('/rest/v1/clients')
+export const isLocalSessionLookup = (url) => String(url).includes('/rest/v1/sessions')
