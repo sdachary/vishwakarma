@@ -151,10 +151,12 @@ function requestToken(request) {
   return bearerToken(request) || readSessionCookie(request);
 }
 
-// PostgREST answers a single-object GET for a missing row with 404 (PGRST116).
-// That is "no such row", not a broken database.
-function isMissing(result) {
-  return result.status === 404;
+// PostgREST answers a single-object GET with 406 when the query matched no row
+// (or more than one). Asking for a list instead keeps "no such row" a 200 with
+// an empty array, so a missing user is never mistaken for a broken database.
+function firstRow(data) {
+  if (Array.isArray(data)) return data[0] || null;
+  return data || null;
 }
 
 function hasRow(data) {
@@ -186,7 +188,6 @@ async function pgQuery(env, table, options = {}) {
     'Accept-Profile': schema,
     'Content-Profile': schema,
   };
-  if (single && method === 'GET') headers['Accept'] = 'application/vnd.pgrst.object+json';
   if (single && (method === 'POST' || method === 'PATCH')) headers['Prefer'] = 'return=representation';
   const resp = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const text = await resp.text();
@@ -195,23 +196,27 @@ async function pgQuery(env, table, options = {}) {
 }
 
 export async function getUserByEmail(env, email) {
-  return pgQuery(env, 'clients', {
+  const res = await pgQuery(env, 'clients', {
     params: { 'email': `eq.${email}`, 'limit': '1' },
     single: true
   });
+  if (!res.ok) return res;
+  return { ...res, data: firstRow(res.data) };
 }
 
 export async function getUserById(env, id) {
-  return pgQuery(env, 'clients', {
+  const res = await pgQuery(env, 'clients', {
     params: { 'id': `eq.${id}`, 'limit': '1' },
     single: true
   });
+  if (!res.ok) return res;
+  return { ...res, data: firstRow(res.data) };
 }
 
 export async function createUser(env, { email, name, password }) {
   const existing = await getUserByEmail(env, email);
-  if (!isMissing(existing) && !existing.ok) throw new Error(`clients lookup failed (${existing.status})`);
-  if (existing.ok && existing.data) return null;
+  if (!existing.ok) throw new Error(`clients lookup failed (${existing.status})`);
+  if (existing.data) return null;
 
   const id = crypto.randomUUID();
   const passwordHash = await hashPassword(password);
@@ -271,8 +276,10 @@ export async function getSession(env, token) {
     params: { 'token_hash': `eq.${await hash(token)}`, 'expires_at': `gt.${nowIso()}`, 'limit': '1' },
     single: true
   });
-  if (!row.ok || !row.data) return null;
-  return { userId: row.data.client_id, expiresAt: row.data.expires_at };
+  if (!row.ok) return null;
+  const session = firstRow(row.data);
+  if (!session) return null;
+  return { userId: session.client_id, expiresAt: session.expires_at };
 }
 
 export async function deleteSession(env, token) {
@@ -321,18 +328,20 @@ export async function verifyMagicLink(env, token, purpose = 'verify') {
     params: { 'token_hash': `eq.${tokenHash}`, 'purpose': `eq.${purpose}`, 'used_at': 'is.null', 'expires_at': `gt.${nowIso()}`, 'limit': '1' },
     single: true
   });
-  if (!row.ok || !row.data) return null;
+  if (!row.ok) return null;
+  const link = firstRow(row.data);
+  if (!link) return null;
 
   // Claim it atomically: the filter still says unused, so only one request wins.
   const claimed = await pgQuery(env, 'magic_links', {
     method: 'PATCH',
     body: { used_at: nowIso() },
-    params: { 'id': `eq.${row.data.id}`, 'used_at': 'is.null' },
+    params: { 'id': `eq.${link.id}`, 'used_at': 'is.null' },
     single: true
   });
   if (!claimed.ok || !hasRow(claimed.data)) return null;
 
-  return row.data.email;
+  return link.email;
 }
 
 export async function verifyAuth(request, env) {
@@ -430,8 +439,8 @@ export async function handleAuth(request, env) {
       const email = String(body.email || '').trim().toLowerCase();
       const user = await getUserByEmail(env, email);
 
-      if (!isMissing(user) && !user.ok) throw new Error(`clients lookup failed (${user.status})`);
-      if (!user.ok || !user.data || !(await verifyPassword(user.data, body.password || ''))) {
+      if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+      if (!user.data || !(await verifyPassword(user.data, body.password || ''))) {
         return j({ message: 'Invalid email or password', code: 'INVALID_CREDENTIALS' }, 401);
       }
 
@@ -472,8 +481,8 @@ export async function handleAuth(request, env) {
       }
 
       const user = await getUserByEmail(env, email);
-      if (!isMissing(user) && !user.ok) throw new Error(`clients lookup failed (${user.status})`);
-      if (user.ok && user.data) {
+      if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+      if (user.data) {
         const token = await issueMagicLink(env, user.data.email, 'reset');
         await sendAuthEmail(env, {
           to: user.data.email,
@@ -491,8 +500,10 @@ export async function handleAuth(request, env) {
       if (!body.token || !newPassword) return j({ message: 'token and newPassword required' }, 400);
 
       const email = await verifyMagicLink(env, body.token, 'reset');
-      const user = email ? await getUserByEmail(env, email) : null;
-      if (!user || !user.ok || !user.data) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
+      if (!email) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
+      const user = await getUserByEmail(env, email);
+      if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+      if (!user.data) return j({ message: 'Invalid or expired reset token', code: 'INVALID_TOKEN' }, 400);
 
       const passwordHash = await hashPassword(newPassword);
       const updated = await pgQuery(env, 'clients', {
@@ -520,8 +531,10 @@ export async function handleAuth(request, env) {
       const body = await request.json().catch(() => ({}));
       const token = body?.token;
       const email = token ? await verifyMagicLink(env, token, 'login') : null;
-      const user = email ? await getUserByEmail(env, email) : null;
-      if (!user || !user.ok || !user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
+      if (!email) return j({ status: false, message: 'Invalid or expired token' }, 400);
+      const user = await getUserByEmail(env, email);
+      if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+      if (!user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
 
       const sessionToken = await createSession(env, user.data.id);
       const h = new Headers();
@@ -541,7 +554,8 @@ export async function handleAuth(request, env) {
       if (!email) return j({ status: false, message: 'Invalid or expired token' }, 400);
 
       const user = await getUserByEmail(env, email);
-      if (!user || !user.ok || !user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
+      if (!user.ok) throw new Error(`clients lookup failed (${user.status})`);
+      if (!user.data) return j({ status: false, message: 'Invalid or expired token' }, 400);
 
       const updated = await pgQuery(env, 'clients', {
         method: 'PATCH',

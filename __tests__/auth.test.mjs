@@ -27,8 +27,13 @@ const json = (body, status = 200) =>
 
 /**
  * A tiny PostgREST stand-in for the three auth tables. It understands the
- * filters the auth module uses (eq / is.null / gt) and answers a missing
- * single row with 404 + PGRST116, exactly like PostgREST does.
+ * filters the auth module uses (eq / is.null / gt).
+ *
+ * GET answers a LIST, the way PostgREST does when the client asks for JSON:
+ * an empty result is a 200 with `[]`, not an error. (A single-object GET —
+ * `Accept: application/vnd.pgrst.object+json` — answers 406 when it matches
+ * no row. The live deploy caught exactly that: the auth module treated the
+ * 406 as a broken database and answered 500 for every sign-up.)
  */
 function db({ failClientInsert = false } = {}) {
   const tables = { clients: [], sessions: [], magic_links: [] }
@@ -68,9 +73,7 @@ function db({ failClientInsert = false } = {}) {
       return json([body], 201)
     }
     if (method === 'GET') {
-      const row = rows.find((r) => matches(r, u.searchParams))
-      if (!row) return json({ code: 'PGRST116', message: 'Not found' }, 404)
-      return json(row)
+      return json(rows.filter((r) => matches(r, u.searchParams)))
     }
     if (method === 'PATCH') {
       const found = rows.filter((r) => matches(r, u.searchParams))
