@@ -89,7 +89,8 @@ async function decryptClientCredentials(client, env) {
 // session-based /mine endpoint.
 async function safeClientView(client, env) {
   const decrypted = await decryptClientCredentials(client, env);
-  const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = decrypted;
+  const { ociPrivateKeyB64: _ociPrivateKeyB64, ociPrivateKey: _ociPrivateKey, ociPrivateKeyEnc: _ociPrivateKeyEnc, ...safeClient } = decrypted;
+  void _ociPrivateKeyB64; void _ociPrivateKey; void _ociPrivateKeyEnc;
   safeClient.timeline = (client.deploymentLogs || []).map((l) => ({ type: 'log', level: l.level, message: l.message, timestamp: l.timestamp }));
   safeClient.timeline.unshift({ type: 'provision', status: client.status, createdAt: client.createdAt, updatedAt: client.updatedAt });
   return safeClient;
@@ -209,7 +210,7 @@ const AUTH_RATE_LIMITED = new Set([
   '/api/auth/reset-password',
 ]);
 
-async function checkRateLimit(env, path, identifier, j, corsHeaders) {
+async function checkRateLimit(env, path, identifier) {
   const key = `ratelimit:${path}:${identifier}`;
   // KV holds strings, and the Workers KV API knows only four types — text,
   // json, arrayBuffer and stream. Asking for 'number' is not "parse it for
@@ -241,54 +242,9 @@ async function checkRateLimit(env, path, identifier, j, corsHeaders) {
 // OCI PROVISIONING (client-private-cloud logic)
 // ═══════════════════════════════════════════════════════════════
 
-function generateClientId(email) {
-  return email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
-}
 // v2: auto-generates a stable, readable project name
 // Same email always produces the same suffix (deterministic hash)
-function generateProjectName(useCaseId, fullName, email) {
-  const PREFIXES = {
-    'personal-cloud': 'pcloud',
-    'small-business': 'biz',
-    'ai-automation': 'aiauto',
-    'privacy-stack': 'priv',
-    'remote-work': 'remote',
-    'quick-start': 'quick',
-  };
-  const nameSlug = (fullName || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
-  const hashVal = [...(email || '').toLowerCase()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0xffff, 0);
-  const suffix = hashVal.toString(16).padStart(4, '0');
-  const prefix = PREFIXES[useCaseId] || 'cloud';
-  return `${prefix}-${nameSlug}-${suffix}`;
-}
-const SERVERLESS_LIST = [
-  'adblock',      // NextDNS / Cloudflare Zero Trust
-  'cloudflare_zt', // Cloudflare Zero Trust
-  'syncthing',    // P2P File Sync
-  'tailscale',    // Remote Access VPN
-  'bitwarden',   // Official Bitwarden
-  'uptimerobot',  // Free monitoring
-  'nextdns',     // NextDNS
-  'claude_code', // Claude Code Setup - download only
-  'opencode',    // opencode CLI - download only
-];
 
-function validateProvisionRequest(body) {
-  // OCI fields only required when server services are selected
-  const services = body.services || [];
-  const needsServer = services.some(s => !SERVERLESS_LIST.includes(s));
-
-  const alwaysRequired = ['email', 'companyName'];
-  const serverRequired = ['ociTenancyOcid', 'ociUserOcid', 'ociFingerprint', 'ociPrivateKey'];
-  const required = needsServer ? [...alwaysRequired, ...serverRequired] : alwaysRequired;
-
-  for (const f of required) {
-    if (!body[f]) return { valid: false, error: `Missing required field: ${f}` };
-  }
-  if (!body.email.includes('@')) return { valid: false, error: 'Invalid email' };
-  if (services.length === 0) return { valid: false, error: 'No services selected' };
-  return { valid: true };
-}
 
 async function sendEmail(options, env) {
   // Email via Resend directly (mail relay retired).
@@ -387,7 +343,7 @@ async function handleVishwakarmaAPI(request, env, url, corsHeaders) {
       });
     case '/start': {
       let body;
-      try { body = await request.json(); } catch (e) { body = { prompt: null }; }
+      try { body = await request.json(); } catch (_e) { void _e; body = { prompt: null }; }
       const prompt = body.prompt || 'Generate project structure';
       if (!prompt || prompt.length < 3 || prompt.length > 500) {
         return errorJson('VALIDATION_ERROR', 'Prompt must be between 3 and 500 characters', {}, 400, corsHeaders);
@@ -441,9 +397,6 @@ async function sessionIsAdmin(request, env) {
 
 // Worker-native auth (Better-Auth decommissioned 2026-12-01)
 import { verifyAuth, verifyCookieSession, handleAuth } from './auth.mjs';
-
-// App isolation: the local auth module enforces app isolation
-const APP_NAME = 'vishwakarma';
 
 async function pgQuery(env, table, options = {}) {
   const { method = 'GET', body, params, single, schema = 'vishwakarma' } = options;
@@ -665,7 +618,8 @@ import { onRequest as providerEarnings } from './api/provider/earnings.js';
 // so the order document itself stays safe to read, log or return over the API.
 function getValAny(values, key) {
   const v = values || {};
-  for (const [k, vv] of Object.entries(v)) {
+  for (const [_k, vv] of Object.entries(v)) {
+    void _k;
     if (vv && typeof vv === 'object' && !Array.isArray(vv) && vv[key] != null) return vv[key];
   }
   if (v[key] != null && typeof v[key] !== 'object') return v[key];
@@ -808,7 +762,8 @@ const HEALTH_BUDGET_MS = 20_000;
 const HEALTH_POLL_MS = 4_000;
 
 async function waitForHealth(manifest, values, budgetMs = HEALTH_BUDGET_MS) {
-  const provision = manifest.provision;
+const _provision = manifest.provision;
+void _provision;
   const check = healthCheck(manifest);
   // healthCheck returns a {placeholder} template; substitute from the order values
   // so the URL is derived in exactly one place.
@@ -835,7 +790,8 @@ function fmtMoney(paise, currency = 'INR') {
 
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env, _ctx) {
+    void _ctx;
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
@@ -869,9 +825,10 @@ export default {
         const [type, credentials] = authHeader.split(' ');
         if (type === 'Basic' && credentials) {
           try {
-            const [username, password] = atob(credentials).split(':');
+            const [_username, password] = atob(credentials).split(':');
+            void _username;
             if (env.ADMIN_PASSWORD && safeEqual(password, env.ADMIN_PASSWORD)) return true;
-          } catch (e) { return false; }
+          } catch (_e) { void _e; return false; }
         }
       }
       return false;
@@ -885,7 +842,7 @@ export default {
           try {
             const [username] = atob(credentials).split(':');
             if (env.ADMIN_EMAIL && username === env.ADMIN_EMAIL) return true;
-          } catch (e) { return false; }
+          } catch (_e) { void _e; return false; }
         }
       }
       return false;
@@ -919,7 +876,7 @@ export default {
              await env.RESOURCES.get('health_check');
              kvStatus = 'ok';
            }
-         } catch (e) { kvStatus = 'error'; }
+         } catch (_e) { void _e; kvStatus = 'error'; }
 
          return j({
            service: 'vishwakarma',
@@ -1535,7 +1492,7 @@ ${free
               ...prov.buildSpec(values, provision, { orderSlug, serviceId: manifest.id }),
               startup: buildStartup(manifest.id, provision.bootstrap, buildEnv(manifest, values)),
             };
-            const { instance, created } = await prov.ensureResource(creds, provision, spec);
+            const { instance } = await prov.ensureResource(creds, provision, spec);
             const ref = prov.instanceRef(instance);
             const ipTarget = {
               project: spec.scope, zone: spec.area, region: spec.region || null,
@@ -1765,7 +1722,8 @@ ${free
         }
 
         try {
-          const sa = { client_email: getValAny(values, 'saEmail'), private_key: getValAny(values, 'saKey') };
+          const _sa = { client_email: getValAny(values, 'saEmail'), private_key: getValAny(values, 'saKey') };
+          void _sa;
           // Every provision manifest gets built and health-checked — never just
           // the first. Records accumulate keyed by service, which is what lets a
           // later amendment remove one service and keep the rest.
@@ -2150,7 +2108,8 @@ ${free
         if (!client) return errorJson('NOT_FOUND', 'Client not found', {}, 404, corsHeaders);
 
         const decrypted = await decryptClientCredentials(client, env);
-        const { ociPrivateKeyB64, ociPrivateKey, ociPrivateKeyEnc, ...safeClient } = decrypted;
+        const { ociPrivateKeyB64: _ociPrivateKeyB64, ociPrivateKey: _ociPrivateKey, ociPrivateKeyEnc: _ociPrivateKeyEnc, ...safeClient } = decrypted;
+        void _ociPrivateKeyB64; void _ociPrivateKey; void _ociPrivateKeyEnc;
 
         if (token) {
           const tokenData = await env.RESOURCES.get(`portal-token:${token}`, 'json');
@@ -2205,7 +2164,8 @@ ${free
         
         if (!ip) return errorJson('VALIDATION_ERROR', 'IP address required', {}, 400, corsHeaders);
         
-        const sshUser = user || 'ubuntu';
+        const _sshUser = user || 'ubuntu';
+        void _sshUser;
         const sshPort = parseInt(port) || 22;
         
         try {
@@ -2334,7 +2294,6 @@ console.log('✅ Vishwakarma → Local auth configured');`;
 
        // ── Golden Path Bootstrap ──────────────────────────────────────────
       if (path === '/golden' && method === 'GET') {
-        /* eslint-disable no-useless-escape */
         const bootstrap = `#!/bin/bash
 # ==============================================================================
 # NISHA — GOLDEN PATH BOOTSTRAP
