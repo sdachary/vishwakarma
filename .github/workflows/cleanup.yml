@@ -44,12 +44,14 @@ jobs:
       - name: Run Cloudflare cleanup (Pages + Workers)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_API_EMAIL: ${{ secrets.CLOUDFLARE_API_EMAIL }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-          const apiKey = process.env.CLOUDFLARE_API_TOKEN;
+          const apiKey = process.env.CLOUDFLARE_API_KEY;
+          const apiEmail = process.env.CLOUDFLARE_API_EMAIL;
           const RETAIN = 5; // keep newest 5 per project/script
           const dryRun = process.env.DRY_RUN === 'true';
 
@@ -62,30 +64,58 @@ jobs:
                 url += '/' + path;
               }
             }
+            console.log(`    Request: ${method} ${url}`);
             const response = await fetch(url, {
               method,
               headers: {
-                'Authorization': `Bearer ${apiKey}`,
+                'X-Auth-Key': apiKey,
+                'X-Auth-Email': apiEmail,
                 'Content-Type': 'application/json'
               },
               body: body ? JSON.stringify(body) : undefined
             });
-            return response.json();
+            const responseText = await response.text();
+            console.log(`    Response status: ${response.status}`);
+            console.log(`    Response headers: ${JSON.stringify(Object.fromEntries(response.headers))}`);
+            console.log(`    Response body: ${responseText.substring(0, 1000)}`);
+            try {
+              return JSON.parse(responseText);
+            } catch (e) {
+              console.error(`Failed to parse response: ${responseText.substring(0, 200)}`);
+              throw e;
+            }
           }
 
-          // Generic paginated fetch
-          async function fetchAll(basePath, itemKey) {
+          // Generic fetch with support for different pagination styles
+          // paginationStyle: 'page' (page/per_page), 'cursor' (cursor/limit), 'none' (no pagination)
+          async function fetchAll(basePath, itemKey, paginationStyle = 'page') {
             let all = [];
-            let page = 1;
-            const perPage = 50;
+            let cursor = null;
+            const limit = 50;
             while (true) {
-              const res = await cfRequest(`${basePath}?page=${page}&per_page=${perPage}`);
-              if (!res.success) throw new Error(`Failed: ${JSON.stringify(res.errors)}`);
+              let url = basePath;
+              if (paginationStyle === 'page') {
+                url += `?per_page=100`;
+              } else if (paginationStyle === 'cursor') {
+                url += cursor ? `?cursor=${cursor}&limit=100` : `?limit=100`;
+              }
+              console.log(`    Fetching: ${url}`);
+              const res = await cfRequest(url);
+              if (!res.success) {
+                console.error(`    API Error: ${JSON.stringify(res.errors)}`);
+                console.error(`    Request URL: ${url}`);
+                throw new Error(`Failed: ${JSON.stringify(res.errors)}`);
+              }
               const items = res.result[itemKey] || res.result;
               if (!items || items.length === 0) break;
               all = all.concat(items);
-              if (items.length < perPage) break;
-              page++;
+              // For cursor pagination, check for next cursor
+              if (paginationStyle === 'cursor' && res.result_info?.cursor) {
+                cursor = res.result_info.cursor;
+                console.log(`    Next cursor: ${cursor}`);
+              } else {
+                break;
+              }
             }
             return all;
           }
@@ -116,34 +146,34 @@ jobs:
 
           async function cleanup() {
             try {
-              // 1) Cloudflare Pages projects
+              // 1) Cloudflare Pages projects (uses cursor-based pagination)
               console.log('=== Cloudflare Pages ===');
-              const pagesProjects = await fetchAll('/pages/projects', 'result');
+              const pagesProjects = await fetchAll('/pages/projects', 'result', 'cursor');
               console.log(`Found ${pagesProjects.length} Pages projects: ${pagesProjects.map(p => p.name).join(', ')}`);
               for (const project of pagesProjects) {
                 console.log(`\nProject: ${project.name}`);
-                const deployments = await fetchAll(`/pages/projects/${project.name}/deployments`, 'result');
+                const deployments = await fetchAll(`/pages/projects/${project.name}/deployments`, 'result', 'page');
                 await cleanupList(deployments, 'Deployments', `/pages/projects/${project.name}/deployments/{id}?force=true`);
               }
 
-              // 2) Cloudflare Workers scripts
+              // 2) Cloudflare Workers scripts (no pagination support on this endpoint)
               console.log('\n=== Cloudflare Workers ===');
-              const workersScripts = await fetchAll('/workers/scripts', 'result');
+              const workersScripts = await fetchAll('/workers/scripts', 'result', false);
               console.log(`Found ${workersScripts.length} Workers scripts: ${workersScripts.map(s => s.script_name).join(', ')}`);
               for (const script of workersScripts) {
                 console.log(`\nScript: ${script.script_name}`);
                 // Workers deployments are under the script
-                const deployments = await fetchAll(`/workers/scripts/${script.script_name}/deployments`, 'result');
+                const deployments = await fetchAll(`/workers/scripts/${script.script_name}/deployments`, 'result', 'page');
                 await cleanupList(deployments, 'Deployments', `/workers/scripts/${script.script_name}/deployments/{id}`);
               }
 
-              // 3) Workers services (if any)
+              // 3) Workers services (if any) - no pagination support on this endpoint
               console.log('\n=== Cloudflare Workers Services ===');
-              const services = await fetchAll('/workers/services', 'result');
+              const services = await fetchAll('/workers/services', 'result', false);
               console.log(`Found ${services.length} services: ${services.map(s => s.name).join(', ')}`);
               for (const service of services) {
                 console.log(`\nService: ${service.name}`);
-                const deployments = await fetchAll(`/workers/services/${service.name}/deployments`, 'result');
+                const deployments = await fetchAll(`/workers/services/${service.name}/deployments`, 'result', 'page');
                 await cleanupList(deployments, 'Deployments', `/workers/services/${service.name}/deployments/{id}`);
               }
 
