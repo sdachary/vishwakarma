@@ -1,0 +1,8 @@
+{
+  "api_url": "https://vishwakarma.vayalabs.in",
+  "email": "your-email@example.com",
+  "password": "your-password",
+  "node_name": "my-computer",
+  "poll_interval": 5,
+  "heartbeat_interval": 15
+}
