@@ -157,21 +157,30 @@ jobs:
               console.log('\n=== Cloudflare Workers ===');
               const workersScripts = await fetchAll('/workers/scripts', 'result', false);
               console.log(`Found ${workersScripts.length} Workers scripts: ${workersScripts.map(s => s.script_name).join(', ')}`);
-              for (const script of workersScripts) {
+              // Filter out scripts with empty/undefined names to avoid 404 errors
+              const validScripts = workersScripts.filter(s => s.script_name);
+              for (const script of validScripts) {
                 console.log(`\nScript: ${script.script_name}`);
                 // Workers deployments are under the script
                 const deployments = await fetchAll(`/workers/scripts/${script.script_name}/deployments`, 'result', 'page');
                 await cleanupList(deployments, 'Deployments', `/workers/scripts/${script.script_name}/deployments/{id}`);
+              }
+              if (validScripts.length !== workersScripts.length) {
+                console.log(`  Skipped ${workersScripts.length - validScripts.length} scripts with empty names`);
               }
 
               // 3) Workers services (if any) - no pagination support on this endpoint
               console.log('\n=== Cloudflare Workers Services ===');
               const services = await fetchAll('/workers/services', 'result', false);
               console.log(`Found ${services.length} services: ${services.map(s => s.name).join(', ')}`);
-              for (const service of services) {
+              const validServices = services.filter(s => s.name);
+              for (const service of validServices) {
                 console.log(`\nService: ${service.name}`);
                 const deployments = await fetchAll(`/workers/services/${service.name}/deployments`, 'result', 'page');
                 await cleanupList(deployments, 'Deployments', `/workers/services/${service.name}/deployments/{id}`);
+              }
+              if (validServices.length !== services.length) {
+                console.log(`  Skipped ${services.length - validServices.length} services with empty names`);
               }
 
             } catch (err) {
