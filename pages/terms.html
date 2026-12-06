@@ -43,7 +43,7 @@
  footer { text-align: center; padding: 32px 0 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink4); }
  @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } }
  </style>
-  <script src="/shared/sentry.js"></script>
+ <script src="/shared/sentry.js"></script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -58,7 +58,7 @@
 
  <div class="page-header" id="main" tabindex="-1">
  <h1>Terms of Service</h1>
-  <div class="last-updated">Last updated: <span>September 28, 2026</span></div>
+ <div class="last-updated">Last updated: <span>December 6, 2026</span></div>
  </div>
 
  <div class="section">
@@ -66,14 +66,15 @@
  <p>By accessing or using Vishwakarma ("the Service"), you agree to be bound by these Terms. If you do not agree, do not use the Service.</p>
  </div>
 
-  <div class="section">
-  <h2>2. Description of Service</h2>
-  <p>Managed setup, and optionally ongoing maintenance, for infrastructure that runs in a cloud
-  account <strong>you own</strong>. We provision into your account using credentials you provide.
-  You can delete the resources at any time and they remain yours; we do not host your
-  infrastructure, resell it, or hold it on your behalf.</p>
-  <p>We do not offer an uptime guarantee or service level agreement.</p>
-  </div>
+ <div class="section">
+ <h2>2. Description of Service</h2>
+ <p>Managed setup, and optionally ongoing maintenance, for infrastructure that runs in a cloud
+ account <strong>you own</strong>. We provision into your account using credentials you provide.
+ You can delete the resources at any time and they remain yours; we do not host your
+ infrastructure, resell it, or hold it on your behalf.</p>
+ <p>We do not offer an uptime guarantee or service level agreement.</p>
+ <p><strong>Provider Marketplace:</strong> Vishwakarma also operates a compute marketplace where you may register your computer as a compute provider (a "node") to run tasks for task creators and earn rewards. The marketplace connects compute providers with task creators. The provider keeps 80% of gross earnings; the platform takes 20% commission. All settlements are in integer paise through the chitragupta ledger.</p>
+ </div>
 
  <div class="section">
  <h2>3. User Accounts</h2>
@@ -97,23 +98,24 @@
  </ul>
  </div>
 
-  <div class="section">
-  <h2>5. Payments &amp; Subscriptions</h2>
-  <p>We charge our own service fee, and nothing else. There is no markup on any provider and no
-  commission from any provider.</p>
-  <ul>
-  <li>The service fee is a one-time setup fee plus, if you choose it, a recurring maintenance fee. The amount is shown before you confirm.</li>
-  <li><strong>We do not resell or pass through provider charges.</strong> You pay cloud providers directly, in your own account, on your own billing.</li>
-  <li>Provider costs, overages and any paid usage are your responsibility. Some choices can be billed to you directly by the provider — for example, a region or machine size outside that provider's free tier.</li>
-  <li>Provisioning begins only after we have confirmed your payment. We do not start work on an unconfirmed order.</li>
-  <li><strong>No free tier is guaranteed.</strong> Providers can change or withdraw their free tiers. That is outside our control and is not grounds for a refund.</li>
-  <li>Fees are exclusive of taxes, which are your responsibility.</li>
-  <li>The recurring fee is optional. Cancelling it ends maintenance; it does not delete your infrastructure.</li>
-  </ul>
-  </div>
+ <div class="section">
+ <h2>5. Payments &amp; Subscriptions</h2>
+ <p>We charge our own service fee, and nothing else. There is no markup on any provider and no
+ commission from any provider.</p>
+ <ul>
+ <li>The service fee is a one-time setup fee plus, if you choose it, a recurring maintenance fee. The amount is shown before you confirm.</li>
+ <li><strong>We do not resell or pass through provider charges.</strong> You pay cloud providers directly, in your own account, on your own billing.</li>
+ <li>Provider costs, overages and any paid usage are your responsibility. Some choices can be billed to you directly by the provider — for example, a region or machine size outside that provider's free tier.</li>
+ <li>Provisioning begins only after we have confirmed your payment. We do not start work on an unconfirmed order.</li>
+ <li><strong>No free tier is guaranteed.</strong> Providers can change or withdraw their free tiers. That is outside our control and is not grounds for a refund.</li>
+ <li>Fees are exclusive of taxes, which are your responsibility.</li>
+ <li>The recurring fee is optional. Cancelling it ends maintenance; it does not delete your infrastructure.</li>
+ </ul>
+ <p><strong>Provider Earnings:</strong> As a compute provider, you earn 80% of gross job value (the platform takes 20% commission). All amounts are in integer paise. The split is enforced by database constraint: <code>gross = commission + net</code>. Payouts are requested via UPI and processed through the chitragupta ledger. KYC state on your provider profile gates the first withdrawal.</p>
+ </div>
 
  <div class="section">
- <h2>6. Data & Privacy</h2>
+ <h2>6. Data &amp; Privacy</h2>
  <p>Your use of the Service is governed by our <a href="/privacy">Privacy Policy</a>, which is incorporated by reference.</p>
  </div>
 

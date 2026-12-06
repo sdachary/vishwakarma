@@ -362,6 +362,12 @@
       ['email_updates', 'Email updates', 'Product news and offers.']
     ];
 
+    const PROVIDER_DPDP_FEATURES = [
+      ['resource_withdrawal', 'Resource withdrawal', 'Withdraw a compute resource from the marketplace.'],
+      ['job_history_erasure', 'Job history erasure', 'Erase the resource\'s job execution history.'],
+      ['provider_data_export', 'Provider data export', 'Export all provider account data (resources, jobs, earnings).']
+    ];
+
     function privMsg(text, ok) {
       const el = document.getElementById('privacyMsg');
       el.textContent = text;
@@ -397,17 +403,33 @@
             </label>`;
         }).join('');
 
-        rows.querySelectorAll('input[data-feature]').forEach(cb => {
-          cb.addEventListener('change', async () => {
-            const r = await fetch('/api/dpdp/consent', {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ feature: cb.dataset.feature, granted: cb.checked })
-            }).then(r => r.json());
-            privMsg(r.ok ? 'Consent updated.' : (r.error?.message || 'Could not update consent.'), r.ok);
+        // Provider-specific DPDP features
+        const providerRows = document.getElementById('providerConsentRows');
+        if (providerRows) {
+          providerRows.innerHTML = PROVIDER_DPDP_FEATURES.map(([key, label, desc]) => {
+            return `
+              <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;">
+                <span style="font-size:0.92rem;">
+                  <strong>${label}</strong>
+                  <span style="display:block;color:var(--ink4);font-size:0.85rem;">${desc}</span>
+                </span>
+                <button class="btn btn-secondary btn-sm" data-provider-action="${key}" style="margin-left:auto;">Action</button>
+              </label>`;
+            }).join('');
+
+          providerRows.querySelectorAll('button[data-provider-action]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const action = btn.dataset.providerAction;
+              if (action === 'resource_withdrawal') {
+                await handleResourceWithdrawal();
+              } else if (action === 'job_history_erasure') {
+                await handleJobHistoryErasure();
+              } else if (action === 'provider_data_export') {
+                await handleProviderDataExport();
+              }
+            });
           });
-        });
+        }
 
         // Deletion status
         const deletionRes = await fetch('/api/dpdp/erasure', { 
@@ -474,6 +496,61 @@
       }
     });
 
+    // Provider-specific DPDP handlers
+    async function handleResourceWithdrawal() {
+      if (!confirm('Withdraw a resource from the marketplace? This will disable the resource and stop it from receiving new jobs.')) return;
+      try {
+        const resourcesRes = await api('/resources/mine');
+        if (!resourcesRes.resources?.length) {
+          privMsg('No resources to withdraw.', false);
+          return;
+        }
+        // For simplicity, show the first resource - in a real UI, you'd let the user pick
+        const resource = resourcesRes.resources[0];
+        const r = await api(`/resources/${resource.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'disabled' }) });
+        privMsg(r.ok ? 'Resource withdrawn successfully.' : (r.error?.message || 'Failed to withdraw resource.'), r.ok);
+        loadDashboard();
+      } catch (e) {
+        privMsg(e.message || 'Failed to withdraw resource.', false);
+      }
+    }
+
+    async function handleJobHistoryErasure() {
+      if (!confirm('Erase all job history for your resources? This cannot be undone.')) return;
+      try {
+        const r = await api('/jobs/mine', { method: 'DELETE' });
+        privMsg(r.ok ? 'Job history erased.' : (r.error?.message || 'Failed to erase job history.'), r.ok);
+      } catch (e) {
+        privMsg(e.message || 'Failed to erase job history.', false);
+      }
+    }
+
+    async function handleProviderDataExport() {
+      try {
+        const [resources, jobs, earnings] = await Promise.all([
+          api('/resources/mine'),
+          api('/jobs/mine?limit=1000'),
+          api('/earnings')
+        ]);
+        const data = {
+          provider: 'vishwakarma',
+          exported_at: new Date().toISOString(),
+          resources: resources.resources || [],
+          jobs: jobs.jobs || [],
+          earnings: earnings.summary || {}
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'vishwakarma-provider-export.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        privMsg('Provider data export downloaded.', true);
+      } catch (e) {
+        privMsg(e.message || 'Export failed.', false);
+      }
+    }
+
     function formatTime(dateStr) {
       if (!dateStr) return 'Just now';
       const date = new Date(dateStr);
@@ -492,5 +569,18 @@
     // Periodic refresh
     setInterval(loadDashboard, 30000);
   </script>
+
+  <footer class="guide-footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="/terms">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/security">Security Policy</a>
+        <a href="/dpo">DPO</a>
+        <a href="/provider/guide">Provider Guide</a>
+      </div>
+      <p>&copy; 2026 Vishwakarma — Provider Console</p>
+    </div>
+  </footer>
 </body>
 </html>

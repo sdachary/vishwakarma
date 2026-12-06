@@ -61,7 +61,7 @@
  .sla-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--green-lt); color: var(--green); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
  @media (max-width: 640px) { .container { padding: 24px 16px; } .page-header h1 { font-size: 24px; } .card-row { flex-direction: column; align-items: flex-start; gap: 4px; } }
  </style>
-  <script src="/shared/sentry.js"></script>
+ <script src="/shared/sentry.js"></script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -113,16 +113,38 @@
  </div>
 
  <div class="section">
+ <h2>Provider Marketplace DPO Notes</h2>
+ <p>The provider marketplace extends DPO coverage to compute providers. The DPO SLA for provider-specific grievances is <strong>&lt; 72 hours</strong> (aligned with DPDP Act 2023 breach notification). <em>Note: The legacy karma platform promised 48 hours; vishwakarma's 72-hour SLA aligns with the DPDP Act 2023 breach notification requirement and applies uniformly.</em></p>
+ </div>
+
+ <div class="section">
  <h2>Breach Notification Process</h2>
  <p>In the event of a data breach involving personal data, we follow this process:</p>
  <div class="card">
  <ul class="step-list">
- <li data-step="1"><strong>Detection & Containment</strong> — Identify the breach scope and immediately contain the incident. Isolate affected systems and preserve forensic evidence.</li>
- <li data-step="2"><strong>Assessment & Classification</strong> — Assess risk to data subjects. Classify severity based on data type, volume, and potential harm. Determine if notification is required.</li>
+ <li data-step="1"><strong>Detection &amp; Containment</strong> — Identify the breach scope and immediately contain the incident. Isolate affected systems and preserve forensic evidence.</li>
+ <li data-step="2"><strong>Assessment &amp; Classification</strong> — Assess risk to data subjects. Classify severity based on data type, volume, and potential harm. Determine if notification is required.</li>
  <li data-step="3"><strong>Notification</strong> — Notify affected data subjects and the Data Protection Board of India (DPBI) within 72 hours. Provide breach details, data involved, and remediation steps.</li>
- <li data-step="4"><strong>Remediation & Review</strong> — Implement corrective measures, patch vulnerabilities, and conduct a post-incident review. Update incident response playbook.</li>
+ <li data-step="4"><strong>Remediation &amp; Review</strong> — Implement corrective measures, patch vulnerabilities, and conduct a post-incident review. Update incident response playbook.</li>
  </ul>
  </div>
+ </div>
+
+ <div class="section">
+ <h2>Your Rights</h2>
+ <p>Under the DPDP Act 2023, you have the right to:</p>
+ <ul>
+ <li><strong>Access</strong> — Request a copy of all personal data we hold</li>
+ <li><strong>Correction</strong> — Update inaccurate or incomplete data</li>
+ <li><strong>Erasure</strong> — Request deletion of your account and associated data</li>
+ <li><strong>Withdraw Consent</strong> — Revoke consent for specific processing at any time</li>
+ <li><strong>Data Portability</strong> — Export your data in machine-readable format</li>
+ <li><strong>Grievance</strong> — File a complaint with our DPO</li>
+ </ul>
+ <p style="margin-top: 1rem; color: var(--ink4); font-size: 0.875rem;">
+ You also have the right to file a complaint with the Data Protection Board of India (DPBI).
+ </p>
+ <p><strong>Provider-specific rights:</strong> withdraw a resource, erase the resource's job history, export provider account data via the Provider Dashboard.</p>
  </div>
 
  <div class="section">
@@ -175,7 +197,7 @@
  <p>If you are not satisfied with our response, you may escalate to the Data Protection Board of India (DPBI):</p>
  <p style="margin-top:8px;">
  <a href="https://complaints.dpbi.gov.in" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;font-weight:500;">
- complaints.dpbi.gov.in 
+ complaints.dpbi.gov.in
  </a>
  </p>
  </div>
