@@ -44,14 +44,12 @@ jobs:
       - name: Run Cloudflare cleanup (Pages + Workers)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_API_EMAIL: ${{ secrets.CLOUDFLARE_API_EMAIL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-          const apiKey = process.env.CLOUDFLARE_API_KEY;
-          const apiEmail = process.env.CLOUDFLARE_API_EMAIL;
+          const apiKey = process.env.CLOUDFLARE_API_TOKEN;
           const RETAIN = 5; // keep newest 5 per project/script
           const dryRun = process.env.DRY_RUN === 'true';
 
@@ -68,15 +66,13 @@ jobs:
             const response = await fetch(url, {
               method,
               headers: {
-                'X-Auth-Key': apiKey,
-                'X-Auth-Email': apiEmail,
+                'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
               },
               body: body ? JSON.stringify(body) : undefined
             });
             const responseText = await response.text();
             console.log(`    Response status: ${response.status}`);
-            console.log(`    Response headers: ${JSON.stringify(Object.fromEntries(response.headers))}`);
             console.log(`    Response body: ${responseText.substring(0, 1000)}`);
             try {
               return JSON.parse(responseText);
@@ -86,21 +82,22 @@ jobs:
             }
           }
 
-          // Generic fetch with support for different pagination styles
-          // paginationStyle: 'page' (page/per_page), 'cursor' (cursor/limit), 'none' (no pagination)
-          async function fetchAll(basePath, itemKey, paginationStyle = 'page') {
+
+          // Generic fetch - API token uses cursor pagination for some endpoints, page/per_page for others
+          // Just fetch first page (newest items first) - we only need top 5 anyway
+          async function fetchAll(basePath, itemKey, useCursor = false) {
             let all = [];
             let cursor = null;
-            const limit = 50;
             while (true) {
               let url = basePath;
-              if (paginationStyle === 'page') {
-                url += `?per_page=100`;
-              } else if (paginationStyle === 'cursor') {
+              if (useCursor) {
                 url += cursor ? `?cursor=${cursor}&limit=100` : `?limit=100`;
+              } else {
+                url += `?per_page=100`;
               }
               console.log(`    Fetching: ${url}`);
               const res = await cfRequest(url);
+              console.log(`    Response: success=${res.success}, errors=${JSON.stringify(res.errors)}`);
               if (!res.success) {
                 console.error(`    API Error: ${JSON.stringify(res.errors)}`);
                 console.error(`    Request URL: ${url}`);
@@ -110,7 +107,7 @@ jobs:
               if (!items || items.length === 0) break;
               all = all.concat(items);
               // For cursor pagination, check for next cursor
-              if (paginationStyle === 'cursor' && res.result_info?.cursor) {
+              if (useCursor && res.result_info?.cursor) {
                 cursor = res.result_info.cursor;
                 console.log(`    Next cursor: ${cursor}`);
               } else {
