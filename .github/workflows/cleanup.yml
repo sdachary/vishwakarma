@@ -1,17 +1,25 @@
-name: Cleanup (Cloudflare + GitHub Actions)
+name: Cleanup (Cloudflare Pages + Workers + GitHub Actions)
 
-# One combined clean-up: retains the newest 5 Cloudflare Pages deployments and
-# the newest 5 GitHub Actions runs per workflow, purging the rest along with
-# stale artifacts. Mirrors vishwakarma's old cloudflare-cleanup.yml retention.
-# Runs daily + on-demand. The two jobs are independent and run in parallel.
+# One combined clean-up: retains the newest 5 Cloudflare Pages deployments,
+# newest 5 Workers deployments, and newest 5 GitHub Actions runs per workflow,
+# purging the rest along with stale artifacts.
+# Runs daily at 1 AM UTC + on-demand. The jobs run in parallel.
+#
+# Required secrets:
+#   CLOUDFLARE_ACCOUNT_ID       - Cloudflare account ID
+#   CLOUDFLARE_API_TOKEN        - Cloudflare API token (Account scope, Pages/Workers read+delete)
+#   GH_CLEANUP_PAT              - GitHub PAT (classic or fine-grained) with:
+#                                 - Repo scope: Actions read+write (for cross-repo cleanup)
+#                                 - Admin: Actions read+write (for artifact deletion)
+#                                 If not set, falls back to GITHUB_TOKEN (host repo only)
 
 on:
   schedule:
-    - cron: '0 1 * * *' # Daily at 1 AM
+    - cron: '0 1 * * 0' # Weekly on Sunday at 1 AM UTC
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'GitHub-runs job: preview what would be deleted, change nothing'
+        description: 'Preview what would be deleted (GitHub runs + Cloudflare deployments), change nothing'
         type: boolean
         default: false
 
@@ -21,7 +29,7 @@ concurrency:
 
 jobs:
   cloudflare:
-    name: Cloudflare deployments (keep top 5)
+    name: Cloudflare Pages + Workers (keep top 5 each)
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
@@ -33,17 +41,20 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Run Cloudflare cleanup
+      - name: Run Cloudflare cleanup (Pages + Workers)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           node <<'EOF'
           const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
           const apiKey = process.env.CLOUDFLARE_API_TOKEN;
+          const RETAIN = 5; // keep newest 5 per project/script
+          const dryRun = process.env.DRY_RUN === 'true';
 
-          async function cfRequest(path, method = 'GET') {
-            let url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects`;
+          async function cfRequest(path, method = 'GET', body) {
+            let url = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
             if (path) {
               if (path.startsWith('?')) {
                 url += path;
@@ -51,71 +62,91 @@ jobs:
                 url += '/' + path;
               }
             }
-
             const response = await fetch(url, {
               method,
               headers: {
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
-              }
+              },
+              body: body ? JSON.stringify(body) : undefined
             });
             return response.json();
           }
 
-          async function fetchAllProjects() {
-            // Projects API might not support pagination via query params
-            const res = await cfRequest('');
-            if (!res.success) throw new Error(`Failed to fetch projects: ${JSON.stringify(res.errors)}`);
-            return res.result.map(p => p.name);
-          }
-
-          async function fetchAllDeployments(project) {
+          // Generic paginated fetch
+          async function fetchAll(basePath, itemKey) {
             let all = [];
             let page = 1;
-            const perPage = 25;
+            const perPage = 50;
             while (true) {
-              const res = await cfRequest(`${project}/deployments?page=${page}&per_page=${perPage}`);
-              if (!res.success) throw new Error(`Failed to fetch deployments for ${project}: ${JSON.stringify(res.errors)}`);
-              all = all.concat(res.result);
-              if (!res.result || res.result.length < perPage) break;
+              const res = await cfRequest(`${basePath}?page=${page}&per_page=${perPage}`);
+              if (!res.success) throw new Error(`Failed: ${JSON.stringify(res.errors)}`);
+              const items = res.result[itemKey] || res.result;
+              if (!items || items.length === 0) break;
+              all = all.concat(items);
+              if (items.length < perPage) break;
               page++;
             }
             return all;
           }
 
-          async function cleanup() {
-            try {
-              console.log('Discovering all projects...');
-              const projects = await fetchAllProjects();
-              console.log(`Found ${projects.length} projects: ${projects.join(', ')}`);
-
-              for (const project of projects) {
-                console.log(`\nChecking project: ${project}`);
-                const deployments = await fetchAllDeployments(project);
-                console.log(`Total deployments found: ${deployments.length}`);
-
-                if (deployments.length <= 5) {
-                  console.log(`Only ${deployments.length} deployments found. Skipping cleanup.`);
-                  continue;
-                }
-
-                const sorted = deployments.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
-
-                const toKeep = sorted.slice(0, 5);
-                const toDelete = sorted.slice(5);
-
-                console.log(`Retaining top 5 deployments:`);
-                toKeep.forEach(d => console.log(`   - ${d.id} (${d.created_on}) [${d.environment}]`));
-
-                console.log(`Purging ${toDelete.length} older deployments...`);
-                for (const d of toDelete) {
-                  console.log(`  Deleting ${d.id} (${d.created_on})`);
-                  const res = await cfRequest(`${project}/deployments/${d.id}?force=true`, 'DELETE');
-                  if (!res.success) {
-                    console.warn(`  Error deleting ${d.id}:`, res.errors[0]?.message || 'Unknown error');
-                  }
+          // Clean up a paginated list: sort by created_on desc, keep top RETAIN
+          async function cleanupList(items, itemType, deletePath) {
+            if (!items || items.length === 0) return { kept: 0, deleted: 0 };
+            const sorted = items.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
+            if (sorted.length <= RETAIN) {
+              console.log(`  ${itemType}: only ${sorted.length} found, skipping`);
+              return { kept: sorted.length, deleted: 0 };
+            }
+            const toKeep = sorted.slice(0, RETAIN);
+            const toDelete = sorted.slice(RETAIN);
+            console.log(`  ${itemType}: retaining ${toKeep.length}, deleting ${toDelete.length}`);
+            for (const d of toDelete) {
+              const id = d.id || d.script_name;
+              console.log(`    ${dryRun ? '[dry] would delete' : 'Deleting'} ${id} (${d.created_on})`);
+              if (!dryRun) {
+                const res = await cfRequest(deletePath.replace('{id}', id), 'DELETE');
+                if (!res.success) {
+                  console.warn(`    Error deleting ${id}:`, res.errors?.[0]?.message || 'Unknown');
                 }
               }
+            }
+            return { kept: toKeep.length, deleted: toDelete.length };
+          }
+
+          async function cleanup() {
+            try {
+              // 1) Cloudflare Pages projects
+              console.log('=== Cloudflare Pages ===');
+              const pagesProjects = await fetchAll('/pages/projects', 'result');
+              console.log(`Found ${pagesProjects.length} Pages projects: ${pagesProjects.map(p => p.name).join(', ')}`);
+              for (const project of pagesProjects) {
+                console.log(`\nProject: ${project.name}`);
+                const deployments = await fetchAll(`/pages/projects/${project.name}/deployments`, 'result');
+                await cleanupList(deployments, 'Deployments', `/pages/projects/${project.name}/deployments/{id}?force=true`);
+              }
+
+              // 2) Cloudflare Workers scripts
+              console.log('\n=== Cloudflare Workers ===');
+              const workersScripts = await fetchAll('/workers/scripts', 'result');
+              console.log(`Found ${workersScripts.length} Workers scripts: ${workersScripts.map(s => s.script_name).join(', ')}`);
+              for (const script of workersScripts) {
+                console.log(`\nScript: ${script.script_name}`);
+                // Workers deployments are under the script
+                const deployments = await fetchAll(`/workers/scripts/${script.script_name}/deployments`, 'result');
+                await cleanupList(deployments, 'Deployments', `/workers/scripts/${script.script_name}/deployments/{id}`);
+              }
+
+              // 3) Workers services (if any)
+              console.log('\n=== Cloudflare Workers Services ===');
+              const services = await fetchAll('/workers/services', 'result');
+              console.log(`Found ${services.length} services: ${services.map(s => s.name).join(', ')}`);
+              for (const service of services) {
+                console.log(`\nService: ${service.name}`);
+                const deployments = await fetchAll(`/workers/services/${service.name}/deployments`, 'result');
+                await cleanupList(deployments, 'Deployments', `/workers/services/${service.name}/deployments/{id}`);
+              }
+
             } catch (err) {
               console.error('Cloudflare cleanup failed:', err.message);
               process.exit(1);
