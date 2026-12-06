@@ -2422,6 +2422,23 @@ sudo bash golden-path.sh
           return env.ASSETS.fetch(new Request(new URL('/landing', request.url), request));
         }
 
+        // /provider/* → provider console pages (authenticated)
+        if (path === '/provider' || path.startsWith('/provider/')) {
+          // Require authentication for provider console
+          const me = await verifyCookieSession(request, env);
+          if (!me?.email) {
+            // Redirect to login with return URL
+            const loginUrl = new URL('/login', request.url);
+            loginUrl.searchParams.set('redirect', path);
+            return new Response(null, {
+              status: 302,
+              headers: { Location: loginUrl.toString() }
+            });
+          }
+          // Serve the provider page from assets
+          return env.ASSETS.fetch(request);
+        }
+
          // Everything else → pass through to CF Pages asset server
          return env.ASSETS.fetch(request);
        }
