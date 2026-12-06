@@ -655,6 +655,11 @@ import { buildEnv, buildStartup } from '../engine/providers/script.mjs';
 import { probeUrl } from '../engine/providers/gcp-vm.mjs';
 import { PROVIDERS } from '../engine/providers/index.mjs';
 
+// Provider Marketplace API (P4 — KAN-184)
+import { onRequest as providerResources } from './api/provider/resources.js';
+import { onRequest as providerJobs } from './api/provider/jobs.js';
+import { onRequest as providerEarnings } from './api/provider/earnings.js';
+
 // Values the customer supplied for inputs the manifest marks `secret`. These are
 // credentials (an SSH key, a GitHub PAT) and are held apart from the order record
 // so the order document itself stays safe to read, log or return over the API.
@@ -982,6 +987,17 @@ export default {
        if (path === '/api/dpdp/grievance' && method === 'POST') {
          return handleDPDPGrievance(request, env, corsHeaders, j);
        }
+
+        // Provider Marketplace API (P4 — KAN-184)
+        if (path.startsWith('/api/provider/resources')) {
+          return providerResources({ request, env });
+        }
+        if (path.startsWith('/api/provider/jobs')) {
+          return providerJobs({ request, env });
+        }
+        if (path.startsWith('/api/provider/earnings')) {
+          return providerEarnings({ request, env });
+        }
 
       // SERVICE CATALOGUE + PAID ORDERS
       // ════════════════════════════════════════════════════════════════════════
