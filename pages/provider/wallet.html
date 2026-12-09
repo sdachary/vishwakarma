@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wallet — Vishwakarma Provider Console</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/components.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="../shared/nav.js"></script>
+</head>
+<body>
+  <nav class="provider-nav" data-nav>
+    <div class="nav-inner">
+      <a href="/provider" class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">Provider Console</span>
+      </a>
+      <div class="nav-links" role="navigation" aria-label="Provider navigation">
+        <a href="/provider/dashboard" class="nav-link">Dashboard</a>
+        <a href="/provider/wallet" class="nav-link active" aria-current="page">Wallet</a>
+        <a href="/provider/setup" class="nav-link">Node Setup</a>
+        <a href="/provider/guide" class="nav-link">Guide</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="provider-main" role="main">
+    <div class="container">
+      <header class="provider-header">
+        <div class="header-title">
+          <h1>Wallet</h1>
+          <p>Manage your earnings and request withdrawals.</p>
+        </div>
+      </header>
+
+      <section class="balance-section double-bezel" aria-labelledby="balance-title">
+        <div class="bezel-core" style="padding: 40px;">
+          <div class="balance-label">Available Balance</div>
+          <div class="balance-amount" id="balanceAmount">₹0.00</div>
+          <div class="balance-actions">
+            <button class="btn btn-white" id="withdrawBtn">Withdraw</button>
+            <button class="btn btn-outline" id="viewHistoryBtn">View History</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="stats-grid">
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-value" id="monthlyEarnings">₹0.00</div>
+            <div class="stat-label">This Month</div>
+          </div>
+        </div>
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-value" id="totalEarned">₹0.00</div>
+            <div class="stat-label">Total Earned</div>
+          </div>
+        </div>
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-value" id="pendingPayout">₹0.00</div>
+            <div class="stat-label">Pending Withdrawal</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="payout-section double-bezel" aria-labelledby="payout-title">
+        <div class="bezel-core" style="padding: 24px;">
+          <h2 id="payout-title" class="section-title">Request Withdrawal</h2>
+          <form class="payout-form" id="payoutForm">
+            <div class="form-group">
+              <label for="payoutDest">UPI ID</label>
+              <input type="text" id="payoutDest" placeholder="yourname@upi" required>
+            </div>
+            <div class="form-group">
+              <label for="payoutAmount">Amount (₹)</label>
+              <input type="number" id="payoutAmount" placeholder="100" min="1" step="0.01" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Request Withdrawal</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="transactions-section double-bezel" aria-labelledby="transactions-title">
+        <div class="bezel-core">
+          <h2 id="transactions-title" class="section-title">Recent Transactions</h2>
+          <div class="transactions" id="transactionList">
+            <div class="empty-state" style="padding: 40px; text-align: center; color: var(--ink4);">
+              No transactions yet.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ledger-verification double-bezel" aria-labelledby="ledger-title">
+        <div class="bezel-core" style="padding: 24px;">
+          <h2 id="ledger-title" class="section-title">Ledger Verification</h2>
+          <p class="text-muted" style="margin-bottom: 16px;">Cross-checked against the chitragupta ledger (source of truth).</p>
+          <div id="ledgerData" class="text-sm" style="font-family: var(--mono); background: var(--bg2); padding: 16px; border-radius: var(--r-md); max-height: 300px; overflow: auto;">
+            Loading...
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Withdrawal Modal -->
+  <div id="withdrawModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="withdraw-modal-title" hidden>
+    <div class="modal double-bezel large">
+      <div class="bezel-core">
+        <div class="modal-header">
+          <h2 id="withdraw-modal-title">Request Withdrawal</h2>
+          <button class="modal-close" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="withdrawForm">
+            <div class="form-group">
+              <label for="withdrawDest">UPI ID</label>
+              <input type="text" id="withdrawDest" placeholder="yourname@upi" required>
+            </div>
+            <div class="form-group">
+              <label for="withdrawAmount">Amount (₹)</label>
+              <input type="number" id="withdrawAmount" placeholder="100" min="1" step="0.01" required>
+            </div>
+            <div id="withdrawError" class="text-sm" style="color: var(--red); margin-top: 8px; display: none;"></div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancelWithdrawBtn">Cancel</button>
+          <button class="btn btn-primary" id="confirmWithdrawBtn">Confirm Withdrawal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initNav } from '../shared/nav.js';
+    initNav();
+
+    // Modal handling
+    const withdrawModal = document.getElementById('withdrawModal');
+    const withdrawBtn = document.getElementById('withdrawBtn');
+    const withdrawCloseBtn = withdrawModal.querySelector('.modal-close');
+    const withdrawCancelBtn = document.getElementById('cancelWithdrawBtn');
+    const withdrawConfirmBtn = document.getElementById('confirmWithdrawBtn');
+
+    function openWithdrawModal() {
+      withdrawModal.hidden = false;
+      document.getElementById('withdrawDest').value = '';
+      document.getElementById('withdrawAmount').value = '';
+      document.getElementById('withdrawError').style.display = 'none';
+    }
+
+    function closeWithdrawModal() {
+      withdrawModal.hidden = true;
+    }
+
+    withdrawBtn.addEventListener('click', openWithdrawModal);
+    withdrawCloseBtn.addEventListener('click', closeWithdrawModal);
+    withdrawCancelBtn.addEventListener('click', closeWithdrawModal);
+    withdrawModal.addEventListener('click', (e) => {
+      if (e.target === withdrawModal) closeWithdrawModal();
+    });
+
+    // API base
+    const API_BASE = '/api/provider';
+
+    async function api(path, options = {}) {
+      const res = await fetch(API_BASE + path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers
+        },
+        credentials: 'include'
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    // Format money (paise to INR)
+    function fmtPaise(paise) {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2
+      }).format((paise || 0) / 100);
+    }
+
+    // Load wallet data
+    async function loadWallet() {
+      try {
+        const [earnings, ledger] = await Promise.all([
+          api('/earnings'),
+          fetch('/api/provider/earnings', { credentials: 'include' }).then(r => r.json()).catch(() => null)
+        ]).catch(() => [null, null]);
+
+        if (earnings) {
+          document.getElementById('balanceAmount').textContent = fmtPaise(earnings.summary?.available_for_withdrawal_paise);
+          document.getElementById('monthlyEarnings').textContent = fmtPaise(earnings.summary?.total_net_paise); // Approximation
+          document.getElementById('totalEarned').textContent = fmtPaise(earnings.summary?.total_net_paise);
+          document.getElementById('pendingPayout').textContent = fmtPaise(earnings.summary?.total_pending_paise || 0);
+
+          // Update transaction list
+          if (earnings.settlements?.length) {
+            document.getElementById('transactionList').innerHTML = earnings.settlements.map(item => `
+              <div class="transaction-item">
+                <div class="transaction-info">
+                  <div class="transaction-icon credit">✓</div>
+                  <div class="transaction-details">
+                    <h4>Job #${item.job_id?.slice(0, 8) || 'N/A'} Complete</h4>
+                    <p>${new Date(item.created_at).toLocaleString()}</p>
+                  </div>
+                </div>
+                <div class="transaction-amount credit">+${fmtPaise(item.net_paise)}</div>
+              </div>
+            `).join('');
+          }
+
+          // Update withdrawals
+          if (earnings.withdrawals?.length) {
+            const existingTransactions = document.getElementById('transactionList').innerHTML;
+            const withdrawalHtml = earnings.withdrawals.map(w => `
+              <div class="transaction-item">
+                <div class="transaction-info">
+                  <div class="transaction-icon debit">↗</div>
+                  <div class="transaction-details">
+                    <h4>Withdrawal to ${w.upi_id}</h4>
+                    <p>${new Date(w.requested_at).toLocaleString()} • ${w.status}</p>
+                  </div>
+                </div>
+                <div class="transaction-amount debit">-${fmtPaise(w.amount_paise)}</div>
+              </div>
+            `).join('');
+            document.getElementById('transactionList').innerHTML = existingTransactions + withdrawalHtml;
+          }
+        }
+
+        // Ledger verification
+        if (ledger?.ledger_verification?.entries?.length) {
+          document.getElementById('ledgerData').textContent = JSON.stringify(ledger.ledger_verification.entries, null, 2);
+        } else {
+          document.getElementById('ledgerData').textContent = 'No ledger entries found or verification unavailable.';
+        }
+      } catch (error) {
+        console.error('Failed to load wallet:', error);
+      }
+    }
+
+    // Handle withdrawal form
+    withdrawConfirmBtn.addEventListener('click', async () => {
+      const dest = document.getElementById('withdrawDest').value.trim();
+      const amount = parseFloat(document.getElementById('withdrawAmount').value);
+      const errorEl = document.getElementById('withdrawError');
+
+      if (!dest || !dest.includes('@')) {
+        errorEl.textContent = 'Please enter a valid UPI ID';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (!amount || amount < 1) {
+        errorEl.textContent = 'Please enter a valid amount';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      withdrawConfirmBtn.disabled = true;
+      withdrawConfirmBtn.textContent = 'Processing...';
+
+      try {
+        const result = await api('/earnings/withdraw', {
+          method: 'POST',
+          body: JSON.stringify({ amount_paise: Math.round(amount * 100) })
+        });
+        if (result.success) {
+          alert('Withdrawal requested successfully!');
+          closeWithdrawModal();
+          loadWallet();
+        } else {
+          errorEl.textContent = result.error?.message || 'Withdrawal failed';
+          errorEl.style.display = 'block';
+        }
+      } catch (error) {
+        errorEl.textContent = error.message;
+        errorEl.style.display = 'block';
+      } finally {
+        withdrawConfirmBtn.disabled = false;
+        withdrawConfirmBtn.textContent = 'Confirm Withdrawal';
+      }
+    });
+
+    function closeWithdrawModal() {
+      withdrawModal.hidden = true;
+    }
+
+    withdrawCloseBtn.addEventListener('click', closeWithdrawModal);
+    withdrawCancelBtn.addEventListener('click', closeWithdrawModal);
+    withdrawModal.addEventListener('click', (e) => {
+      if (e.target === withdrawModal) closeWithdrawModal();
+    });
+
+    // Also handle the payout form on the page
+    document.getElementById('payoutForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      openWithdrawModal();
+      // Pre-fill from form
+      document.getElementById('withdrawDest').value = document.getElementById('payoutDest').value;
+      document.getElementById('withdrawAmount').value = document.getElementById('payoutAmount').value;
+    });
+
+    // Initial load
+    loadWallet();
+  </script>
+
+  <footer class="guide-footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="/terms">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/security">Security Policy</a>
+        <a href="/dpo">DPO</a>
+        <a href="/provider/guide">Provider Guide</a>
+      </div>
+      <p>&copy; 2026 Vishwakarma — Provider Console</p>
+    </div>
+  </footer>
+</body>
+</html>

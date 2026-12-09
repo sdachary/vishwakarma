@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Guide — Vishwakarma Provider Console</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/components.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="../shared/nav.js"></script>
+</head>
+<body>
+  <nav class="provider-nav" data-nav>
+    <div class="nav-inner">
+      <a href="/provider" class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">Provider Console</span>
+      </a>
+      <div class="nav-links" role="navigation" aria-label="Provider navigation">
+        <a href="/provider/dashboard" class="nav-link">Dashboard</a>
+        <a href="/provider/wallet" class="nav-link">Wallet</a>
+        <a href="/provider/setup" class="nav-link">Node Setup</a>
+        <a href="/provider/guide" class="nav-link active" aria-current="page">Guide</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="guide-main" role="main">
+    <header class="guide-header">
+      <div class="container">
+        <a href="/provider/dashboard" class="back-link" aria-label="Back to Dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Back to Dashboard
+        </a>
+      </div>
+    </header>
+
+    <div class="page-header">
+      <div class="container">
+        <h1>User Guide</h1>
+        <p>Everything you need to know about running a compute node on Vishwakarma</p>
+      </div>
+    </div>
+
+    <div class="content container">
+      <p>Vishwakarma is a compute-sharing platform where you can contribute your computer's processing power to run AI and computational tasks, and earn rewards in return. It connects compute providers ("nodes") with task creators in a distributed marketplace.</p>
+
+      <hr>
+
+      <h2>Getting Started</h2>
+
+      <h3>For Compute Providers (Node Operators)</h3>
+      <p>Choose your setup method:</p>
+
+      <h4>Option 1: One-Click Docker (Recommended)</h4>
+      <ol>
+        <li><strong>Install Docker</strong> from <a href="https://docs.docker.com/get-docker/">docker.com</a>.</li>
+        <li>Run the agent with your account credentials:
+          <pre><code>docker run -d --name vishwakarma-agent --restart unless-stopped \
+  -e VISHAKARMA_API_URL="https://vishwakarma.vayalabs.in" \
+  -e VISHAKARMA_EMAIL="you@example.com" \
+  -e VISHAKARMA_PASSWORD="your-password" \
+  -e VISHAKARMA_NODE_NAME="my-desktop" \
+  ghcr.io/sdachary/vishwakarma-provider-agent</code></pre>
+        </li>
+        <li>Check logs: <code>docker logs vishwakarma-agent</code></li>
+        <li>Your node appears in the dashboard within 30 seconds.</li>
+      </ol>
+
+      <h4>Option 2: Manual Python Setup</h4>
+      <ol>
+        <li><strong>Install Python 3.10+</strong> on your computer if you don't have it already.</li>
+        <li>Download or clone the Vishwakarma agent software.</li>
+        <li>Install the required dependencies:
+          <pre><code>pip install -r requirements.txt</code></pre>
+        </li>
+        <li>Start the agent with env vars:
+          <pre><code>VISHAKARMA_API_URL="https://vishwakarma.vayalabs.in" \
+VISHAKARMA_EMAIL="you@example.com" \
+VISHAKARMA_PASSWORD="your-password" \
+python -m agent.agent</code></pre>
+        </li>
+        <li>The agent will connect to the Vishwakarma network, receive jobs, execute them, and report results.</li>
+      </ol>
+
+      <hr>
+
+      <h2>Key Features</h2>
+      <ul>
+        <li><strong>Node Registration</strong> — Register your computer as a compute node. The system tracks its status, CPU cores, RAM, and availability.</li>
+        <li><strong>Job Distribution</strong> — Jobs are automatically assigned to available nodes based on capability match, trust score, and load.</li>
+        <li><strong>Heartbeat Monitoring</strong> — Nodes send periodic health metrics (CPU, memory). The system detects and reassigns jobs from stale nodes.</li>
+        <li><strong>Earnings Tracking</strong> — View detailed earnings per node and summary reports. See your accrued rewards in real time.</li>
+        <li><strong>Sandboxed Execution</strong> — Jobs run in isolated environments for security. Your system is protected from malicious code.</li>
+        <li><strong>Webhook Integration</strong> — Real-time job status updates via polling (WebSocket alternative available via Durable Objects).</li>
+      </ul>
+
+      <hr>
+
+      <h2>Common Tasks</h2>
+
+      <h3>1. Register as a Compute Provider</h3>
+      <ol>
+        <li>Sign up on the Vishwakarma web platform.</li>
+        <li>Log in and go to <strong>Provider Console → Node Setup</strong>.</li>
+        <li>Click <strong>Register New Node</strong> and fill in your node details.</li>
+        <li>Note your <strong>Node Key</strong> from the registration confirmation — you'll need this for the agent.</li>
+        <li>On your computer, run the Docker or Python command with your credentials.</li>
+        <li>Verify the node appears as <strong>Active</strong> in the Dashboard.</li>
+      </ol>
+
+      <h3>2. Monitor Your Jobs</h3>
+      <ol>
+        <li>Log in to the Vishwakarma Provider Console.</li>
+        <li>Go to <strong>Dashboard</strong> to see recent jobs.</li>
+        <li>Click <strong>View All</strong> to see the complete job history with status, earnings, and timing.</li>
+        <li>Jobs progress through: <code>pending</code> → <code>assigned</code> → <code>running</code> → <code>completed</code> (or <code>failed</code>).</li>
+      </ol>
+
+      <h3>3. Check Your Earnings</h3>
+      <ol>
+        <li>Go to <strong>Wallet</strong> from the navigation.</li>
+        <li>View your <strong>Available Balance</strong> — total earned minus platform commission.</li>
+        <li>See breakdown: <strong>This Month</strong>, <strong>Total Earned</strong>, <strong>Pending Withdrawal</strong>.</li>
+        <li>Transaction history shows each job completion and withdrawal.</li>
+        <li>Earnings are calculated using the formula:
+          <ul>
+            <li><code>gross_paise = execution_time_seconds × cpu_weight × base_rate</code></li>
+            <li>Platform commission: 20% (configurable per provider via chitragupta workspace)</li>
+            <li>Your net = gross - commission</li>
+          </ul>
+        </li>
+        <li>The wallet also cross-checks against the chitragupta ledger (source of truth).</li>
+      </ol>
+
+      <h3>4. Request a Withdrawal</h3>
+      <ol>
+        <li>In <strong>Wallet</strong>, click <strong>Withdraw</strong> or use the payout form.</li>
+        <li>Enter your UPI ID and amount.</li>
+        <li>Submit — the request goes to <strong>requested</strong> status.</li>
+        <li>Admin processes it; status changes to <strong>processing</strong> → <strong>paid</strong>.</li>
+        <li>KYC state on your provider profile gates the first withdrawal (configurable).</li>
+      </ol>
+
+      <h3>5. Monitor Node Health</h3>
+      <ol>
+        <li>Go to <strong>Dashboard</strong> → <strong>Your Nodes</strong> to see all registered nodes.</li>
+        <li>Each node shows:
+          <ul>
+            <li>Status (Active / Draining / Disabled)</li>
+            <li>Last heartbeat timestamp</li>
+            <li>CPU cores, RAM, and specs</li>
+            <li>Trust score, success/failure counts</li>
+          </ul>
+        </li>
+        <li>If a node shows <strong>Draining</strong> or <strong>Offline</strong>, restart the agent on that machine.</li>
+        <li>Nodes send a heartbeat every 60 seconds by default.</li>
+      </ol>
+
+      <hr>
+
+      <h2>Earnings Model</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Base rate</strong></td>
+            <td>Configurable per job (default 0.001 paise/second)</td>
+          </tr>
+          <tr>
+            <td><strong>CPU weight</strong></td>
+            <td>Your node's CPU cores divided by 4 (baseline)</td>
+          </tr>
+          <tr>
+            <td><strong>Gross earnings formula</strong></td>
+            <td><code>execution_time_seconds × cpu_weight × base_rate</code></td>
+          </tr>
+          <tr>
+            <td><strong>Platform commission</strong></td>
+            <td>20% (held in chitragupta workspace_members.default_commission_rate)</td>
+          </tr>
+          <tr>
+            <td><strong>Net to you</strong></td>
+            <td>Gross minus commission (integer paise, exact split)</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Earnings are calculated deterministically once a job is marked complete. All amounts in integer paise.</p>
+
+      <hr>
+
+      <h2>Scheduler &amp; Reliability</h2>
+      <p>Vishwakarma runs a separate Cloudflare Cron Worker (<code>vishwakarma-provider-scheduler</code>) every 5 minutes that:</p>
+      <ul>
+        <li><strong>Stale detection</strong> — Nodes without a heartbeat for 10 minutes are marked <code>draining</code> (no new jobs assigned)</li>
+        <li><strong>Job reassignment</strong> — Jobs on draining nodes for >5 minutes are reassigned to healthy nodes</li>
+        <li><strong>Retry logic</strong> — Failed jobs (< 3 attempts) are reset to <code>pending</code> for retry</li>
+        <li><strong>Settlement processing</strong> — Completed jobs are converted to settlement records (80/20 split)</li>
+      </ul>
+      <p>Manual trigger: <code>POST /run</code> with <code>X-Cron-Secret</code> header.</p>
+
+      <hr>
+
+      <h2>Security &amp; Privacy</h2>
+      <ul>
+        <li><strong>Worker-native auth</strong> — PBKDF2 (100k iterations) password hashing, JWT sessions, HttpOnly cookies</li>
+        <li><strong>RLS default-deny</strong> — All provider tables (resources, jobs, settlements, withdrawals) are RLS-enabled with no policies; only <code>service_role</code> accesses via worker</li>
+        <li><strong>Node authentication</strong> — SHA-256 key hash stored; agent presents raw key via <code>Authorization: Bearer</code> or <code>X-Provider-Key</code></li>
+        <li><strong>DPDP compliance</strong> — Consent management, data export, erasure requests via <code>/api/dpdp/*</code></li>
+        <li><strong>Money in paise</strong> — No floating-point; <code>gross = commission + net</code> enforced by DB constraint</li>
+      </ul>
+
+      <hr>
+
+      <h2>Troubleshooting</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Issue</th>
+            <th>Likely Cause</th>
+            <th>Solution</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Agent won't start</td>
+            <td>Missing dependencies</td>
+            <td>Run <code>pip install -r requirements.txt</code> again. Ensure Python 3.10+.</td>
+          </tr>
+          <tr>
+            <td>Node shows Draining/Offline</td>
+            <td>Agent not running or network issue</td>
+            <td>Check the agent process is running. Verify internet connectivity to the API.</td>
+          </tr>
+          <tr>
+            <td>No jobs assigned</td>
+            <td>No jobs in queue or capability mismatch</td>
+            <td>Ask task creators to submit jobs, or check job requirements match your node specs.</td>
+          </tr>
+          <tr>
+            <td>Job execution fails</td>
+            <td>Missing runtime dependencies</td>
+            <td>Install the required libraries on your node machine.</td>
+          </tr>
+          <tr>
+            <td>Earnings not updating</td>
+            <td>Job not yet marked complete</td>
+            <td>Wait for the job to finish execution. Earnings update after completion.</td>
+          </tr>
+          <tr>
+            <td>API rate limited</td>
+            <td>Too many requests</td>
+            <td>Wait 1 minute before retrying. Registration: 5/min, Job creation: 10/min.</td>
+          </tr>
+          <tr>
+            <td>Withdrawal rejected</td>
+            <td>KYC not verified or insufficient balance</td>
+            <td>Complete KYC in provider profile; ensure available balance covers amount.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <hr>
+
+      <h2>Support</h2>
+      <ul>
+        <li>For account issues or payment questions, contact the platform administrator.</li>
+        <li>For technical issues with the agent software, check the project's issue tracker.</li>
+        <li>Node operators can reach out via the support channel for troubleshooting assistance.</li>
+        <li>For urgent platform issues, contact the system administrator directly.</li>
+      </ul>
+    </div>
+
+    <footer class="guide-footer">
+      <div class="container">
+        <div class="footer-links">
+          <a href="/terms">Terms of Service</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/security">Security Policy</a>
+          <a href="/dpo">DPO</a>
+          <a href="/provider/guide">Provider Guide</a>
+        </div>
+        <p>&copy; 2026 Vishwakarma — Provider Console</p>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { initNav } from '../shared/nav.js';
+    initNav();
+  </script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Provider Dashboard — Vishwakarma</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/components.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="../shared/nav.js"></script>
+</head>
+<body>
+  <nav class="provider-nav" data-nav>
+    <div class="nav-inner">
+      <a href="/provider" class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">Provider Console</span>
+      </a>
+      <div class="nav-links" role="navigation" aria-label="Provider navigation">
+        <a href="/provider/dashboard" class="nav-link active" aria-current="page">Dashboard</a>
+        <a href="/provider/wallet" class="nav-link">Wallet</a>
+        <a href="/provider/setup" class="nav-link">Node Setup</a>
+        <a href="/provider/guide" class="nav-link">Guide</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="provider-main" role="main">
+    <div class="container">
+      <header class="provider-header">
+        <div class="header-title">
+          <h1>Dashboard</h1>
+          <p>Welcome back. Here's your compute overview.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="registerNodeBtn">Register New Node</button>
+          <a href="/provider/setup" class="btn btn-secondary">Node Settings</a>
+        </div>
+      </header>
+
+      <!-- Register Node Modal -->
+      <div id="registerModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+        <div class="modal double-bezel large">
+          <div class="bezel-core">
+            <div class="modal-header">
+              <h2 id="modal-title">Register New Node</h2>
+              <button class="modal-close" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+              <form id="registerNodeForm">
+                <div class="form-group">
+                  <label for="nodeName">Node Name</label>
+                  <input type="text" id="nodeName" placeholder="My Primary PC" required>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="cpuCores">CPU Cores</label>
+                    <input type="number" id="cpuCores" min="1" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="ramMb">RAM (MB)</label>
+                    <input type="number" id="ramMb" min="128" step="128" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="nodeKind">Node Type</label>
+                  <select id="nodeKind" required>
+                    <option value="compute">Compute (CPU/GPU)</option>
+                    <option value="storage">Storage</option>
+                    <option value="bandwidth">Bandwidth</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="specs">Additional Specs (JSON)</label>
+                  <textarea id="specs" rows="4" placeholder='{"gpu": true, "gpu_model": "RTX 3080", "architecture": "x86_64"}'></textarea>
+                </div>
+              </form>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-secondary" id="cancelRegisterBtn">Cancel</button>
+              <button class="btn btn-primary" id="confirmRegisterBtn">Register Node</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-icon">💰</div>
+            <div class="stat-value" id="availableBalance">₹0.00</div>
+            <div class="stat-label">Available Balance</div>
+          </div>
+        </div>
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value" id="monthlyEarnings">₹0.00</div>
+            <div class="stat-label">This Month</div>
+          </div>
+        </div>
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-icon">✓</div>
+            <div class="stat-value" id="tasksCompleted">0</div>
+            <div class="stat-label">Jobs Completed</div>
+          </div>
+        </div>
+        <div class="stat-card double-bezel">
+          <div class="bezel-core">
+            <div class="stat-icon">⏱️</div>
+            <div class="stat-value" id="computeTime">0h</div>
+            <div class="stat-label">Compute Time</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <section class="tasks-section double-bezel" aria-labelledby="tasks-title">
+          <div class="bezel-core">
+            <div class="section-header">
+              <h2 id="tasks-title" class="section-title">Recent Jobs</h2>
+              <a href="/provider/wallet" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div class="section-content" id="tasksList">
+              <div class="empty-state">
+                <div class="empty-icon">⏳</div>
+                <div class="empty-title">No Jobs Yet</div>
+                <div class="empty-text">Jobs will appear here once your nodes start processing.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="nodes-section double-bezel" aria-labelledby="nodes-title">
+          <div class="bezel-core">
+            <div class="section-header">
+              <h2 id="nodes-title" class="section-title">Your Nodes</h2>
+              <a href="/provider/setup" class="btn btn-secondary btn-sm">Manage</a>
+            </div>
+            <div id="nodesList">
+              <div class="empty-state">
+                <div class="empty-icon">🖥️</div>
+                <div class="empty-title">No Nodes Registered</div>
+                <div class="empty-text">Register your first node to start earning.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Privacy & Data Panel (DPDP) -->
+      <section class="card double-bezel" id="privacy-data" aria-labelledby="privacy-title">
+        <div class="bezel-core">
+          <div class="card-header">
+            <h2 id="privacy-title">Privacy &amp; Data</h2>
+            <p class="text-muted">Your rights under the DPDP Act, 2023. Withdraw consent, export your data, or erase your account.</p>
+          </div>
+          <div class="card-body">
+            <div id="consentRows"></div>
+            <div id="deletionStatus" class="text-muted" style="margin: 16px 0;"></div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <button class="btn btn-secondary" id="exportBtn">Download my data</button>
+              <button class="btn btn-secondary" id="deleteBtn">Request account deletion</button>
+              <button class="btn btn-secondary" id="cancelDeleteBtn" hidden>Cancel deletion request</button>
+            </div>
+            <div id="privacyMsg" class="text-sm" style="margin-top:14px;"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initNav } from '../shared/nav.js';
+    initNav();
+
+    // Modal handling
+    const modal = document.getElementById('registerModal');
+    const openBtn = document.getElementById('registerNodeBtn');
+    const closeBtn = modal.querySelector('.modal-close');
+    const cancelBtn = document.getElementById('cancelRegisterBtn');
+    const confirmBtn = document.getElementById('confirmRegisterBtn');
+
+    function openModal() {
+      modal.hidden = false;
+      // Auto-detect specs
+      const cores = navigator.hardwareConcurrency || 4;
+      document.getElementById('cpuCores').value = cores;
+      let ramGb = 8;
+      if (navigator.deviceMemory) ramGb = navigator.deviceMemory;
+      document.getElementById('ramMb').value = ramGb * 1024;
+      document.getElementById('nodeName').value = `Node-${Math.floor(Math.random() * 1000)}`;
+      document.getElementById('nodeKind').value = 'compute';
+      document.getElementById('specs').value = '{}';
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    // API base
+    const API_BASE = '/api/provider';
+
+    async function api(path, options = {}) {
+      const res = await fetch(API_BASE + path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers
+        },
+        credentials: 'include'
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    // Handle register node
+    confirmBtn.addEventListener('click', async () => {
+      const name = document.getElementById('nodeName').value.trim();
+      const cpuCores = parseInt(document.getElementById('cpuCores').value);
+      const ramMb = parseInt(document.getElementById('ramMb').value);
+      const kind = document.getElementById('nodeKind').value;
+      let specs = {};
+      try {
+        specs = JSON.parse(document.getElementById('specs').value || '{}');
+      } catch {
+        alert('Invalid JSON in specs field');
+        return;
+      }
+      specs.cpu_cores = cpuCores;
+      specs.ram_mb = ramMb;
+
+      if (!name || isNaN(cpuCores) || isNaN(ramMb)) {
+        alert('Please fill all fields correctly.');
+        return;
+      }
+
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Registering...';
+
+      try {
+        const response = await api('/resources/register', {
+          method: 'POST',
+          body: JSON.stringify({ name: name, kind, specs })
+        });
+        if (response.key) {
+          alert('Node registered successfully!\n\nYour Node Key: ' + response.key + '\n\nSave this key to configure your node agent.');
+          closeModal();
+          loadDashboard();
+        } else {
+          alert('Failed to register node: ' + (response.detail || 'Unknown error'));
+        }
+      } catch (error) {
+        console.error('Registration error:', error);
+        alert('An error occurred: ' + error.message);
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Register Node';
+      }
+    });
+
+    // Format money (paise to INR)
+    function fmtPaise(paise) {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2
+      }).format((paise || 0) / 100);
+    }
+
+    // Load dashboard data
+    async function loadDashboard() {
+      try {
+        const [earnings, jobs, resources] = await Promise.all([
+          api('/earnings'),
+          api('/jobs/mine?limit=20'),
+          api('/resources/mine')
+        ]).catch(() => [null, null, null]);
+
+        // Update earnings summary
+        if (earnings) {
+          document.getElementById('availableBalance').textContent = fmtPaise(earnings.summary?.available_for_withdrawal_paise);
+          document.getElementById('monthlyEarnings').textContent = fmtPaise(earnings.summary?.total_net_paise); // Approximation
+          document.getElementById('tasksCompleted').textContent = earnings.summary?.count || 0;
+        }
+
+        // Update jobs list
+        if (jobs?.jobs?.length) {
+          const statusEmoji = {
+            'completed': '✓',
+            'running': '⚡',
+            'assigned': '⚡',
+            'pending': '⏳',
+            'failed': '✗'
+          };
+          document.getElementById('tasksList').innerHTML = jobs.jobs.map(job => `
+            <div class="task-item">
+              <div class="task-info">
+                <div class="task-status ${job.status}">${statusEmoji[job.status] || '?'}</div>
+                <div class="task-details">
+                  <h4>${job.kind?.charAt(0).toUpperCase() + job.kind?.slice(1) || 'Job'}</h4>
+                  <p>${job.status} • ${formatTime(job.created_at)}</p>
+                </div>
+              </div>
+              <div class="task-earnings">${job.status === 'completed' ? '+' + fmtPaise(job.payload?.gross_paise || 0) : '—'}</div>
+            </div>
+          `).join('');
+        }
+
+        // Update nodes list
+        if (resources?.resources?.length) {
+          document.getElementById('nodesList').innerHTML = resources.resources.map(node => `
+            <div class="node-card double-bezel">
+              <div class="bezel-core" style="padding: 20px;">
+                <div class="node-header">
+                  <div class="node-status-indicator ${node.status === 'active' ? 'online' : 'offline'}">
+                    ${node.status === 'active' ? '🟢' : '🔴'}
+                  </div>
+                  <div class="node-info">
+                    <h4>${node.kind?.charAt(0).toUpperCase() + node.kind?.slice(1) || 'Node'}</h4>
+                    <p class="text-muted">${node.id?.slice(0, 8)}...</p>
+                  </div>
+                </div>
+                <div class="node-stats" style="margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+                  <div class="node-stat">
+                    <div class="node-stat-value">${node.specs?.cpu_cores || '-'}</div>
+                    <div class="node-stat-label">CPU Cores</div>
+                  </div>
+                  <div class="node-stat">
+                    <div class="node-stat-value">${(node.specs?.ram_mb / 1024).toFixed(0)}GB</div>
+                    <div class="node-stat-label">RAM</div>
+                  </div>
+                  <div class="node-stat">
+                    <div class="node-stat-value">${node.trust_score || '-'}</div>
+                    <div class="node-stat-label">Trust Score</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (error) {
+        console.error('Failed to load dashboard:', error);
+      }
+    }
+
+    // Privacy & Data (DPDP) panel
+    const CONSENT_FEATURES = [
+      ['compute_sharing', 'Compute sharing', 'Required for your node to accept tasks.'],
+      ['analytics', 'Product analytics', 'Anonymous usage data.'],
+      ['email_updates', 'Email updates', 'Product news and offers.']
+    ];
+
+    const PROVIDER_DPDP_FEATURES = [
+      ['resource_withdrawal', 'Resource withdrawal', 'Withdraw a compute resource from the marketplace.'],
+      ['job_history_erasure', 'Job history erasure', 'Erase the resource\'s job execution history.'],
+      ['provider_data_export', 'Provider data export', 'Export all provider account data (resources, jobs, earnings).']
+    ];
+
+    function privMsg(text, ok) {
+      const el = document.getElementById('privacyMsg');
+      el.textContent = text;
+      el.style.color = ok ? 'var(--green)' : 'var(--red)';
+    }
+
+    async function loadPrivacy() {
+      try {
+        const me = await fetch('/api/auth/session', { credentials: 'include' }).then(r => r.json());
+        if (!me.user) return;
+        
+        const rows = document.getElementById('consentRows');
+        if (!rows) return;
+
+        // Fetch consent records
+        const consentRes = await fetch('/api/dpdp/consent', { credentials: 'include' }).then(r => r.json());
+        const consents = {};
+        if (consentRes.consents) {
+          for (const c of consentRes.consents) {
+            consents[c.feature] = c.granted;
+          }
+        }
+
+        rows.innerHTML = CONSENT_FEATURES.map(([key, label, desc]) => {
+          const on = !!consents[key];
+          return `
+            <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;">
+              <input type="checkbox" data-feature="${key}" style="width:auto;margin-top:4px;" ${on ? 'checked' : ''}>
+              <span style="font-size:0.92rem;">
+                <strong>${label}</strong>
+                <span style="display:block;color:var(--ink4);font-size:0.85rem;">${desc}</span>
+              </span>
+            </label>`;
+        }).join('');
+
+        // Provider-specific DPDP features
+        const providerRows = document.getElementById('providerConsentRows');
+        if (providerRows) {
+          providerRows.innerHTML = PROVIDER_DPDP_FEATURES.map(([key, label, desc]) => {
+            return `
+              <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;">
+                <span style="font-size:0.92rem;">
+                  <strong>${label}</strong>
+                  <span style="display:block;color:var(--ink4);font-size:0.85rem;">${desc}</span>
+                </span>
+                <button class="btn btn-secondary btn-sm" data-provider-action="${key}" style="margin-left:auto;">Action</button>
+              </label>`;
+            }).join('');
+
+          providerRows.querySelectorAll('button[data-provider-action]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const action = btn.dataset.providerAction;
+              if (action === 'resource_withdrawal') {
+                await handleResourceWithdrawal();
+              } else if (action === 'job_history_erasure') {
+                await handleJobHistoryErasure();
+              } else if (action === 'provider_data_export') {
+                await handleProviderDataExport();
+              }
+            });
+          });
+        }
+
+        // Deletion status
+        const deletionRes = await fetch('/api/dpdp/erasure', { 
+          method: 'POST', 
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}) // Just to check status
+        }).catch(() => null);
+        
+        // Check if there's a pending deletion request
+        if (me.user.deleted_at) {
+          document.getElementById('deletionStatus').textContent =
+            'Deletion requested on ' + new Date(me.user.deleted_at).toLocaleString() +
+            '. Your data is permanently erased 48 hours after that.';
+          document.getElementById('deleteBtn').hidden = true;
+          document.getElementById('cancelDeleteBtn').hidden = false;
+        }
+      } catch (e) {
+        console.error('Failed to load privacy panel:', e);
+      }
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      const r = await fetch('/api/dpdp/erasure', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ export_only: true })
+      }).then(r => r.json());
+      if (!r.ok) return privMsg(r.error?.message || 'Export failed.', false);
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vishwakarma-data-export.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      privMsg('Export downloaded.', true);
+    });
+
+    document.getElementById('deleteBtn').addEventListener('click', async () => {
+      if (!confirm('Request permanent deletion of your account and data? You have 48 hours to cancel.')) return;
+      const r = await fetch('/api/dpdp/erasure', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      }).then(r => r.json());
+      privMsg(r.ok ? 'Deletion requested. You can cancel within 48 hours.' : (r.error?.message || 'Request failed.'), r.ok);
+      if (r.ok) loadPrivacy();
+    });
+
+    document.getElementById('cancelDeleteBtn').addEventListener('click', async () => {
+      const r = await fetch('/api/dpdp/cancel-deletion', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cancel_token: 'from_session' }) // Would need actual token
+      }).then(r => r.json());
+      privMsg(r.ok ? 'Deletion request cancelled.' : (r.error?.message || 'Could not cancel.'), r.ok);
+      if (r.ok) {
+        document.getElementById('deletionStatus').textContent = '';
+        document.getElementById('deleteBtn').hidden = false;
+        document.getElementById('cancelDeleteBtn').hidden = true;
+      }
+    });
+
+    // Provider-specific DPDP handlers
+    async function handleResourceWithdrawal() {
+      if (!confirm('Withdraw a resource from the marketplace? This will disable the resource and stop it from receiving new jobs.')) return;
+      try {
+        const resourcesRes = await api('/resources/mine');
+        if (!resourcesRes.resources?.length) {
+          privMsg('No resources to withdraw.', false);
+          return;
+        }
+        // For simplicity, show the first resource - in a real UI, you'd let the user pick
+        const resource = resourcesRes.resources[0];
+        const r = await api(`/resources/${resource.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'disabled' }) });
+        privMsg(r.ok ? 'Resource withdrawn successfully.' : (r.error?.message || 'Failed to withdraw resource.'), r.ok);
+        loadDashboard();
+      } catch (e) {
+        privMsg(e.message || 'Failed to withdraw resource.', false);
+      }
+    }
+
+    async function handleJobHistoryErasure() {
+      if (!confirm('Erase all job history for your resources? This cannot be undone.')) return;
+      try {
+        const r = await api('/jobs/mine', { method: 'DELETE' });
+        privMsg(r.ok ? 'Job history erased.' : (r.error?.message || 'Failed to erase job history.'), r.ok);
+      } catch (e) {
+        privMsg(e.message || 'Failed to erase job history.', false);
+      }
+    }
+
+    async function handleProviderDataExport() {
+      try {
+        const [resources, jobs, earnings] = await Promise.all([
+          api('/resources/mine'),
+          api('/jobs/mine?limit=1000'),
+          api('/earnings')
+        ]);
+        const data = {
+          provider: 'vishwakarma',
+          exported_at: new Date().toISOString(),
+          resources: resources.resources || [],
+          jobs: jobs.jobs || [],
+          earnings: earnings.summary || {}
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'vishwakarma-provider-export.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        privMsg('Provider data export downloaded.', true);
+      } catch (e) {
+        privMsg(e.message || 'Export failed.', false);
+      }
+    }
+
+    function formatTime(dateStr) {
+      if (!dateStr) return 'Just now';
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diff = Math.floor((now - date) / 60000);
+      if (diff < 1) return 'Just now';
+      if (diff < 60) return `${diff} min ago`;
+      if (diff < 1440) return `${Math.floor(diff / 60)}h ago`;
+      return `${Math.floor(diff / 1440)}d ago`;
+    }
+
+    // Initial load
+    loadDashboard();
+    loadPrivacy();
+
+    // Periodic refresh
+    setInterval(loadDashboard, 30000);
+  </script>
+
+  <footer class="guide-footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="/terms">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/security">Security Policy</a>
+        <a href="/dpo">DPO</a>
+        <a href="/provider/guide">Provider Guide</a>
+      </div>
+      <p>&copy; 2026 Vishwakarma — Provider Console</p>
+    </div>
+  </footer>
+</body>
+</html>

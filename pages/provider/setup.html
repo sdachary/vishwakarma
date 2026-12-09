@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node Setup — Vishwakarma Provider Console</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/components.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="../shared/nav.js"></script>
+</head>
+<body>
+  <nav class="provider-nav" data-nav>
+    <div class="nav-inner">
+      <a href="/provider" class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">Provider Console</span>
+      </a>
+      <div class="nav-links" role="navigation" aria-label="Provider navigation">
+        <a href="/provider/dashboard" class="nav-link">Dashboard</a>
+        <a href="/provider/wallet" class="nav-link">Wallet</a>
+        <a href="/provider/setup" class="nav-link active" aria-current="page">Node Setup</a>
+        <a href="/provider/guide" class="nav-link">Guide</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="provider-main setup-main" role="main">
+    <div class="container">
+      <header class="setup-header">
+        <a href="/provider/dashboard" class="back-link" aria-label="Back to Dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Back to Dashboard
+        </a>
+      </header>
+
+      <div class="setup-content">
+        <h1>Set Up Your Node</h1>
+        <p class="subtitle">Turn your computer into a compute provider and earn passive income.</p>
+
+        <section class="quick-start double-bezel" aria-labelledby="quick-start-title">
+          <div class="bezel-core" style="padding: 24px;">
+            <div class="info-box">
+              <div class="info-icon">⚡</div>
+              <div class="info-content">
+                <h3>Quick Start — One-Click with Docker</h3>
+                <p>Run a single command to start earning. No manual setup required.</p>
+              </div>
+            </div>
+
+            <div class="steps-container">
+              <div class="step double-bezel">
+                <div class="bezel-core" style="padding: 24px; display: flex; gap: 24px;">
+                  <div class="step-number">1</div>
+                  <div class="step-content">
+                    <h2>Install Docker</h2>
+                    <p>Download and install Docker Desktop for your OS:</p>
+                    <div class="requirements">
+                      <a href="https://docs.docker.com/get-docker/" target="_blank" rel="noopener" class="requirement">
+                        <div class="requirement-icon">🐳</div>
+                        <h4>Docker Desktop</h4>
+                        <p>Windows, Mac, or Linux</p>
+                      </a>
+                      <div class="requirement">
+                        <div class="requirement-icon">🌐</div>
+                        <h4>Internet</h4>
+                        <p>Stable Connection</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step double-bezel">
+                <div class="bezel-core" style="padding: 24px; display: flex; gap: 24px;">
+                  <div class="step-number">2</div>
+                  <div class="step-content">
+                    <h2>Run the Agent</h2>
+                    <p>One command to start your node. Replace the values with your credentials.</p>
+                    <button class="copy-btn" id="copyDockerBtn">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                      Copy Command
+                    </button>
+                    <div class="code-block" id="dockerCommand">
+                      <span class="code-comment"># Run the agent (daemon mode)</span><br>
+                      <span class="code-command">$</span> docker run -d --name vishwakarma-agent \ <br>
+                      &nbsp;&nbsp;--restart unless-stopped \ <br>
+                      &nbsp;&nbsp;-e VISHAKARMA_API_URL="https://vishwakarma.vayalabs.in" \ <br>
+                      &nbsp;&nbsp;-e VISHAKARMA_EMAIL="your-email@example.com" \ <br>
+                      &nbsp;&nbsp;-e VISHAKARMA_PASSWORD="your-password" \ <br>
+                      &nbsp;&nbsp;-e VISHAKARMA_NODE_NAME="my-computer" \ <br>
+                      &nbsp;&nbsp;ghcr.io/sdachary/vishwakarma-provider-agent
+                    </div>
+                    <p style="margin-top: 8px;">Check logs: <code>docker logs vishwakarma-agent</code></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step double-bezel">
+                <div class="bezel-core" style="padding: 24px; display: flex; gap: 24px;">
+                  <div class="step-number">✓</div>
+                  <div class="step-content">
+                    <h2>Verify in Dashboard</h2>
+                    <p>Your node should appear online in the dashboard within 30 seconds.</p>
+                    <div class="code-block">
+                      <span class="code-comment"># Check agent logs</span><br>
+                      <span class="code-command">$</span> docker logs vishwakarma-agent --tail 20<br><br>
+                      <span class="code-comment"># Stop the agent</span><br>
+                      <span class="code-command">$</span> docker stop vishwakarma-agent<br><br>
+                      <span class="code-comment"># Remove the container</span><br>
+                      <span class="code-command">$</span> docker rm vishwakarma-agent
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="manual-setup double-bezel" aria-labelledby="manual-title">
+          <div class="bezel-core" style="padding: 24px;">
+            <div class="info-box" style="margin-bottom: 24px;">
+              <div class="info-icon">🐍</div>
+              <div class="info-content">
+                <h3>Prefer Manual Setup? Use Python Instead</h3>
+                <p>If you prefer running the agent without Docker, follow the manual setup below.</p>
+              </div>
+            </div>
+
+            <h2 id="manual-title" style="font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-bottom: 24px;">Manual Setup (Python)</h2>
+
+            <div class="steps-container">
+              <div class="step double-bezel">
+                <div class="bezel-core" style="padding: 24px; display: flex; gap: 24px;">
+                  <div class="step-number">1</div>
+                  <div class="step-content">
+                    <h2>Prerequisites</h2>
+                    <p>Make sure you have Python 3.10+ installed.</p>
+                    <div class="requirements">
+                      <div class="requirement">
+                        <div class="requirement-icon">🐍</div>
+                        <h4>Python 3.10+</h4>
+                        <p><code>python3 --version</code></p>
+                      </div>
+                      <div class="requirement">
+                        <div class="requirement-icon">📦</div>
+                        <h4>pip</h4>
+                        <p>Package Manager</p>
+                      </div>
+                      <div class="requirement">
+                        <div class="requirement-icon">🌐</div>
+                        <h4>Internet</h4>
+                        <p>Stable Connection</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step double-bezel">
+                <div class="bezel-core" style="padding: 24px; display: flex; gap: 24px;">
+                  <div class="step-number">2</div>
+                  <div class="step-content">
+                    <h2>Install Vishwakarma Agent</h2>
+                    <p>Clone the repository and install dependencies.</p>
+                    <button class="copy-btn" id="copyPythonInstallBtn">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                      Copy Commands
+                    </button>
+                    <div class="code-block">
+                      <span class="code-comment"># Clone the repository</span><br>
+                      <span class="code-command">$</span> git clone https://github.com/sdachary/vishwakarma.git<br><br>
+                      <span class="code-comment"># Go to directory</span><br>
+                      <span class="code-command">$</span> cd vishwakarma/provider-agent<br><br>
+                      <span class="code-comment"># Install dependencies</span><br>
+                      <span class="code-command">$</span> pip install -r requirements.txt
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step double-bezel">
+                <div class="bezel-core" style="padding: 24px; display: flex; gap: 24px;">
+                  <div class="step-number">3</div>
+                  <div class="step-content">
+                    <h2>Configure &amp; Run</h2>
+                    <p>Set up your node with environment variables.</p>
+                    <button class="copy-btn" id="copyPythonRunBtn">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                      Copy Command
+                    </button>
+                    <div class="code-block">
+                      <span class="code-comment"># Run with environment variables</span><br>
+                      <span class="code-command">$</span> VISHAKARMA_API_URL="https://vishwakarma.vayalabs.in" \<br>
+                      &nbsp;&nbsp;VISHAKARMA_EMAIL="your-email@example.com" \<br>
+                      &nbsp;&nbsp;VISHAKARMA_PASSWORD="your-password" \<br>
+                      &nbsp;&nbsp;python -m agent.agent
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="troubleshoot double-bezel" aria-labelledby="troubleshoot-title">
+          <div class="bezel-core" style="padding: 24px;">
+            <h2 id="troubleshoot-title" class="section-title">Troubleshooting</h2>
+            <div class="issue">
+              <h4>❌ Docker: "Cannot connect to the Docker daemon"</h4>
+              <p>Docker Desktop is not running. Start Docker and try again.</p>
+            </div>
+            <div class="issue">
+              <h4>❌ Docker: "Unable to find image locally"</h4>
+              <p>Docker will pull the image automatically on first run. This is normal.</p>
+            </div>
+            <div class="issue">
+              <h4>❌ "Connection refused"</h4>
+              <p>Make sure the API URL is correct. The agent needs to reach the Vishwakarma backend.</p>
+            </div>
+            <div class="issue">
+              <h4>❌ "Invalid credentials"</h4>
+              <p>Ensure your email and password are correct. Register first if you haven't.</p>
+            </div>
+            <div class="issue">
+              <h4>❌ Python: "ModuleNotFoundError"</h4>
+              <p>Run <code>pip install -r requirements.txt</code> again in the provider-agent directory.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initNav } from '../shared/nav.js';
+    initNav();
+
+    function copyToClipboard(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied!';
+        btn.style.background = 'var(--green-lt)';
+        btn.style.borderColor = 'var(--green)';
+        btn.style.color = 'var(--green)';
+        setTimeout(() => {
+          btn.innerHTML = originalHtml;
+          btn.style.background = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }, 2000);
+      });
+    }
+
+    // Docker command with user's email pre-filled if available
+    const dockerBtn = document.getElementById('copyDockerBtn');
+    dockerBtn.addEventListener('click', () => {
+      const cmd = `docker run -d --name vishwakarma-agent --restart unless-stopped -e VISHAKARMA_API_URL="https://vishwakarma.vayalabs.in" -e VISHAKARMA_EMAIL="your-email@example.com" -e VISHAKARMA_PASSWORD="your-password" -e VISHAKARMA_NODE_NAME="my-computer" ghcr.io/sdachary/vishwakarma-provider-agent`;
+      copyToClipboard(cmd, dockerBtn);
+    });
+
+    const pythonInstallBtn = document.getElementById('copyPythonInstallBtn');
+    pythonInstallBtn.addEventListener('click', () => {
+      const cmd = `git clone https://github.com/sdachary/vishwakarma.git && cd vishwakarma/provider-agent && pip install -r requirements.txt`;
+      copyToClipboard(cmd, pythonInstallBtn);
+    });
+
+    const pythonRunBtn = document.getElementById('copyPythonRunBtn');
+    pythonRunBtn.addEventListener('click', () => {
+      const cmd = `VISHAKARMA_API_URL="https://vishwakarma.vayalabs.in" VISHAKARMA_EMAIL="your-email@example.com" VISHAKARMA_PASSWORD="your-password" python -m agent.agent`;
+      copyToClipboard(cmd, pythonRunBtn);
+    });
+  </script>
+
+  <footer class="guide-footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="/terms">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/security">Security Policy</a>
+        <a href="/dpo">DPO</a>
+        <a href="/provider/guide">Provider Guide</a>
+      </div>
+      <p>&copy; 2026 Vishwakarma — Provider Console</p>
+    </div>
+  </footer>
+</body>
+</html>
