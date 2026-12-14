@@ -48,10 +48,21 @@ jobs:
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           node <<'EOF'
-          const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-          const apiKey = process.env.CLOUDFLARE_API_TOKEN;
+          const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim().replace(/\/+$/, '');
+          const apiKey = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
           const RETAIN = 5; // keep newest 5 per project/script
           const dryRun = process.env.DRY_RUN === 'true';
+
+          // Fail on a bad secret before doing any work: a revoked token otherwise
+          // surfaces later as an opaque "Authentication error".
+          if (!/^[0-9a-f]{32}$/.test(accountId)) {
+            console.error(`CLOUDFLARE_ACCOUNT_ID is not 32 hex chars (got ${accountId.length}); check the secret for stray whitespace or a trailing slash.`);
+            process.exit(1);
+          }
+          if (!apiKey) {
+            console.error('CLOUDFLARE_API_TOKEN is empty; set the repo secret.');
+            process.exit(1);
+          }
 
           async function cfRequest(path, method = 'GET', body) {
             let url = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
@@ -59,7 +70,7 @@ jobs:
               if (path.startsWith('?')) {
                 url += path;
               } else {
-                url += '/' + path;
+                url += '/' + path.replace(/^\/+/, '');
               }
             }
             console.log(`    Request: ${method} ${url}`);
@@ -83,36 +94,24 @@ jobs:
           }
 
 
-          // Generic fetch - API token uses cursor pagination for some endpoints, page/per_page for others
-          // Just fetch first page (newest items first) - we only need top 5 anyway
-          async function fetchAll(basePath, itemKey, useCursor = false) {
-            let all = [];
-            let cursor = null;
-            while (true) {
-              let url = basePath;
-              if (useCursor) {
-                url += cursor ? `?cursor=${cursor}&limit=100` : `?limit=100`;
-              } else {
-                url += `?per_page=100`;
-              }
+          // List endpoints differ: pages/* take ?limit=100, workers/* take ?page&per_page.
+          // We only need the newest few, so stop as soon as a page is short.
+          async function fetchList(basePath, style = 'limit') {
+            const all = [];
+            for (let page = 1; ; page++) {
+              const url = basePath + (style === 'page' ? `?page=${page}&per_page=100` : '?limit=100');
               console.log(`    Fetching: ${url}`);
               const res = await cfRequest(url);
-              console.log(`    Response: success=${res.success}, errors=${JSON.stringify(res.errors)}`);
               if (!res.success) {
                 console.error(`    API Error: ${JSON.stringify(res.errors)}`);
-                console.error(`    Request URL: ${url}`);
-                throw new Error(`Failed: ${JSON.stringify(res.errors)}`);
+                throw new Error(`${url}: ${JSON.stringify(res.errors)}`);
               }
-              const items = res.result[itemKey] || res.result;
-              if (!items || items.length === 0) break;
-              all = all.concat(items);
-              // For cursor pagination, check for next cursor
-              if (useCursor && res.result_info?.cursor) {
-                cursor = res.result_info.cursor;
-                console.log(`    Next cursor: ${cursor}`);
-              } else {
-                break;
-              }
+              const r = res.result;
+              // Workers deployments answer with { deployments: [...] }; the rest with [...]
+              const items = Array.isArray(r) ? r : (r?.deployments || r?.items || []);
+              if (items.length === 0) break;
+              all.push(...items);
+              if (style !== 'page' || items.length < 100) break;
             }
             return all;
           }
@@ -142,51 +141,65 @@ jobs:
           }
 
           async function cleanup() {
+            await preflight();
+            const summary = [];
             try {
-              // 1) Cloudflare Pages projects (uses cursor-based pagination)
+              // 1) Cloudflare Pages projects
               console.log('=== Cloudflare Pages ===');
-              const pagesProjects = await fetchAll('/pages/projects', 'result', 'cursor');
+              const pagesProjects = await fetchList('/pages/projects', 'limit');
               console.log(`Found ${pagesProjects.length} Pages projects: ${pagesProjects.map(p => p.name).join(', ')}`);
               for (const project of pagesProjects) {
                 console.log(`\nProject: ${project.name}`);
-                const deployments = await fetchAll(`/pages/projects/${project.name}/deployments`, 'result', 'page');
-                await cleanupList(deployments, 'Deployments', `/pages/projects/${project.name}/deployments/{id}?force=true`);
+                try {
+                  const deployments = await fetchList(`/pages/projects/${project.name}/deployments`, 'limit');
+                  summary.push({ name: `pages/${project.name}`, ...(await cleanupList(deployments, 'Deployments', `/pages/projects/${project.name}/deployments/{id}?force=true`)) });
+                } catch (err) {
+                  console.error(`  ERROR on pages/${project.name}: ${err.message}`);
+                }
               }
 
               // 2) Cloudflare Workers scripts (no pagination support on this endpoint)
               console.log('\n=== Cloudflare Workers ===');
-              const workersScripts = await fetchAll('/workers/scripts', 'result', false);
-              console.log(`Found ${workersScripts.length} Workers scripts: ${workersScripts.map(s => s.script_name).join(', ')}`);
-              // Filter out scripts with empty/undefined names to avoid 404 errors
-              const validScripts = workersScripts.filter(s => s.script_name);
+              const workersScripts = await fetchList('/workers/scripts', 'page');
+              // v4 returns { id } for scripts (script_name on some older shapes)
+              const scriptName = s => s.script_name || s.id;
+              console.log(`Found ${workersScripts.length} Workers scripts: ${workersScripts.map(scriptName).join(', ')}`);
+              const validScripts = workersScripts.filter(scriptName);
               for (const script of validScripts) {
-                console.log(`\nScript: ${script.script_name}`);
-                // Workers deployments are under the script
-                const deployments = await fetchAll(`/workers/scripts/${script.script_name}/deployments`, 'result', 'page');
-                await cleanupList(deployments, 'Deployments', `/workers/scripts/${script.script_name}/deployments/{id}`);
+                const name = scriptName(script);
+                console.log(`\nScript: ${name}`);
+                try {
+                  // Workers deployments are under the script
+                  const deployments = await fetchList(`/workers/scripts/${name}/deployments`, 'page');
+                  summary.push({ name: `worker/${name}`, ...(await cleanupList(deployments, 'Deployments', `/workers/scripts/${name}/deployments/{id}`)) });
+                } catch (err) {
+                  console.error(`  ERROR on worker/${name}: ${err.message}`);
+                }
               }
               if (validScripts.length !== workersScripts.length) {
                 console.log(`  Skipped ${workersScripts.length - validScripts.length} scripts with empty names`);
               }
 
-              // 3) Workers services (if any) - no pagination support on this endpoint
-              console.log('\n=== Cloudflare Workers Services ===');
-              const services = await fetchAll('/workers/services', 'result', false);
-              console.log(`Found ${services.length} services: ${services.map(s => s.name).join(', ')}`);
-              const validServices = services.filter(s => s.name);
-              for (const service of validServices) {
-                console.log(`\nService: ${service.name}`);
-                const deployments = await fetchAll(`/workers/services/${service.name}/deployments`, 'result', 'page');
-                await cleanupList(deployments, 'Deployments', `/workers/services/${service.name}/deployments/{id}`);
-              }
-              if (validServices.length !== services.length) {
-                console.log(`  Skipped ${services.length - validServices.length} services with empty names`);
-              }
-
+              const deleted = summary.reduce((n, s) => n + s.deleted, 0);
+              console.log(`\n${dryRun ? '[dry run] would delete' : 'Deleted'} ${deleted} deployments across ${summary.length} targets`);
             } catch (err) {
               console.error('Cloudflare cleanup failed:', err.message);
               process.exit(1);
             }
+          }
+
+          // A revoked token is the usual cause of "Authentication error" (code 10000).
+          async function preflight() {
+            const res = await fetch('https://api.cloudflare.com/client/v4/user/tokens/verify', {
+              headers: { Authorization: `Bearer ${apiKey}` },
+            });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok || !body.success) {
+              console.error(`CLOUDFLARE_API_TOKEN is not valid (${res.status} ${JSON.stringify(body.errors || body)}).`);
+              console.error('Re-create the token in the Cloudflare dashboard (Account: Pages + Workers Scripts read/delete) and update the CLOUDFLARE_API_TOKEN secret.');
+              process.exit(1);
+            }
+            console.log(`Token ok (status: ${body.result?.status})`);
           }
 
           cleanup();
