@@ -3,6 +3,8 @@ name: Cleanup (Cloudflare Pages + Workers + GitHub Actions)
 # One combined clean-up: retains the newest 5 Cloudflare Pages deployments,
 # newest 5 Workers deployments, and newest 5 GitHub Actions runs per workflow,
 # purging the rest along with stale artifacts.
+# The Pages deployment that serves a project's custom domain is always kept,
+# even if it is not among the newest 5.
 # Runs daily at 1 AM UTC + on-demand. The jobs run in parallel.
 #
 # Required secrets:
@@ -12,6 +14,11 @@ name: Cleanup (Cloudflare Pages + Workers + GitHub Actions)
 #                                 - Repo scope: Actions read+write (for cross-repo cleanup)
 #                                 - Admin: Actions read+write (for artifact deletion)
 #                                 If not set, falls back to GITHUB_TOKEN (host repo only)
+#
+# Rotation: CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID live in
+# .secrets/sops/cloudflare.env. After rotating, run
+#   acharylab-infrastructure/scripts/cf-token.sh sync
+# and then `... audit` — it reports any repo left on the old token.
 
 on:
   schedule:
@@ -117,18 +124,21 @@ jobs:
           }
 
           // Clean up a paginated list: sort by created_on desc, keep top RETAIN
-          async function cleanupList(items, itemType, deletePath) {
+          // plus anything in `protect` (the deployment serving a custom domain).
+          async function cleanupList(items, itemType, deletePath, protect = new Set()) {
             if (!items || items.length === 0) return { kept: 0, deleted: 0 };
+            const idOf = d => d && (d.id || d.script_name);
             const sorted = items.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
-            if (sorted.length <= RETAIN) {
+            const keep = new Set(sorted.slice(0, RETAIN).map(idOf));
+            for (const id of protect) keep.add(id);
+            const toDelete = sorted.filter(d => !keep.has(idOf(d)));
+            if (toDelete.length === 0) {
               console.log(`  ${itemType}: only ${sorted.length} found, skipping`);
-              return { kept: sorted.length, deleted: 0 };
+              return { kept: keep.size, deleted: 0 };
             }
-            const toKeep = sorted.slice(0, RETAIN);
-            const toDelete = sorted.slice(RETAIN);
-            console.log(`  ${itemType}: retaining ${toKeep.length}, deleting ${toDelete.length}`);
+            console.log(`  ${itemType}: retaining ${keep.size}, deleting ${toDelete.length}`);
             for (const d of toDelete) {
-              const id = d.id || d.script_name;
+              const id = idOf(d);
               console.log(`    ${dryRun ? '[dry] would delete' : 'Deleting'} ${id} (${d.created_on})`);
               if (!dryRun) {
                 const res = await cfRequest(deletePath.replace('{id}', id), 'DELETE');
@@ -137,7 +147,29 @@ jobs:
                 }
               }
             }
-            return { kept: toKeep.length, deleted: toDelete.length };
+            return { kept: keep.size, deleted: toDelete.length };
+          }
+
+          // A Pages project has no "active deployment" flag, so keeping the newest
+          // N is not enough: an older production build can still be the one serving
+          // the custom domain, and deleting it rolls the project back to whatever
+          // preview is next in line. Find that deployment and never delete it.
+          const hostOf = s => String(s || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+          async function liveDeploymentIds(projectName) {
+            const ids = new Set();
+            try {
+              const res = await cfRequest(`/pages/projects/${projectName}`);
+              if (!res.success) return ids;
+              const domains = new Set((res.result?.domains || []).map(hostOf).filter(Boolean));
+              if (domains.size === 0) return ids;
+              const deps = await fetchList(`/pages/projects/${projectName}/deployments`, 'limit');
+              for (const d of deps) {
+                if ((d.aliases || []).some(a => domains.has(hostOf(a)))) ids.add(d.id);
+              }
+            } catch (err) {
+              console.warn(`  could not resolve live deployment for ${projectName}: ${err.message}`);
+            }
+            return ids;
           }
 
           async function cleanup() {
@@ -152,7 +184,9 @@ jobs:
                 console.log(`\nProject: ${project.name}`);
                 try {
                   const deployments = await fetchList(`/pages/projects/${project.name}/deployments`, 'limit');
-                  summary.push({ name: `pages/${project.name}`, ...(await cleanupList(deployments, 'Deployments', `/pages/projects/${project.name}/deployments/{id}?force=true`)) });
+                  const live = await liveDeploymentIds(project.name);
+                  if (live.size) console.log(`  protected (serves a custom domain): ${[...live].join(', ')}`);
+                  summary.push({ name: `pages/${project.name}`, ...(await cleanupList(deployments, 'Deployments', `/pages/projects/${project.name}/deployments/{id}?force=true`, live)) });
                 } catch (err) {
                   console.error(`  ERROR on pages/${project.name}: ${err.message}`);
                 }
