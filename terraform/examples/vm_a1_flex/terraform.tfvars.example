@@ -1,14 +1,14 @@
 # Copy to terraform.tfvars and fill in your values
 
 # OCI Credentials (from OCI Console > Profile > API Keys)
-tenancy_ocid     = "ocid1.tenancy.oc1..aaaaaaaaazwpdnnrxmv24iz4d55nzlonpmjguitfxqu5plyexbqowqsimqfa"
-user_ocid        = "ocid1.user.oc1..aaaaaaaahlxmtblwwneogpw2upza44djru7bdt3vnksrr6jiwmw55gdym7tq"
-fingerprint      = "43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24"
+tenancy_ocid     = "ocid1.tenancy.oc1..your-tenancy-ocid"
+user_ocid        = "ocid1.user.oc1..your-user-ocid"
+fingerprint      = "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
 private_key_path = "~/.oci/oci_api_key.pem"
 region           = "ap-hyderabad-1"
 
 # Compartment (use tenancy OCID or a dedicated compartment)
-compartment_ocid = "ocid1.tenancy.oc1..aaaaaaaaazwpdnnrxmv24iz4d55nzlonpmjguitfxqu5plyexbqowqsimqfa"
+compartment_ocid = "ocid1.tenancy.oc1..your-tenancy-ocid"
 
 # Instance configuration
 instance_name       = "oradev-a1"
@@ -18,7 +18,7 @@ memory_in_gbs       = 12
 boot_volume_size_in_gbs = 50
 
 # Network (must be public subnet with TCP 22 & 8080 inbound)
-subnet_ocid = "ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaan5d2narzc6o4drsnhbrpqcjaeyauvqj7inwzyh3kewiekeamzbqq"
+subnet_ocid = "ocid1.subnet.oc1.ap-hyderabad-1.your-subnet-ocid"
 vcn_ocid    = ""  # Optional: VCN OCID for security list creation
 nsg_ocid    = ""  # Optional: NSG OCID
 
