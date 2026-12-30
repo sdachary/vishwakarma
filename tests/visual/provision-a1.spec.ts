@@ -59,9 +59,9 @@ test.describe('Provision A1 Wizard with Admin Session', () => {
     // Fill required credential fields
     await page.fill('#tenancyOcid', 'ocid1.tenancy.oc1..test123');
     await page.fill('#userOcid', 'ocid1.user.oc1..test456');
-    await page.fill('#fingerprint', '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24');
+    await page.fill('#fingerprint', 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99');
     await page.fill('#compartmentId', 'ocid1.tenancy.oc1..test123');
-    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...\n-----END PRIVATE KEY-----');
+    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMII......\n-----END PRIVATE KEY-----');
     
     // Go to next step
     await page.click('#btnNext');
@@ -78,9 +78,9 @@ test.describe('Provision A1 Wizard with Admin Session', () => {
     // Fill credentials
     await page.fill('#tenancyOcid', 'ocid1.tenancy.oc1..test123');
     await page.fill('#userOcid', 'ocid1.user.oc1..test456');
-    await page.fill('#fingerprint', '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24');
+    await page.fill('#fingerprint', 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99');
     await page.fill('#compartmentId', 'ocid1.tenancy.oc1..test123');
-    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...\n-----END PRIVATE KEY-----');
+    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMII......\n-----END PRIVATE KEY-----');
     await page.click('#btnNext');
     
     // Should show both region cards
@@ -101,9 +101,9 @@ test.describe('Provision A1 Wizard with Admin Session', () => {
     // Fill credentials
     await page.fill('#tenancyOcid', 'ocid1.tenancy.oc1..test123');
     await page.fill('#userOcid', 'ocid1.user.oc1..test456');
-    await page.fill('#fingerprint', '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24');
+    await page.fill('#fingerprint', 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99');
     await page.fill('#compartmentId', 'ocid1.tenancy.oc1..test123');
-    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...\n-----END PRIVATE KEY-----');
+    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMII......\n-----END PRIVATE KEY-----');
     await page.click('#btnNext');
     
     // Fill regions
@@ -125,9 +125,9 @@ test.describe('Provision A1 Wizard with Admin Session', () => {
     // Fill credentials
     await page.fill('#tenancyOcid', 'ocid1.tenancy.oc1..test123');
     await page.fill('#userOcid', 'ocid1.user.oc1..test456');
-    await page.fill('#fingerprint', '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24');
+    await page.fill('#fingerprint', 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99');
     await page.fill('#compartmentId', 'ocid1.tenancy.oc1..test123');
-    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...\n-----END PRIVATE KEY-----');
+    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMII......\n-----END PRIVATE KEY-----');
     await page.click('#btnNext');
     
     // Fill regions
@@ -153,9 +153,9 @@ test.describe('Provision A1 Wizard with Admin Session', () => {
     // Fill credentials
     await page.fill('#tenancyOcid', 'ocid1.tenancy.oc1..test123');
     await page.fill('#userOcid', 'ocid1.user.oc1..test456');
-    await page.fill('#fingerprint', '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24');
+    await page.fill('#fingerprint', 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99');
     await page.fill('#compartmentId', 'ocid1.tenancy.oc1..test123');
-    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...\n-----END PRIVATE KEY-----');
+    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMII......\n-----END PRIVATE KEY-----');
     await page.click('#btnNext');
     
     // Fill regions
@@ -197,9 +197,9 @@ test.describe('Provision A1 Wizard with Admin Session', () => {
     // Quick fill all required fields
     await page.fill('#tenancyOcid', 'ocid1.tenancy.oc1..test123');
     await page.fill('#userOcid', 'ocid1.user.oc1..test456');
-    await page.fill('#fingerprint', '43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24');
+    await page.fill('#fingerprint', 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99');
     await page.fill('#compartmentId', 'ocid1.tenancy.oc1..test123');
-    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQD...\n-----END PRIVATE KEY-----');
+    await page.fill('#privateKey', '-----BEGIN PRIVATE KEY-----\nMII......\n-----END PRIVATE KEY-----');
     await page.click('#btnNext');
     await page.fill('#primarySubnetId', 'ocid1.subnet.oc1.ap-hyderabad-1.test');
     await page.fill('#primaryImageId', 'ocid1.image.oc1.ap-hyderabad-1.test');

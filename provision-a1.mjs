@@ -51,7 +51,7 @@ const CONFIG = {
   maxDelayMs: parseInt(process.env.PROVISION_MAX_DELAY || '300000', 10), // 5 minutes
   
   // Network (per region - set via env or update here)
-  compartmentId: process.env.OCI_COMPARTMENT_ID || 'ocid1.tenancy.oc1..aaaaaaaaazwpdnnrxmv24iz4d55nzlonpmjguitfxqu5plyexbqowqsimqfa',
+  compartmentId: process.env.OCI_COMPARTMENT_ID || 'ocid1.tenancy.oc1..your-tenancy-ocid',
   
   // Hyderabad network
   hyderabadSubnetId: process.env.OCI_HYDERABAD_SUBNET_ID || 'ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaaxxxxx',

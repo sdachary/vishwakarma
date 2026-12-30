@@ -8,7 +8,7 @@
   "oci": {
     "tenancyOcid": "ocid1.tenancy.oc1..your-tenancy-ocid",
     "userOcid": "ocid1.user.oc1..your-user-ocid",
-    "fingerprint": "43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24",
+    "fingerprint": "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99",
     "privateKey": "-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----",
     "compartmentId": "ocid1.compartment.oc1..your-compartment-ocid"
   },

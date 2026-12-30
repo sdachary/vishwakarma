@@ -11,8 +11,8 @@
 | Task | Status | Details |
 |------|--------|---------|
 | T0.1 Subscribe to Mumbai region | ⚠️ **Manual needed** | CLI fails - must do via Console: Administration → Region Subscription → Add Mumbai |
-| T0.2 Hyderabad network documented | ✅ Done | VCN: `ocid1.vcn.oc1.ap-hyderabad-1.amaaaaaalmv64fiasxqn2cmlbu4fagmp2476slcesgnqy55sgklm2ddthfkq`<br>Subnet: `ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaan5d2narzc6o4drsnhbrpqcjaeyauvqj7inwzyh3kewiekeamzbqq` (10.0.1.0/24, AD-1)<br>Security List: `ocid1.securitylist.oc1.ap-hyderabad-1.aaaaaaaavxfldllc2s4wh7tqijvuddvd6jj2fvpbh6yyvdrl3iunetyz55zq` |
-| T0.3 Ubuntu 24.04 Image (Hyd) | ✅ Found | `ocid1.image.oc1.ap-hyderabad-1.aaaaaaaamvzbsljz2ja6iegrtbe2hak37xuahdhb6uylqnw37iyq7zgvrjqq` (Canonical-Ubuntu-24.04-aarch64-2026.10.27-0) |
+| T0.2 Hyderabad network documented | ✅ Done | VCN: `ocid1.vcn.oc1.ap-hyderabad-1.your-vcn-ocid`<br>Subnet: `ocid1.subnet.oc1.ap-hyderabad-1.your-subnet-ocid` (10.0.1.0/24, AD-1)<br>Security List: `ocid1.securitylist.oc1.ap-hyderabad-1.aaaaaaaavxfldllc2s4wh7tqijvuddvd6jj2fvpbh6yyvdrl3iunetyz55zq` |
+| T0.3 Ubuntu 24.04 Image (Hyd) | ✅ Found | `ocid1.image.oc1.ap-hyderabad-1.your-ubuntu-2404-image-ocid` (Canonical-Ubuntu-24.04-aarch64-2026.10.27-0) |
 | T0.3 Ubuntu 24.04 Image (Mum) | ⚠️ Pending | Need Mumbai subscription first |
 
 ---
@@ -72,9 +72,9 @@
 ```bash
 cd /home/deepak/Work/vishwakarma
 
-export OCI_COMPARTMENT_ID="ocid1.tenancy.oc1..aaaaaaaaazwpdnnrxmv24iz4d55nzlonpmjguitfxqu5plyexbqowqsimqfa"
-export OCI_HYDERABAD_SUBNET_ID="ocid1.subnet.oc1.ap-hyderabad-1.aaaaaaaan5d2narzc6o4drsnhbrpqcjaeyauvqj7inwzyh3kewiekeamzbqq"
-export OCI_HYDERABAD_IMAGE_ID="ocid1.image.oc1.ap-hyderabad-1.aaaaaaaamvzbsljz2ja6iegrtbe2hak37xuahdhb6uylqnw37iyq7zgvrjqq"
+export OCI_COMPARTMENT_ID="ocid1.tenancy.oc1..your-tenancy-ocid"
+export OCI_HYDERABAD_SUBNET_ID="ocid1.subnet.oc1.ap-hyderabad-1.your-subnet-ocid"
+export OCI_HYDERABAD_IMAGE_ID="ocid1.image.oc1.ap-hyderabad-1.your-ubuntu-2404-image-ocid"
 export OCI_MUMBAI_SUBNET_ID="ocid1.subnet.oc1.ap-mumbai-1.xxxxx"  # UPDATE after Mumbai setup
 export OCI_MUMBAI_IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.xxxxx"    # UPDATE after Mumbai setup
 export OCI_SSH_PUBKEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICe+iyfA3auf7ReLgZX70kJPMtp6lB1+4LEs5BINIfop sdachary"

@@ -19,7 +19,7 @@
       "properties": {
         "tenancyOcid": { "type": "string", "pattern": "^ocid1\\.tenancy\\.oc1\\..+", "description": "OCID of the tenancy" },
         "userOcid": { "type": "string", "pattern": "^ocid1\\.user\\.oc1\\..+", "description": "OCID of the API user" },
-        "fingerprint": { "type": "string", "pattern": "^[0-9a-f:]{47}$", "description": "API key fingerprint (e.g., 43:e2:32:e4:5a:d6:62:df:a0:c7:2b:0f:f9:0e:77:24)" },
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-f:]{47}$", "description": "API key fingerprint (e.g., aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99)" },
         "privateKey": { "type": "string", "description": "PEM-formatted private key (will be encrypted at rest)" },
         "compartmentId": { "type": "string", "pattern": "^ocid1\\.(compartment|tenancy)\\.oc1\\..+", "description": "Target compartment OCID" }
       }
